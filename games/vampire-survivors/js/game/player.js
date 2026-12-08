@@ -10,8 +10,8 @@
 
   /** 从 level 升到 level+1 所需经验 */
   function xpForLevel(level, endless) {
-    if (endless) return Math.round(C.XP.BASE * Math.pow(1.17, Math.min(25, level - 1)) * (1 + Math.max(0, level - 26) * 0.09));
-    return Math.round(C.XP.BASE * Math.pow(C.XP.GROWTH, level - 1));
+    var rank=Math.max(0,level-1);
+    return Math.round(6 + 3*rank + (endless ? .96 : 1.12)*rank*rank);
   }
 
   var Player = {
@@ -187,6 +187,11 @@
         dmg = VS.Gear.resolveHit(p, dmg, game);
         if (dmg <= 0) return 0;
       }
+      if (game && VS.Expedition && VS.Expedition.has(game,'ward')) {
+        dmg *= .40;
+        if (--game.expedition.active.charges === 0) game.expedition.active=null;
+      }
+      if (game && game.expedition) game.expedition.lastHit=opt && opt.source || (opt && opt.acid?'酸液':'敌方攻击');
       p.hp -= dmg;
       p.invuln = C.PLAYER.INVULN;
       p.hurtFlash = 0.28;

@@ -260,8 +260,10 @@
       var view = VS.World.viewRect(game.world, 120);
 
       Renderer.drawDecorations(ctx, game, view);
+      Renderer.drawExpedition(ctx,game);
       Renderer.drawPools(ctx, game, view, time);      // 酸液池铺在地上（在怪下面）
       if (VS.ChapterArt) VS.ChapterArt.ground(ctx, game, view, time);
+      if (game.field) Renderer.drawField(ctx, game);
       Renderer.drawPickups(ctx, r, game, view, time);
       Renderer.drawAura(ctx, game, time);
       Renderer.drawNovas(ctx, game, time);
@@ -290,7 +292,106 @@
       /* --- 3. 屏幕层 --- */
       Renderer.drawWorldEdge(ctx, r, game, { x: r.camX - sx, y: r.camY - sy });
       Renderer.drawScreenFx(ctx, r, game, time);
+      if (game.field) Renderer.drawFieldCompass(ctx,r,game);
       Renderer.drawJoystick(ctx, r);
+    },
+
+    drawField: function(ctx,g) {
+      var s=g.field;
+      ctx.save();
+      ctx.font='bold 14px "Microsoft YaHei",sans-serif';ctx.textAlign='center';
+      if((s.phase==='bait'||s.phase==='impact')&&g.enemies.boss) {
+        var boss=g.enemies.boss;
+        ctx.strokeStyle='#acdbff';ctx.lineWidth=4;ctx.setLineDash([10,5]);ctx.beginPath();
+        ctx.arc(boss.x,boss.y,boss.radius+15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+      }
+      if(s.phase==='travel' && s.goal) {
+        ctx.beginPath();ctx.moveTo(s.cart.x,s.cart.y);ctx.lineTo(s.goal.x,s.goal.y);
+        ctx.strokeStyle='#bfdfb67a';ctx.lineWidth=3;ctx.setLineDash([12,10]);ctx.stroke();ctx.setLineDash([]);
+      }
+      s.targets.forEach(function(p) {
+        ctx.strokeStyle=p.color;ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.arc(p.x,p.y,p.radius,0,Math.PI*2);
+        ctx.fillStyle=p.color+'26';ctx.fill();ctx.stroke();
+        if(s.phase==='bridge'&&p===s.winch){
+          ctx.beginPath();ctx.arc(p.x,p.y,40,0,Math.PI*2);ctx.stroke();
+          ctx.lineWidth=5;ctx.beginPath();ctx.arc(p.x,p.y,77,-Math.PI/2,-Math.PI/2+Math.min(1,Math.abs(s.rotation)/(Math.PI*3))*Math.PI*2);ctx.stroke();
+        }
+        if(s.phase==='tide'){
+          var remaining=Math.max(0,(s.pulseAt-g.totalTime-g.time)/(s.pulseAt-s.pulseStart));
+          ctx.strokeStyle=p.color+'bc';ctx.beginPath();ctx.arc(p.x,p.y,p.radius+remaining*85,0,Math.PI*2);ctx.stroke();
+        }
+        for(var i=0;i<4;i++){
+          var angle=i*Math.PI/2,dx=Math.cos(angle),dy=Math.sin(angle);
+          ctx.beginPath();ctx.moveTo(p.x+dx*(p.radius-7),p.y+dy*(p.radius-7));
+          ctx.lineTo(p.x+dx*(p.radius+5),p.y+dy*(p.radius+5));ctx.stroke();
+        }
+        var image=VS.Assets.img(p===s.cart?'gem_2':s.phase==='cell'?'deco_acidcrystal':'gem_1');
+        if(p===s.cart) {
+          ctx.fillStyle='#493b44';ctx.fillRect(p.x-16,p.y+3,32,10);
+          ctx.fillStyle='#b5afa1';ctx.fillRect(p.x-13,p.y+12,6,4);ctx.fillRect(p.x+7,p.y+12,6,4);
+        }
+        if(VS.Assets.isReady(image))ctx.drawImage(image,Math.round(p.x)-13,Math.round(p.y)-20,26,26);
+        var w=ctx.measureText(p.label).width+14;
+        ctx.fillStyle='#151a25e0';ctx.fillRect(p.x-w/2,p.y-43,w,21);
+        ctx.fillStyle=p.color;ctx.fillText(p.label,p.x,p.y-28);
+      });
+      ctx.restore();
+    },
+    drawFieldCompass: function(ctx,r,g) {
+      var s=g.field,px=g.player.x-r.camX,py=g.player.y-r.camY;
+      ctx.save();ctx.font='bold 12px "Microsoft YaHei",sans-serif';
+      s.targets.forEach(function(p){
+        var tx=p.x-r.camX,ty=p.y-r.camY;
+        if(tx>22&&tx<r.w-22&&ty>60&&ty<r.h-55)return;
+        var dx=tx-px,dy=ty-py;
+        var xEdge=dx<0?38:r.w-38,yEdge=dy<0?86:r.h-82;
+        var t=Math.max(0,Math.min(1,dx?(xEdge-px)/dx:Infinity,dy?(yEdge-py)/dy:Infinity));
+        var x=Math.max(33,Math.min(r.w-33,px+dx*t)),y=Math.max(50,Math.min(r.h-46,py+dy*t));
+        ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));
+        ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,-6);ctx.lineTo(-3,0);ctx.lineTo(-6,6);ctx.closePath();
+        ctx.strokeStyle='#121725';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle=p.color;ctx.fill();ctx.restore();
+        var label=p.label.split(' · ')[0], width=ctx.measureText(label).width+9;
+        var labelX=Math.max(width/2+3,Math.min(r.w-width/2-3,x));
+        ctx.fillStyle='#111824e0';ctx.fillRect(labelX-width/2,y+8,width,17);
+        ctx.textAlign='center';ctx.fillStyle=p.color;ctx.fillText(label,labelX,y+21);
+      });
+      ctx.restore();
+    },
+
+    drawExpedition: function(ctx,game) {
+      var s=game.expedition;
+      if(!s)return;
+      ctx.save();ctx.lineWidth=2;
+      function ring(x,y,r,color,fill) {
+        ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+        ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=color;ctx.stroke();
+      }
+      var flare=s.flareEffect,age=flare?(game.totalTime+game.time-flare.at):1;
+      if(flare&&age>=0&&age<.42){
+        ctx.save();ctx.globalAlpha=1-age/.42;
+        ring(flare.x,flare.y,18+192*age/.42,'#ffe2a5','#ffcc6620');ctx.restore();
+      }
+      (game.enemies.portals||[]).forEach(function(v){
+        var r=14+20*Math.max(0,v.delay);
+        ring(v.x,v.y,r,v.guard?'#ffad6a':'#a5a5dc',v.guard?'#65351c66':'#4a416344');
+      });
+      if(s.mission){
+        var m=s.mission;
+        ring(m.x,m.y,m.id==='hunt'?30:85,'#8ae0d2','#226b6738');
+        ctx.fillStyle='#dffef4';ctx.font='bold 14px "Microsoft YaHei", sans-serif';ctx.textAlign='center';
+        ctx.fillText(m.id==='hunt'?'悬赏':m.id==='relay'?'守灯':m.stage?'终点':'路标',m.x,m.y-34);
+      }
+      s.guards.forEach(function(e){
+        if(e.dead)return;
+        var v=e.vanguard;ring(e.x,e.y,e.radius+3,'#ffc38a','#a663191f');
+        if(v.warn<=0)return;
+        if(v.style==='ring')ring(v.x,v.y,66,'#ffac86','#dc5a533e');
+        else{
+          ctx.save();ctx.lineWidth=38;ctx.strokeStyle='#ed795757';ctx.beginPath();ctx.moveTo(v.ox,v.oy);ctx.lineTo(v.ox+v.vx,v.oy+v.vy);ctx.stroke();
+          ctx.lineWidth=2;ctx.strokeStyle='#ffc99b';ctx.stroke();ctx.restore();
+        }
+      });ctx.restore();
     },
 
     /* ---------------- 地面 ---------------- */

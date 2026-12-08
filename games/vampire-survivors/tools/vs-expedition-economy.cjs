@@ -1,0 +1,37 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+const root=path.resolve(__dirname,'..'), box={};
+box.window=box;
+vm.createContext(box);
+for (const file of ['core/namespace','core/utils','game/config','game/endless-forge','game/shop']) {
+  vm.runInContext(fs.readFileSync(path.join(root,'js',file+'.js'),'utf8'),box);
+}
+const V=box.VS;
+V.Game={upgradePool:()=>[],_runTime:g=>g.time+g.totalTime};
+V.Player={heal:()=>0};
+const g={mode:'endless',state:'shop',time:0,totalTime:0,shop:V.Shop.create(),player:{x:0,y:0,hp:120,maxHp:120}};
+assert.equal(g.shop.coins,44);
+assert.equal(V.Shop.levelReward(g,2),10);
+assert.equal(V.Shop.levelReward(g,-1),0);
+assert.equal(V.Shop.collectCoins(g,100),44);
+assert.equal(V.Shop.collectCoins(g,1),0);
+g.time=10;assert.equal(V.Shop.collectCoins(g,100),14);
+g.time=70;assert.equal(V.Shop.collectCoins(g,1000),54);
+assert.equal(V.Shop.collectCoins(g,Infinity),0);
+const quote={kind:'gear',id:'x'};
+g.shop.purchases=25;const ceiling=V.Shop.price(g,quote);
+g.shop.purchases=1000;assert.equal(V.Shop.price(g,quote),ceiling);
+assert.equal(ceiling,Math.ceil(24*(1+.014*25)));
+g.time=1000;V.EndlessForge.choices(g,false);g.shop.view='forge';
+const single=r=>72+11*Math.min(r,10)+4*Math.max(0,r-10);
+g.forge.ranks.duel=9;assert.equal(V.EndlessForge.price(g,'duel',5),[9,10,11,12,13].reduce((s,r)=>s+single(r),0));
+assert.equal(V.EndlessForge.price(g,'bad'),0);
+g.forge.cores=1;g.shop.coins=10;
+assert.equal(V.Shop.useCore(g,'duel'),false);assert.equal(g.forge.cores,1);assert.equal(g.forge.ranks.duel,9);
+g.shop.coins=200;const spent=g.shop.spent;
+assert.equal(V.Shop.useCore(g,'duel'),true);assert.equal(g.forge.cores,0);
+assert.equal(g.shop.coins,200-Math.ceil(single(9)/2));assert.equal(g.shop.spent-spent,Math.ceil(single(9)/2));
+assert.equal(g.forge.ranks.duel,10);assert.equal(V.Shop.useCore(g,'duel'),false);
+assert.equal(typeof V.EndlessForge.corePrice,'function');assert.equal(V.EndlessForge.corePrice(g,'duel'),Math.ceil(single(10)/2));
+console.log('Expedition economy contract passed.');

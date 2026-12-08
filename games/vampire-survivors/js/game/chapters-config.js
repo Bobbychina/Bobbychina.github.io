@@ -141,22 +141,22 @@
     id: 3,
     name: '第三关',
     subtitle: '霜钟回廊',
-    duration: 720,                       // 12:00 结算：女王没死 = 无法通关
+    duration: 420,
     fresh: false,                        // 继承上一关的构筑（本文件不处理继承逻辑）
     clearRule: 'killFinalBoss',
     noRest: true,                        // 没有喘息阶段
     bosses: [
       {
-        at: 240, type: 'bellkeeper', name: '霜钟守望',
+        at: 130, hpTarget: 6500, type: 'bellkeeper', name: '霜钟守望',
         tip: '霜 钟 守 望 · 第 一 响',
         sub: '钟声落下时脚下结冰 · 站进暖光里回温',
         reward: 'firstBoss',
         kit: false
       },
       {
-        at: 600, type: 'rimeQueen', name: '霜冕女王',
+        at: 285, hpTarget: 19000, type: 'rimeQueen', name: '霜冕女王',
         tip: '霜 冕 女 王 降 临',
-        sub: '12:00 之前击败女王 · 留意交叉冰晶与带缺口的钟环',
+        sub: '7:00 之前击败女王 · 留意交叉冰晶与带缺口的钟环',
         reward: 'levelUp',
         requireKill: true,
         kit: false
@@ -186,15 +186,16 @@
     id: 4,
     name: '第四关',
     subtitle: '余烬熔庭',
-    duration: 720,                       // 12:00 结算：巨像没死 = 无法通关
+    field: 'furnace',
+    duration: 420,
     fresh: false,
     clearRule: 'killFinalBoss',
     noRest: true,
     bosses: [
       {
-        at: 600, type: 'emberColossus', name: '熔心巨像',
+        at: 283, fieldGoal: 3, signal: true, hpTarget: 32000, type: 'emberColossus', name: '熔心巨像',
         tip: '熔 心 巨 像 苏 醒',
-        sub: '12:00 之前击碎熔心 · 卸压阀能打断巨像并制造破绽',
+        sub: '击碎熔心后前往撤离信标 · 卸压阀能打断巨像',
         reward: 'levelUp',
         requireKill: true,
         kit: false
@@ -215,6 +216,24 @@
     decoDensity: 0.45,
     /* 地图机制键：见下方 CHAPTER_RULES.forge（地火喷口 + 预警） */
     mechanic: 'forge'
+  });
+
+  C.LEVELS.push({
+    id:5, name:'第五关', subtitle:'雾渡驿道', field:'convoy', duration:630,
+    clearRule:'killFinalBoss', noRest:true, ground:'ground_frost', deco:'deco_l2',
+    hpMul:2.75, dmgMul:1.9, speedMul:1.11, spawnMul:1.06, unlockMul:.18, playerDmgMul:1.3,
+    typeBias:{rimehound:2.2,obsidianknight:2,ashcaster:1.8,sporebat:2},
+    bosses:[{at:0,fieldGoal:4,type:'bellkeeper',hpTarget:58000,name:'雾渡收灯人',
+      tip:'雾 渡 收 灯 人',sub:'守住末站，击退收灯人后点亮撤离信标',reward:'levelUp',requireKill:true,kit:false}]
+  },{
+    id:6, name:'第六关', subtitle:'裂星观测台', field:'prism', duration:660,
+    clearRule:'killFinalBoss', noRest:true, ground:'ground_ember', deco:'deco_l1',
+    hpMul:3.05, dmgMul:1.94, speedMul:1.12, spawnMul:1.10, unlockMul:.18, playerDmgMul:1.3,
+    typeBias:{bellwisp:2.2,icearcher:2,ashcaster:2,obsidianknight:1.8},
+    bosses:[{at:0,fieldGoal:2,type:'emberColossus',hpTarget:43000,name:'偏轨镜卫',
+      tip:'偏 轨 镜 卫',sub:'镜卫已出场，后续镜阵仍可推进',reward:'levelUp',kit:false},
+      {at:0,fieldGoal:4,type:'rimeQueen',hpTarget:89000,name:'落星司钟',mirrors:true,
+        tip:'落 星 司 钟',sub:'两层星镜护盾 · 将落星引到镜台，再离开红圈',reward:'levelUp',requireKill:true,kit:false}]
   });
 
   /* ---------------- 章节主题（地表 / 网格 / 装饰线的配色） ---------------- */

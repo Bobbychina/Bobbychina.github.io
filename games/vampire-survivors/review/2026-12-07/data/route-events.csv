@@ -1,0 +1,1009 @@
+﻿run,group,mode,pilot,strategy,seed,t,type,serial,choices,chosen,id,fee,reward,done,failed,detail
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,34.017000,route_offer,1.000000,"['relay', 'hunt']",,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,121.033000,route_offer,2.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,121.033000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,125.933000,route_end,,,,,,,1.000000,0.000000,截击完成 · +82 金
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,210.033000,route_offer,3.000000,"['courier', 'relay']",,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,286.033000,route_offer,4.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,286.033000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,289.700000,route_end,,,,,,,2.000000,0.000000,截击完成 · +82 金
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,385.017000,route_offer,5.000000,"['courier', 'relay']",,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,459.033000,route_offer,6.000000,"['relay', 'courier']",courier,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,459.033000,route_start,,,,courier,12.000000,88.000000,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,461.417000,route_end,,,,,,,3.000000,0.000000,递送完成 · +88 金
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,552.033000,route_offer,7.000000,"['hunt', 'relay']",,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,644.033000,route_offer,8.000000,"['relay', 'hunt']",,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,745.017000,route_offer,9.000000,"['relay', 'courier']",courier,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,745.017000,route_start,,,,courier,12.000000,74.000000,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,747.283000,route_end,,,,,,,4.000000,0.000000,递送完成 · +74 金
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,818.033000,route_offer,10.000000,"['relay', 'hunt']",,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,897.033000,route_offer,11.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,897.033000,route_start,,,,hunt,18.000000,90.000000,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,898.767000,route_end,,,,,,,5.000000,0.000000,截击完成 · +90 金
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,979.033000,route_offer,12.000000,"['relay', 'courier']",courier,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,979.033000,route_start,,,,courier,12.000000,74.000000,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,980.733000,route_end,,,,,,,6.000000,0.000000,递送完成 · +74 金
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1066.050000,route_offer,13.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1066.050000,route_start,,,,hunt,18.000000,90.000000,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1067.483000,route_end,,,,,,,7.000000,0.000000,截击完成 · +90 金
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1165.017000,route_offer,14.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1165.017000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1167.183000,route_end,,,,,,,8.000000,0.000000,截击完成 · +94 金
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1256.033000,route_offer,15.000000,"['courier', 'relay']",courier,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1256.033000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1257.767000,route_end,,,,,,,9.000000,0.000000,递送完成 · +78 金
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1333.033000,route_offer,16.000000,"['relay', 'courier']",courier,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1333.033000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1334.617000,route_end,,,,,,,10.000000,0.000000,递送完成 · +78 金
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1406.033000,route_offer,17.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1406.033000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1407.767000,route_end,,,,,,,11.000000,0.000000,截击完成 · +94 金
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1479.050000,route_offer,18.000000,"['courier', 'relay']",courier,,,,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1479.050000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-circle-A-61101-240,matrix,campaign,circle,A,61101,1480.667000,route_end,,,,,,,12.000000,0.000000,递送完成 · +78 金
+campaign-circle-B-61102-240,matrix,campaign,circle,B,61102,34.017000,route_offer,1.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-circle-B-61102-240,matrix,campaign,circle,B,61102,34.017000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,34.017000,route_offer,1.000000,"['relay', 'courier']",courier,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,34.017000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,36.617000,route_end,,,,,,,1.000000,0.000000,递送完成 · +66 金
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,109.033000,route_offer,2.000000,"['courier', 'relay']",courier,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,109.033000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,111.617000,route_end,,,,,,,2.000000,0.000000,递送完成 · +66 金
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,192.033000,route_offer,3.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,192.033000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,196.033000,route_end,,,,,,,3.000000,0.000000,截击完成 · +82 金
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,283.033000,route_offer,4.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,283.033000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,287.583000,route_end,,,,,,,4.000000,0.000000,截击完成 · +82 金
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,385.017000,route_offer,5.000000,"['courier', 'relay']",courier,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,385.017000,route_start,,,,courier,12.000000,88.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,387.617000,route_end,,,,,,,5.000000,0.000000,递送完成 · +88 金
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,461.033000,route_offer,6.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,461.033000,route_start,,,,hunt,18.000000,108.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,462.233000,route_end,,,,,,,6.000000,0.000000,截击完成 · +108 金
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,552.033000,route_offer,7.000000,"['courier', 'relay']",courier,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,552.033000,route_start,,,,courier,12.000000,88.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,554.900000,route_end,,,,,,,7.000000,0.000000,递送完成 · +88 金
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,644.033000,route_offer,8.000000,"['relay', 'courier']",courier,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,644.033000,route_start,,,,courier,12.000000,88.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,646.700000,route_end,,,,,,,8.000000,0.000000,递送完成 · +88 金
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,745.017000,route_offer,9.000000,"['relay', 'hunt']",,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,817.033000,route_offer,10.000000,"['courier', 'relay']",courier,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,817.033000,route_start,,,,courier,12.000000,74.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,819.350000,route_end,,,,,,,9.000000,0.000000,递送完成 · +74 金
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,903.033000,route_offer,11.000000,"['hunt', 'relay']",,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,995.033000,route_offer,12.000000,"['courier', 'relay']",courier,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,995.033000,route_start,,,,courier,12.000000,74.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,997.517000,route_end,,,,,,,10.000000,0.000000,递送完成 · +74 金
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,1165.017000,route_offer,13.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,1165.017000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,1166.167000,route_end,,,,,,,11.000000,0.000000,截击完成 · +94 金
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,1256.033000,route_offer,14.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,1256.033000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,1257.400000,route_end,,,,,,,12.000000,0.000000,截击完成 · +94 金
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,1338.033000,route_offer,15.000000,"['courier', 'relay']",,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,1410.033000,route_offer,16.000000,"['courier', 'relay']",,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,1487.050000,route_offer,17.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,1487.050000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-circle-C-61103-240,matrix,campaign,circle,C,61103,1488.300000,route_end,,,,,,,13.000000,0.000000,截击完成 · +94 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,34.017000,route_offer,1.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,34.017000,route_start,,,,relay,0.000000,30.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,37.750000,route_end,,,,,,,1.000000,0.000000,守灯完成 · +30 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,126.033000,route_offer,2.000000,"['courier', 'relay']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,126.033000,route_start,,,,relay,0.000000,30.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,129.650000,route_end,,,,,,,2.000000,0.000000,守灯完成 · +30 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,216.033000,route_offer,3.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,216.033000,route_start,,,,relay,0.000000,30.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,220.200000,route_end,,,,,,,3.000000,0.000000,守灯完成 · +30 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,385.017000,route_offer,4.000000,"['relay', 'courier']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,385.017000,route_start,,,,relay,0.000000,34.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,388.283000,route_end,,,,,,,4.000000,0.000000,守灯完成 · +34 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,466.033000,route_offer,5.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,466.033000,route_start,,,,relay,0.000000,34.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,470.483000,route_end,,,,,,,5.000000,0.000000,守灯完成 · +34 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,545.033000,route_offer,6.000000,"['relay', 'hunt']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,545.033000,route_start,,,,relay,0.000000,34.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,549.567000,route_end,,,,,,,6.000000,0.000000,守灯完成 · +34 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,647.650000,route_offer,7.000000,"['relay', 'courier']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,647.650000,route_start,,,,relay,0.000000,34.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,651.350000,route_end,,,,,,,7.000000,0.000000,守灯完成 · +34 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,745.017000,route_offer,8.000000,"['relay', 'hunt']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,745.017000,route_start,,,,relay,0.000000,38.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,749.433000,route_end,,,,,,,8.000000,0.000000,守灯完成 · +38 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,831.033000,route_offer,9.000000,"['relay', 'courier']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,831.033000,route_start,,,,relay,0.000000,38.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,836.817000,route_end,,,,,,,9.000000,0.000000,守灯完成 · +38 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,914.033000,route_offer,10.000000,"['relay', 'courier']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,914.033000,route_start,,,,relay,0.000000,38.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,917.700000,route_end,,,,,,,10.000000,0.000000,守灯完成 · +38 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,987.033000,route_offer,11.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,987.033000,route_start,,,,relay,0.000000,38.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,991.600000,route_end,,,,,,,11.000000,0.000000,守灯完成 · +38 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1060.050000,route_offer,12.000000,"['relay', 'courier']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1060.050000,route_start,,,,relay,0.000000,38.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1063.717000,route_end,,,,,,,12.000000,0.000000,守灯完成 · +38 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1165.017000,route_offer,13.000000,"['relay', 'courier']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1165.017000,route_start,,,,relay,0.000000,42.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1168.683000,route_end,,,,,,,13.000000,0.000000,守灯完成 · +42 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1243.033000,route_offer,14.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1243.033000,route_start,,,,relay,0.000000,42.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1247.133000,route_end,,,,,,,14.000000,0.000000,守灯完成 · +42 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1321.033000,route_offer,15.000000,"['relay', 'courier']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1321.033000,route_start,,,,relay,0.000000,42.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1324.833000,route_end,,,,,,,15.000000,0.000000,守灯完成 · +42 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1396.033000,route_offer,16.000000,"['relay', 'hunt']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1396.033000,route_start,,,,relay,0.000000,42.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1400.483000,route_end,,,,,,,16.000000,0.000000,守灯完成 · +42 金
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1483.050000,route_offer,17.000000,"['relay', 'hunt']",relay,,,,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1483.050000,route_start,,,,relay,0.000000,42.000000,,,
+campaign-circle-D-61104-240,matrix,campaign,circle,D,61104,1486.900000,route_end,,,,,,,17.000000,0.000000,守灯完成 · +42 金
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,34.017000,route_offer,1.000000,"['courier', 'relay']",courier,,,,,,
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,34.017000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,72.033000,route_end,,,,,,,0.000000,1.000000,递送结束 · 超时
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,116.033000,route_offer,2.000000,"['courier', 'relay']",,,,,,,
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,202.033000,route_offer,3.000000,"['hunt', 'relay']",,,,,,,
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,385.017000,route_offer,4.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,385.017000,route_start,,,,hunt,18.000000,86.000000,,,
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,393.233000,route_end,,,,,,,1.000000,1.000000,截击完成 · +86 金
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,477.033000,route_offer,5.000000,"['relay', 'courier']",,,,,,,
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,568.033000,route_offer,6.000000,"['relay', 'courier']",relay,,,,,,
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,568.033000,route_start,,,,relay,0.000000,34.000000,,,
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,608.033000,route_end,,,,,,,1.000000,2.000000,守灯结束 · 超时
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,745.017000,route_offer,7.000000,"['hunt', 'relay']",,,,,,,
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,835.033000,route_offer,8.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,835.033000,route_start,,,,hunt,18.000000,90.000000,,,
+campaign-circle-E-61105-240,matrix,campaign,circle,E,61105,851.817000,route_end,,,,,,,2.000000,2.000000,截击完成 · +90 金
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,34.017000,route_offer,1.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,121.033000,route_offer,2.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,121.033000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,141.983000,route_end,,,,,,,1.000000,0.000000,截击完成 · +82 金
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,210.033000,route_offer,3.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,210.033000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,213.000000,route_end,,,,,,,2.000000,0.000000,递送完成 · +66 金
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,286.033000,route_offer,4.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,286.033000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,297.733000,route_end,,,,,,,3.000000,0.000000,截击完成 · +82 金
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,385.017000,route_offer,5.000000,"['courier', 'relay']",,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,459.033000,route_offer,6.000000,"['relay', 'courier']",,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,552.033000,route_offer,7.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,644.033000,route_offer,8.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,745.017000,route_offer,9.000000,"['relay', 'courier']",,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,818.033000,route_offer,10.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,897.033000,route_offer,11.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,979.033000,route_offer,12.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,979.033000,route_start,,,,courier,12.000000,74.000000,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,1017.050000,route_end,,,,,,,3.000000,1.000000,递送结束 · 超时
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,1066.050000,route_offer,13.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,1165.017000,route_offer,14.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,1256.033000,route_offer,15.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,1256.033000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,1281.983000,route_end,,,,,,,4.000000,1.000000,递送完成 · +78 金
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,1333.033000,route_offer,16.000000,"['relay', 'courier']",,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,1406.033000,route_offer,17.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,1479.050000,route_offer,18.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,1479.050000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-A-61101-240,matrix,campaign,route,A,61101,1481.583000,route_end,,,,,,,5.000000,1.000000,递送完成 · +78 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,34.017000,route_offer,1.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,34.017000,route_start,,,,hunt,18.000000,98.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,41.817000,route_end,,,,,,,1.000000,0.000000,截击完成 · +98 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,121.033000,route_offer,2.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,121.033000,route_start,,,,hunt,18.000000,98.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,125.650000,route_end,,,,,,,2.000000,0.000000,截击完成 · +98 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,210.033000,route_offer,3.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,210.033000,route_start,,,,courier,12.000000,79.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,214.783000,route_end,,,,,,,3.000000,0.000000,递送完成 · +79 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,286.033000,route_offer,4.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,286.033000,route_start,,,,hunt,18.000000,98.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,288.317000,route_end,,,,,,,4.000000,0.000000,截击完成 · +98 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,385.017000,route_offer,5.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,385.017000,route_start,,,,courier,12.000000,105.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,387.300000,route_end,,,,,,,5.000000,0.000000,递送完成 · +105 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,459.033000,route_offer,6.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,459.033000,route_start,,,,courier,12.000000,105.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,461.767000,route_end,,,,,,,6.000000,0.000000,递送完成 · +105 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,552.033000,route_offer,7.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,644.033000,route_offer,8.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,644.033000,route_start,,,,hunt,18.000000,129.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,644.567000,route_end,,,,,,,7.000000,0.000000,截击完成 · +129 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,745.017000,route_offer,9.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,745.017000,route_start,,,,courier,12.000000,89.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,747.183000,route_end,,,,,,,8.000000,0.000000,递送完成 · +89 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,818.033000,route_offer,10.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,897.033000,route_offer,11.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,897.033000,route_start,,,,hunt,18.000000,108.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,897.900000,route_end,,,,,,,9.000000,0.000000,截击完成 · +108 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,979.033000,route_offer,12.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,979.033000,route_start,,,,courier,12.000000,89.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,980.850000,route_end,,,,,,,10.000000,0.000000,递送完成 · +89 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1066.050000,route_offer,13.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1066.050000,route_start,,,,hunt,18.000000,108.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1067.583000,route_end,,,,,,,11.000000,0.000000,截击完成 · +108 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1165.017000,route_offer,14.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1165.017000,route_start,,,,hunt,18.000000,113.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1166.300000,route_end,,,,,,,12.000000,0.000000,截击完成 · +113 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1256.033000,route_offer,15.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1256.033000,route_start,,,,courier,12.000000,94.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1257.817000,route_end,,,,,,,13.000000,0.000000,递送完成 · +94 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1333.033000,route_offer,16.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1333.033000,route_start,,,,courier,12.000000,94.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1335.450000,route_end,,,,,,,14.000000,0.000000,递送完成 · +94 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1406.033000,route_offer,17.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1406.033000,route_start,,,,hunt,18.000000,113.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1408.067000,route_end,,,,,,,15.000000,0.000000,截击完成 · +113 金
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1479.050000,route_offer,18.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1479.050000,route_start,,,,courier,12.000000,94.000000,,,
+campaign-route-A-61101-240-surge,surge,campaign,route,A,61101,1517.067000,route_end,,,,,,,15.000000,1.000000,递送结束 · 超时
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,34.017000,route_offer,1.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,107.033000,route_offer,2.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,107.033000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,112.250000,route_end,,,,,,,1.000000,0.000000,递送完成 · +66 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,192.033000,route_offer,3.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,192.033000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,201.850000,route_end,,,,,,,2.000000,0.000000,截击完成 · +82 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,277.750000,route_offer,4.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,277.750000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,280.650000,route_end,,,,,,,3.000000,0.000000,递送完成 · +66 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,385.017000,route_offer,5.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,385.017000,route_start,,,,hunt,18.000000,86.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,387.650000,route_end,,,,,,,4.000000,0.000000,截击完成 · +86 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,465.033000,route_offer,6.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,465.033000,route_start,,,,courier,12.000000,70.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,469.117000,route_end,,,,,,,5.000000,0.000000,递送完成 · +70 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,540.033000,route_offer,7.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,540.033000,route_start,,,,hunt,18.000000,86.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,543.150000,route_end,,,,,,,6.000000,0.000000,截击完成 · +86 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,624.033000,route_offer,8.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,624.033000,route_start,,,,courier,12.000000,70.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,626.367000,route_end,,,,,,,7.000000,0.000000,递送完成 · +70 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,745.017000,route_offer,9.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,745.017000,route_start,,,,courier,12.000000,93.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,747.517000,route_end,,,,,,,8.000000,0.000000,递送完成 · +93 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,830.033000,route_offer,10.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,830.033000,route_start,,,,hunt,18.000000,113.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,833.217000,route_end,,,,,,,9.000000,0.000000,截击完成 · +113 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,912.033000,route_offer,11.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,912.033000,route_start,,,,hunt,18.000000,113.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,915.400000,route_end,,,,,,,10.000000,0.000000,截击完成 · +113 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,997.033000,route_offer,12.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,997.033000,route_start,,,,courier,12.000000,93.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,999.200000,route_end,,,,,,,11.000000,0.000000,递送完成 · +93 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,1165.017000,route_offer,13.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,1165.017000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,1167.433000,route_end,,,,,,,12.000000,0.000000,递送完成 · +78 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,1248.033000,route_offer,14.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,1248.033000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,1249.533000,route_end,,,,,,,13.000000,0.000000,截击完成 · +94 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,1336.033000,route_offer,15.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,1336.033000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,1343.000000,route_end,,,,,,,14.000000,0.000000,递送完成 · +78 金
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,1412.033000,route_offer,16.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,1412.033000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-B-61102-240,matrix,campaign,route,B,61102,1413.733000,route_end,,,,,,,15.000000,0.000000,递送完成 · +78 金
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,34.017000,route_offer,1.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,34.017000,route_start,,,,hunt,18.000000,98.000000,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,74.033000,route_end,,,,,,,0.000000,1.000000,截击结束 · 超时
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,107.033000,route_offer,2.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,107.033000,route_start,,,,courier,12.000000,79.000000,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,114.650000,route_end,,,,,,,1.000000,1.000000,递送完成 · +79 金
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,192.033000,route_offer,3.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,192.033000,route_start,,,,hunt,18.000000,98.000000,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,228.833000,route_end,,,,,,,2.000000,1.000000,截击完成 · +98 金
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,385.017000,route_offer,4.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,385.017000,route_start,,,,courier,12.000000,84.000000,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,387.950000,route_end,,,,,,,3.000000,1.000000,递送完成 · +84 金
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,461.033000,route_offer,5.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,461.033000,route_start,,,,hunt,18.000000,103.000000,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,464.800000,route_end,,,,,,,4.000000,1.000000,截击完成 · +103 金
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,541.033000,route_offer,6.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,541.033000,route_start,,,,courier,12.000000,84.000000,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,574.483000,route_end,,,,,,,5.000000,1.000000,递送完成 · +84 金
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,626.250000,route_offer,7.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,626.250000,route_start,,,,hunt,18.000000,103.000000,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,630.583000,route_end,,,,,,,6.000000,1.000000,截击完成 · +103 金
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,745.017000,route_offer,8.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,745.017000,route_start,,,,courier,12.000000,111.000000,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,777.033000,route_end,,,,,,,6.000000,2.000000,递送结束 · 超时
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,829.033000,route_offer,9.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,829.033000,route_start,,,,courier,12.000000,111.000000,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,861.033000,route_end,,,,,,,6.000000,3.000000,递送结束 · 超时
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,914.033000,route_offer,10.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,914.033000,route_start,,,,hunt,18.000000,135.000000,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,929.567000,route_end,,,,,,,7.000000,3.000000,截击完成 · +135 金
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,996.033000,route_offer,11.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,1165.017000,route_offer,12.000000,"['courier', 'relay']",,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,1251.033000,route_offer,13.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,1251.033000,route_start,,,,courier,12.000000,94.000000,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,1289.033000,route_end,,,,,,,7.000000,4.000000,递送结束 · 超时
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,1334.033000,route_offer,14.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,1334.033000,route_start,,,,hunt,18.000000,113.000000,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,1348.617000,route_end,,,,,,,8.000000,4.000000,截击完成 · +113 金
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,1422.033000,route_offer,15.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,1422.033000,route_start,,,,courier,12.000000,94.000000,,,
+campaign-route-B-61102-240-surge,surge,campaign,route,B,61102,1440.833000,route_end,,,,,,,9.000000,4.000000,递送完成 · +94 金
+campaign-route-C-61101-240,seed,campaign,route,C,61101,34.017000,route_offer,1.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,121.033000,route_offer,2.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,121.033000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,161.033000,route_end,,,,,,,0.000000,1.000000,截击结束 · 超时
+campaign-route-C-61101-240,seed,campaign,route,C,61101,210.033000,route_offer,3.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,210.033000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,213.083000,route_end,,,,,,,1.000000,1.000000,递送完成 · +66 金
+campaign-route-C-61101-240,seed,campaign,route,C,61101,385.017000,route_offer,4.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,474.033000,route_offer,5.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,474.033000,route_start,,,,courier,12.000000,88.000000,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,495.567000,route_end,,,,,,,2.000000,1.000000,递送完成 · +88 金
+campaign-route-C-61101-240,seed,campaign,route,C,61101,548.033000,route_offer,6.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,548.033000,route_start,,,,courier,12.000000,88.000000,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,565.533000,route_end,,,,,,,3.000000,1.000000,递送完成 · +88 金
+campaign-route-C-61101-240,seed,campaign,route,C,61101,641.033000,route_offer,7.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,641.033000,route_start,,,,hunt,18.000000,108.000000,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,643.533000,route_end,,,,,,,4.000000,1.000000,截击完成 · +108 金
+campaign-route-C-61101-240,seed,campaign,route,C,61101,745.017000,route_offer,8.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,745.017000,route_start,,,,hunt,18.000000,90.000000,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,747.050000,route_end,,,,,,,5.000000,1.000000,截击完成 · +90 金
+campaign-route-C-61101-240,seed,campaign,route,C,61101,837.033000,route_offer,9.000000,"['relay', 'courier']",,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,910.033000,route_offer,10.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,989.033000,route_offer,11.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,989.033000,route_start,,,,hunt,18.000000,90.000000,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,990.800000,route_end,,,,,,,6.000000,1.000000,截击完成 · +90 金
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1071.050000,route_offer,12.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1071.050000,route_start,,,,courier,12.000000,74.000000,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1073.317000,route_end,,,,,,,7.000000,1.000000,递送完成 · +74 金
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1165.017000,route_offer,13.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1165.017000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1166.950000,route_end,,,,,,,8.000000,1.000000,截击完成 · +94 金
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1257.033000,route_offer,14.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1257.033000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1258.950000,route_end,,,,,,,9.000000,1.000000,截击完成 · +94 金
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1348.033000,route_offer,15.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1348.033000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1350.517000,route_end,,,,,,,10.000000,1.000000,递送完成 · +78 金
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1430.567000,route_offer,16.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1430.567000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-C-61101-240,seed,campaign,route,C,61101,1432.283000,route_end,,,,,,,11.000000,1.000000,递送完成 · +78 金
+campaign-route-C-61102-240,seed,campaign,route,C,61102,34.017000,route_offer,1.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,34.017000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,74.033000,route_end,,,,,,,0.000000,1.000000,截击结束 · 超时
+campaign-route-C-61102-240,seed,campaign,route,C,61102,107.033000,route_offer,2.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,107.033000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,116.933000,route_end,,,,,,,1.000000,1.000000,递送完成 · +66 金
+campaign-route-C-61102-240,seed,campaign,route,C,61102,192.033000,route_offer,3.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,288.967000,route_offer,4.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,288.967000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,293.333000,route_end,,,,,,,2.000000,1.000000,递送完成 · +66 金
+campaign-route-C-61102-240,seed,campaign,route,C,61102,385.017000,route_offer,5.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,385.017000,route_start,,,,hunt,18.000000,86.000000,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,388.167000,route_end,,,,,,,3.000000,1.000000,截击完成 · +86 金
+campaign-route-C-61102-240,seed,campaign,route,C,61102,465.033000,route_offer,6.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,465.033000,route_start,,,,courier,12.000000,70.000000,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,469.967000,route_end,,,,,,,4.000000,1.000000,递送完成 · +70 金
+campaign-route-C-61102-240,seed,campaign,route,C,61102,540.033000,route_offer,7.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,540.033000,route_start,,,,hunt,18.000000,86.000000,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,546.200000,route_end,,,,,,,5.000000,1.000000,截击完成 · +86 金
+campaign-route-C-61102-240,seed,campaign,route,C,61102,624.033000,route_offer,8.000000,"['courier', 'relay']",,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,745.017000,route_offer,9.000000,"['relay', 'courier']",,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,830.033000,route_offer,10.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,912.033000,route_offer,11.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,912.033000,route_start,,,,hunt,18.000000,113.000000,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,913.650000,route_end,,,,,,,6.000000,1.000000,截击完成 · +113 金
+campaign-route-C-61102-240,seed,campaign,route,C,61102,997.033000,route_offer,12.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,997.033000,route_start,,,,courier,12.000000,93.000000,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,1000.183000,route_end,,,,,,,7.000000,1.000000,递送完成 · +93 金
+campaign-route-C-61102-240,seed,campaign,route,C,61102,1165.017000,route_offer,13.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,1165.017000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,1167.183000,route_end,,,,,,,8.000000,1.000000,递送完成 · +78 金
+campaign-route-C-61102-240,seed,campaign,route,C,61102,1248.033000,route_offer,14.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,1248.033000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,1250.717000,route_end,,,,,,,9.000000,1.000000,截击完成 · +94 金
+campaign-route-C-61102-240,seed,campaign,route,C,61102,1336.033000,route_offer,15.000000,"['courier', 'relay']",,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,1412.033000,route_offer,16.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,1412.033000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-C-61102-240,seed,campaign,route,C,61102,1418.350000,route_end,,,,,,,10.000000,1.000000,递送完成 · +78 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,34.017000,route_offer,1.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,34.017000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,39.350000,route_end,,,,,,,1.000000,0.000000,递送完成 · +66 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,109.033000,route_offer,2.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,109.033000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,114.933000,route_end,,,,,,,2.000000,0.000000,递送完成 · +66 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,192.033000,route_offer,3.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,192.033000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,194.800000,route_end,,,,,,,3.000000,0.000000,截击完成 · +82 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,283.033000,route_offer,4.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,283.033000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,285.000000,route_end,,,,,,,4.000000,0.000000,截击完成 · +82 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,385.017000,route_offer,5.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,385.017000,route_start,,,,courier,12.000000,88.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,387.750000,route_end,,,,,,,5.000000,0.000000,递送完成 · +88 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,461.033000,route_offer,6.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,552.033000,route_offer,7.000000,"['courier', 'relay']",,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,644.033000,route_offer,8.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,644.033000,route_start,,,,courier,12.000000,88.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,646.417000,route_end,,,,,,,6.000000,0.000000,递送完成 · +88 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,745.017000,route_offer,9.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,745.017000,route_start,,,,hunt,18.000000,90.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,746.133000,route_end,,,,,,,7.000000,0.000000,截击完成 · +90 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,817.033000,route_offer,10.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,817.033000,route_start,,,,courier,12.000000,74.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,818.917000,route_end,,,,,,,8.000000,0.000000,递送完成 · +74 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,903.033000,route_offer,11.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,903.033000,route_start,,,,hunt,18.000000,90.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,904.033000,route_end,,,,,,,9.000000,0.000000,截击完成 · +90 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,995.033000,route_offer,12.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,995.033000,route_start,,,,courier,12.000000,74.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,996.833000,route_end,,,,,,,10.000000,0.000000,递送完成 · +74 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1165.017000,route_offer,13.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1165.017000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1165.817000,route_end,,,,,,,11.000000,0.000000,截击完成 · +94 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1256.033000,route_offer,14.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1256.033000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1257.283000,route_end,,,,,,,12.000000,0.000000,截击完成 · +94 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1338.033000,route_offer,15.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1338.033000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1342.433000,route_end,,,,,,,13.000000,0.000000,递送完成 · +78 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1410.033000,route_offer,16.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1410.033000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1412.183000,route_end,,,,,,,14.000000,0.000000,递送完成 · +78 金
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1487.050000,route_offer,17.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1487.050000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-route-C-61103-240,matrix,campaign,route,C,61103,1488.533000,route_end,,,,,,,15.000000,0.000000,截击完成 · +94 金
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,34.017000,route_offer,1.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,34.017000,route_start,,,,courier,12.000000,79.000000,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,40.783000,route_end,,,,,,,1.000000,0.000000,递送完成 · +79 金
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,109.033000,route_offer,2.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,109.033000,route_start,,,,courier,12.000000,79.000000,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,111.567000,route_end,,,,,,,2.000000,0.000000,递送完成 · +79 金
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,192.033000,route_offer,3.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,385.017000,route_offer,4.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,385.017000,route_start,,,,hunt,18.000000,129.000000,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,386.933000,route_end,,,,,,,3.000000,0.000000,截击完成 · +129 金
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,478.033000,route_offer,5.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,478.033000,route_start,,,,courier,12.000000,105.000000,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,480.450000,route_end,,,,,,,4.000000,0.000000,递送完成 · +105 金
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,554.033000,route_offer,6.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,645.033000,route_offer,7.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,645.033000,route_start,,,,courier,12.000000,105.000000,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,648.217000,route_end,,,,,,,5.000000,0.000000,递送完成 · +105 金
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,745.017000,route_offer,8.000000,"['relay', 'courier']",,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,819.033000,route_offer,9.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,891.033000,route_offer,10.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,891.033000,route_start,,,,courier,12.000000,89.000000,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,893.850000,route_end,,,,,,,6.000000,0.000000,递送完成 · +89 金
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,977.033000,route_offer,11.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,977.033000,route_start,,,,hunt,18.000000,108.000000,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,978.567000,route_end,,,,,,,7.000000,0.000000,截击完成 · +108 金
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1069.050000,route_offer,12.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1069.050000,route_start,,,,courier,12.000000,89.000000,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1073.917000,route_end,,,,,,,8.000000,0.000000,递送完成 · +89 金
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1165.017000,route_offer,13.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1256.033000,route_offer,14.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1338.033000,route_offer,15.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1338.033000,route_start,,,,courier,12.000000,94.000000,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1352.633000,route_end,,,,,,,9.000000,0.000000,递送完成 · +94 金
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1410.033000,route_offer,16.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1410.033000,route_start,,,,courier,12.000000,94.000000,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1415.733000,route_end,,,,,,,10.000000,0.000000,递送完成 · +94 金
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1487.050000,route_offer,17.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1487.050000,route_start,,,,hunt,18.000000,113.000000,,,
+campaign-route-C-61103-240-surge,surge,campaign,route,C,61103,1490.050000,route_end,,,,,,,11.000000,0.000000,截击完成 · +113 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,34.017000,route_offer,1.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,34.017000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,39.350000,route_end,,,,,,,1.000000,0.000000,递送完成 · +66 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,109.033000,route_offer,2.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,109.033000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,114.933000,route_end,,,,,,,2.000000,0.000000,递送完成 · +66 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,192.033000,route_offer,3.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,192.033000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,194.800000,route_end,,,,,,,3.000000,0.000000,截击完成 · +82 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,283.033000,route_offer,4.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,283.033000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,285.000000,route_end,,,,,,,4.000000,0.000000,截击完成 · +82 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,385.017000,route_offer,5.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,385.017000,route_start,,,,courier,12.000000,88.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,387.750000,route_end,,,,,,,5.000000,0.000000,递送完成 · +88 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,461.033000,route_offer,6.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,552.033000,route_offer,7.000000,"['courier', 'relay']",,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,644.033000,route_offer,8.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,644.033000,route_start,,,,courier,12.000000,88.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,646.417000,route_end,,,,,,,6.000000,0.000000,递送完成 · +88 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,745.017000,route_offer,9.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,745.017000,route_start,,,,hunt,18.000000,90.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,746.133000,route_end,,,,,,,7.000000,0.000000,截击完成 · +90 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,817.033000,route_offer,10.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,817.033000,route_start,,,,courier,12.000000,74.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,818.917000,route_end,,,,,,,8.000000,0.000000,递送完成 · +74 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,903.033000,route_offer,11.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,903.033000,route_start,,,,hunt,18.000000,90.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,904.033000,route_end,,,,,,,9.000000,0.000000,截击完成 · +90 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,995.033000,route_offer,12.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,995.033000,route_start,,,,courier,12.000000,74.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,996.833000,route_end,,,,,,,10.000000,0.000000,递送完成 · +74 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1165.017000,route_offer,13.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1165.017000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1165.817000,route_end,,,,,,,11.000000,0.000000,截击完成 · +94 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1256.033000,route_offer,14.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1256.033000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1257.283000,route_end,,,,,,,12.000000,0.000000,截击完成 · +94 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1338.033000,route_offer,15.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1338.033000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1342.433000,route_end,,,,,,,13.000000,0.000000,递送完成 · +78 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1410.033000,route_offer,16.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1410.033000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1412.183000,route_end,,,,,,,14.000000,0.000000,递送完成 · +78 金
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1487.050000,route_offer,17.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1487.050000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-route-C-61103-60,batch,campaign,route,C,61103,1488.533000,route_end,,,,,,,15.000000,0.000000,截击完成 · +94 金
+campaign-route-C-61104-240,seed,campaign,route,C,61104,34.017000,route_offer,1.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,126.033000,route_offer,2.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,126.033000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,144.400000,route_end,,,,,,,1.000000,0.000000,递送完成 · +66 金
+campaign-route-C-61104-240,seed,campaign,route,C,61104,216.033000,route_offer,3.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,216.033000,route_start,,,,hunt,18.000000,82.000000,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,230.217000,route_end,,,,,,,2.000000,0.000000,截击完成 · +82 金
+campaign-route-C-61104-240,seed,campaign,route,C,61104,385.017000,route_offer,4.000000,"['relay', 'courier']",,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,466.033000,route_offer,5.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,466.033000,route_start,,,,hunt,18.000000,108.000000,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,469.467000,route_end,,,,,,,3.000000,0.000000,截击完成 · +108 金
+campaign-route-C-61104-240,seed,campaign,route,C,61104,545.033000,route_offer,6.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,626.033000,route_offer,7.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,626.033000,route_start,,,,courier,12.000000,88.000000,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,629.050000,route_end,,,,,,,4.000000,0.000000,递送完成 · +88 金
+campaign-route-C-61104-240,seed,campaign,route,C,61104,745.017000,route_offer,8.000000,"['relay', 'hunt']",,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,831.033000,route_offer,9.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,831.033000,route_start,,,,courier,12.000000,74.000000,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,833.800000,route_end,,,,,,,5.000000,0.000000,递送完成 · +74 金
+campaign-route-C-61104-240,seed,campaign,route,C,61104,914.033000,route_offer,10.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,914.033000,route_start,,,,courier,12.000000,74.000000,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,918.817000,route_end,,,,,,,6.000000,0.000000,递送完成 · +74 金
+campaign-route-C-61104-240,seed,campaign,route,C,61104,987.033000,route_offer,11.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,987.033000,route_start,,,,hunt,18.000000,90.000000,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,989.733000,route_end,,,,,,,7.000000,0.000000,截击完成 · +90 金
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1060.050000,route_offer,12.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1060.050000,route_start,,,,courier,12.000000,74.000000,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1062.383000,route_end,,,,,,,8.000000,0.000000,递送完成 · +74 金
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1165.017000,route_offer,13.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1165.017000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1169.600000,route_end,,,,,,,9.000000,0.000000,递送完成 · +78 金
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1243.033000,route_offer,14.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1243.033000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1246.633000,route_end,,,,,,,10.000000,0.000000,截击完成 · +94 金
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1321.033000,route_offer,15.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1321.033000,route_start,,,,courier,12.000000,78.000000,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1324.467000,route_end,,,,,,,11.000000,0.000000,递送完成 · +78 金
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1396.033000,route_offer,16.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1396.033000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1399.717000,route_end,,,,,,,12.000000,0.000000,截击完成 · +94 金
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1483.050000,route_offer,17.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1483.050000,route_start,,,,hunt,18.000000,94.000000,,,
+campaign-route-C-61104-240,seed,campaign,route,C,61104,1486.400000,route_end,,,,,,,13.000000,0.000000,截击完成 · +94 金
+campaign-route-C-61105-240,seed,campaign,route,C,61105,34.017000,route_offer,1.000000,"['courier', 'relay']",,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,116.033000,route_offer,2.000000,"['courier', 'relay']",courier,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,116.033000,route_start,,,,courier,12.000000,66.000000,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,140.217000,route_end,,,,,,,1.000000,0.000000,递送完成 · +66 金
+campaign-route-C-61105-240,seed,campaign,route,C,61105,202.033000,route_offer,3.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,385.017000,route_offer,4.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,477.033000,route_offer,5.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,477.033000,route_start,,,,courier,12.000000,70.000000,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,480.950000,route_end,,,,,,,2.000000,0.000000,递送完成 · +70 金
+campaign-route-C-61105-240,seed,campaign,route,C,61105,568.033000,route_offer,6.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,568.033000,route_start,,,,courier,12.000000,70.000000,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,570.967000,route_end,,,,,,,3.000000,0.000000,递送完成 · +70 金
+campaign-route-C-61105-240,seed,campaign,route,C,61105,745.017000,route_offer,7.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,835.033000,route_offer,8.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,835.033000,route_start,,,,hunt,18.000000,90.000000,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,838.433000,route_end,,,,,,,4.000000,0.000000,截击完成 · +90 金
+campaign-route-C-61105-240,seed,campaign,route,C,61105,912.033000,route_offer,9.000000,"['courier', 'relay']",,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,985.033000,route_offer,10.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1057.050000,route_offer,11.000000,"['courier', 'relay']",,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1165.017000,route_offer,12.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1165.017000,route_start,,,,hunt,18.000000,118.000000,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1172.683000,route_end,,,,,,,5.000000,0.000000,截击完成 · +118 金
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1250.033000,route_offer,13.000000,"['relay', 'courier']",,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1336.033000,route_offer,14.000000,"['relay', 'courier']",courier,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1336.033000,route_start,,,,courier,12.000000,98.000000,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1338.417000,route_end,,,,,,,6.000000,0.000000,递送完成 · +98 金
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1409.033000,route_offer,15.000000,"['relay', 'hunt']",hunt,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1409.033000,route_start,,,,hunt,18.000000,118.000000,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1414.250000,route_end,,,,,,,7.000000,0.000000,截击完成 · +118 金
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1490.050000,route_offer,16.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1490.050000,route_start,,,,hunt,18.000000,118.000000,,,
+campaign-route-C-61105-240,seed,campaign,route,C,61105,1495.100000,route_end,,,,,,,8.000000,0.000000,截击完成 · +118 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,34.017000,route_offer,1.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,34.017000,route_start,,,,relay,0.000000,30.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,37.850000,route_end,,,,,,,1.000000,0.000000,守灯完成 · +30 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,126.033000,route_offer,2.000000,"['courier', 'relay']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,126.033000,route_start,,,,relay,0.000000,30.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,166.033000,route_end,,,,,,,1.000000,1.000000,守灯结束 · 超时
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,216.033000,route_offer,3.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,216.033000,route_start,,,,relay,0.000000,30.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,219.883000,route_end,,,,,,,2.000000,1.000000,守灯完成 · +30 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,385.017000,route_offer,4.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,385.017000,route_start,,,,relay,0.000000,34.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,388.717000,route_end,,,,,,,3.000000,1.000000,守灯完成 · +34 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,466.033000,route_offer,5.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,466.033000,route_start,,,,relay,0.000000,34.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,472.517000,route_end,,,,,,,4.000000,1.000000,守灯完成 · +34 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,545.033000,route_offer,6.000000,"['relay', 'hunt']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,545.033000,route_start,,,,relay,0.000000,34.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,551.167000,route_end,,,,,,,5.000000,1.000000,守灯完成 · +34 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,626.033000,route_offer,7.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,626.033000,route_start,,,,relay,0.000000,34.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,635.650000,route_end,,,,,,,6.000000,1.000000,守灯完成 · +34 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,745.017000,route_offer,8.000000,"['relay', 'hunt']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,745.017000,route_start,,,,relay,0.000000,38.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,761.267000,route_end,,,,,,,7.000000,1.000000,守灯完成 · +38 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,831.033000,route_offer,9.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,831.033000,route_start,,,,relay,0.000000,38.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,870.317000,route_end,,,,,,,8.000000,1.000000,守灯完成 · +38 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,914.033000,route_offer,10.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,914.033000,route_start,,,,relay,0.000000,38.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,937.800000,route_end,,,,,,,9.000000,1.000000,守灯完成 · +38 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,987.033000,route_offer,11.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,987.033000,route_start,,,,relay,0.000000,38.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,991.150000,route_end,,,,,,,10.000000,1.000000,守灯完成 · +38 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1060.050000,route_offer,12.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1060.050000,route_start,,,,relay,0.000000,38.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1069.033000,route_end,,,,,,,11.000000,1.000000,守灯完成 · +38 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1165.017000,route_offer,13.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1165.017000,route_start,,,,relay,0.000000,42.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1173.950000,route_end,,,,,,,12.000000,1.000000,守灯完成 · +42 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1243.033000,route_offer,14.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1243.033000,route_start,,,,relay,0.000000,42.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1246.583000,route_end,,,,,,,13.000000,1.000000,守灯完成 · +42 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1321.033000,route_offer,15.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1321.033000,route_start,,,,relay,0.000000,42.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1335.467000,route_end,,,,,,,14.000000,1.000000,守灯完成 · +42 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1396.033000,route_offer,16.000000,"['relay', 'hunt']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1396.033000,route_start,,,,relay,0.000000,42.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1414.833000,route_end,,,,,,,15.000000,1.000000,守灯完成 · +42 金
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1483.050000,route_offer,17.000000,"['relay', 'hunt']",relay,,,,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1483.050000,route_start,,,,relay,0.000000,42.000000,,,
+campaign-route-D-61104-240,matrix,campaign,route,D,61104,1491.050000,route_end,,,,,,,16.000000,1.000000,守灯完成 · +42 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,34.017000,route_offer,1.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,34.017000,route_start,,,,relay,0.000000,36.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,39.750000,route_end,,,,,,,1.000000,0.000000,守灯完成 · +36 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,126.033000,route_offer,2.000000,"['courier', 'relay']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,126.033000,route_start,,,,relay,0.000000,36.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,159.883000,route_end,,,,,,,2.000000,0.000000,守灯完成 · +36 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,216.033000,route_offer,3.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,216.033000,route_start,,,,relay,0.000000,36.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,220.000000,route_end,,,,,,,3.000000,0.000000,守灯完成 · +36 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,385.017000,route_offer,4.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,385.017000,route_start,,,,relay,0.000000,41.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,389.683000,route_end,,,,,,,4.000000,0.000000,守灯完成 · +41 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,466.033000,route_offer,5.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,466.033000,route_start,,,,relay,0.000000,41.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,484.300000,route_end,,,,,,,5.000000,0.000000,守灯完成 · +41 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,545.033000,route_offer,6.000000,"['relay', 'hunt']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,545.033000,route_start,,,,relay,0.000000,41.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,549.600000,route_end,,,,,,,6.000000,0.000000,守灯完成 · +41 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,626.033000,route_offer,7.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,626.033000,route_start,,,,relay,0.000000,41.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,629.400000,route_end,,,,,,,7.000000,0.000000,守灯完成 · +41 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,745.017000,route_offer,8.000000,"['relay', 'hunt']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,745.017000,route_start,,,,relay,0.000000,46.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,785.033000,route_end,,,,,,,7.000000,1.000000,守灯结束 · 超时
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,831.033000,route_offer,9.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,831.033000,route_start,,,,relay,0.000000,46.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,867.600000,route_end,,,,,,,8.000000,1.000000,守灯完成 · +46 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,914.033000,route_offer,10.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,914.033000,route_start,,,,relay,0.000000,46.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,925.367000,route_end,,,,,,,9.000000,1.000000,守灯完成 · +46 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,987.033000,route_offer,11.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,987.033000,route_start,,,,relay,0.000000,46.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,993.733000,route_end,,,,,,,10.000000,1.000000,守灯完成 · +46 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1060.050000,route_offer,12.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1060.050000,route_start,,,,relay,0.000000,46.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1075.567000,route_end,,,,,,,11.000000,1.000000,守灯完成 · +46 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1165.017000,route_offer,13.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1165.017000,route_start,,,,relay,0.000000,50.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1182.033000,route_end,,,,,,,12.000000,1.000000,守灯完成 · +50 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1243.033000,route_offer,14.000000,"['hunt', 'relay']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1243.033000,route_start,,,,relay,0.000000,50.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1252.433000,route_end,,,,,,,13.000000,1.000000,守灯完成 · +50 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1321.033000,route_offer,15.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1321.033000,route_start,,,,relay,0.000000,50.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1341.233000,route_end,,,,,,,14.000000,1.000000,守灯完成 · +50 金
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1396.033000,route_offer,16.000000,"['relay', 'hunt']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1396.033000,route_start,,,,relay,0.000000,50.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1436.050000,route_end,,,,,,,14.000000,2.000000,守灯结束 · 超时
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1483.050000,route_offer,17.000000,"['relay', 'hunt']",relay,,,,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1483.050000,route_start,,,,relay,0.000000,50.000000,,,
+campaign-route-D-61104-240-surge,surge,campaign,route,D,61104,1523.067000,route_end,,,,,,,14.000000,3.000000,守灯结束 · 超时
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,34.017000,route_offer,1.000000,"['courier', 'relay']",,,,,,,
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,116.033000,route_offer,2.000000,"['courier', 'relay']",,,,,,,
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,202.033000,route_offer,3.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,385.017000,route_offer,4.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,385.017000,route_start,,,,hunt,18.000000,86.000000,,,
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,425.033000,route_end,,,,,,,0.000000,1.000000,截击结束 · 超时
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,477.033000,route_offer,5.000000,"['relay', 'courier']",,,,,,,
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,568.033000,route_offer,6.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,568.033000,route_start,,,,relay,0.000000,34.000000,,,
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,608.033000,route_end,,,,,,,0.000000,2.000000,守灯结束 · 超时
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,745.017000,route_offer,7.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,835.033000,route_offer,8.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,835.033000,route_start,,,,hunt,18.000000,90.000000,,,
+campaign-route-E-61105-240,matrix,campaign,route,E,61105,848.900000,route_end,,,,,,,1.000000,2.000000,截击完成 · +90 金
+campaign-route-E-61105-240-surge,surge,campaign,route,E,61105,34.017000,route_offer,1.000000,"['courier', 'relay']",,,,,,,
+campaign-route-E-61105-240-surge,surge,campaign,route,E,61105,116.033000,route_offer,2.000000,"['courier', 'relay']",,,,,,,
+campaign-route-E-61105-240-surge,surge,campaign,route,E,61105,202.033000,route_offer,3.000000,"['hunt', 'relay']",,,,,,,
+campaign-route-E-61105-240-surge,surge,campaign,route,E,61105,385.017000,route_offer,4.000000,"['hunt', 'relay']",hunt,,,,,,
+campaign-route-E-61105-240-surge,surge,campaign,route,E,61105,385.017000,route_start,,,,hunt,18.000000,103.000000,,,
+campaign-route-E-61105-240-surge,surge,campaign,route,E,61105,425.033000,route_end,,,,,,,0.000000,1.000000,截击结束 · 超时
+campaign-route-E-61105-240-surge,surge,campaign,route,E,61105,477.033000,route_offer,5.000000,"['relay', 'courier']",,,,,,,
+campaign-route-E-61105-240-surge,surge,campaign,route,E,61105,568.033000,route_offer,6.000000,"['relay', 'courier']",relay,,,,,,
+campaign-route-E-61105-240-surge,surge,campaign,route,E,61105,568.033000,route_start,,,,relay,0.000000,41.000000,,,
+campaign-route-E-61105-240-surge,surge,campaign,route,E,61105,608.033000,route_end,,,,,,,0.000000,2.000000,守灯结束 · 超时
+endless-route-A-61101-240,matrix,endless,route,A,61101,34.017000,route_offer,1.000000,"['relay', 'hunt']",,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,121.033000,route_offer,2.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,121.033000,route_start,,,,hunt,18.000000,82.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,129.783000,route_end,,,,,,,1.000000,0.000000,截击完成 · +82 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,210.033000,route_offer,3.000000,"['courier', 'relay']",,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,286.033000,route_offer,4.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,286.033000,route_start,,,,hunt,18.000000,82.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,302.783000,route_end,,,,,,,2.000000,0.000000,截击完成 · +82 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,375.050000,route_offer,5.000000,"['courier', 'relay']",,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,449.067000,route_offer,6.000000,"['relay', 'courier']",,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,542.083000,route_offer,7.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,542.083000,route_start,,,,hunt,18.000000,82.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,554.650000,route_end,,,,,,,3.000000,0.000000,截击完成 · +82 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,626.833000,route_offer,8.000000,"['relay', 'hunt']",hunt,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,626.833000,route_start,,,,hunt,18.000000,108.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,630.217000,route_end,,,,,,,4.000000,0.000000,截击完成 · +108 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,718.850000,route_offer,9.000000,"['relay', 'courier']",courier,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,718.850000,route_start,,,,courier,12.000000,88.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,732.600000,route_end,,,,,,,5.000000,0.000000,递送完成 · +88 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,791.867000,route_offer,10.000000,"['relay', 'hunt']",hunt,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,791.867000,route_start,,,,hunt,18.000000,108.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,794.867000,route_end,,,,,,,6.000000,0.000000,截击完成 · +108 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,870.883000,route_offer,11.000000,"['relay', 'hunt']",hunt,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,870.883000,route_start,,,,hunt,18.000000,108.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,872.583000,route_end,,,,,,,7.000000,0.000000,截击完成 · +108 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,952.900000,route_offer,12.000000,"['relay', 'courier']",courier,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,952.900000,route_start,,,,courier,12.000000,88.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,955.350000,route_end,,,,,,,8.000000,0.000000,递送完成 · +88 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,1039.917000,route_offer,13.000000,"['relay', 'hunt']",hunt,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1039.917000,route_start,,,,hunt,18.000000,108.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1041.417000,route_end,,,,,,,9.000000,0.000000,截击完成 · +108 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,1131.933000,route_offer,14.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1131.933000,route_start,,,,hunt,18.000000,108.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1133.083000,route_end,,,,,,,10.000000,0.000000,截击完成 · +108 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,1225.033000,route_offer,15.000000,"['courier', 'relay']",,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1302.050000,route_offer,16.000000,"['relay', 'courier']",courier,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1302.050000,route_start,,,,courier,12.000000,74.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1304.617000,route_end,,,,,,,11.000000,0.000000,递送完成 · +74 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,1375.067000,route_offer,17.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1375.067000,route_start,,,,hunt,18.000000,90.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1375.550000,route_end,,,,,,,12.000000,0.000000,截击完成 · +90 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,1448.083000,route_offer,18.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1448.083000,route_start,,,,courier,12.000000,74.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1449.933000,route_end,,,,,,,13.000000,0.000000,递送完成 · +74 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,1531.100000,route_offer,19.000000,"['relay', 'courier']",courier,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1531.100000,route_start,,,,courier,12.000000,74.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1533.650000,route_end,,,,,,,14.000000,0.000000,递送完成 · +74 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,1621.117000,route_offer,20.000000,"['relay', 'hunt']",hunt,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1621.117000,route_start,,,,hunt,18.000000,90.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1621.650000,route_end,,,,,,,15.000000,0.000000,截击完成 · +90 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,1713.133000,route_offer,21.000000,"['relay', 'hunt']",hunt,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1713.133000,route_start,,,,hunt,18.000000,90.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1713.633000,route_end,,,,,,,16.000000,0.000000,截击完成 · +90 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,1799.150000,route_offer,22.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1799.150000,route_start,,,,courier,12.000000,74.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1800.017000,route_end,,,,,,,16.000000,1.000000,递送结束 · 已离开本章
+endless-route-A-61101-240,matrix,endless,route,A,61101,1825.033000,route_offer,23.000000,"['relay', 'courier']",courier,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1825.033000,route_start,,,,courier,12.000000,78.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1826.917000,route_end,,,,,,,17.000000,1.000000,递送完成 · +78 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,1915.050000,route_offer,24.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1915.050000,route_start,,,,hunt,18.000000,94.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,1915.650000,route_end,,,,,,,18.000000,1.000000,截击完成 · +94 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,2006.067000,route_offer,25.000000,"['relay', 'hunt']",hunt,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,2006.067000,route_start,,,,hunt,18.000000,94.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,2007.267000,route_end,,,,,,,19.000000,1.000000,截击完成 · +94 金
+endless-route-A-61101-240,matrix,endless,route,A,61101,2081.067000,route_offer,26.000000,"['relay', 'courier']",courier,,,,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,2081.067000,route_start,,,,courier,12.000000,78.000000,,,
+endless-route-A-61101-240,matrix,endless,route,A,61101,2082.650000,route_end,,,,,,,20.000000,1.000000,递送完成 · +78 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,34.017000,route_offer,1.000000,"['hunt', 'relay']",,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,107.033000,route_offer,2.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,107.033000,route_start,,,,courier,12.000000,66.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,119.700000,route_end,,,,,,,1.000000,0.000000,递送完成 · +66 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,192.033000,route_offer,3.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,192.033000,route_start,,,,hunt,18.000000,82.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,232.033000,route_end,,,,,,,1.000000,1.000000,截击结束 · 超时
+endless-route-B-61102-240,matrix,endless,route,B,61102,274.033000,route_offer,4.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,274.033000,route_start,,,,courier,12.000000,66.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,287.433000,route_end,,,,,,,2.000000,1.000000,递送完成 · +66 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,897.650000,route_offer,5.000000,"['relay', 'hunt']",hunt,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,897.650000,route_start,,,,hunt,18.000000,86.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,900.833000,route_end,,,,,,,3.000000,1.000000,截击完成 · +86 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,977.667000,route_offer,6.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,977.667000,route_start,,,,courier,12.000000,70.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,979.850000,route_end,,,,,,,4.000000,1.000000,递送完成 · +70 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,1052.683000,route_offer,7.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1052.683000,route_start,,,,hunt,18.000000,86.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1055.083000,route_end,,,,,,,5.000000,1.000000,截击完成 · +86 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,1136.700000,route_offer,8.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1136.700000,route_start,,,,courier,12.000000,70.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1139.450000,route_end,,,,,,,6.000000,1.000000,递送完成 · +70 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,1225.033000,route_offer,9.000000,"['relay', 'courier']",courier,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1225.033000,route_start,,,,courier,12.000000,93.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1226.750000,route_end,,,,,,,7.000000,1.000000,递送完成 · +93 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,1310.050000,route_offer,10.000000,"['relay', 'hunt']",hunt,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1310.050000,route_start,,,,hunt,18.000000,113.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1310.833000,route_end,,,,,,,8.000000,1.000000,截击完成 · +113 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,1392.067000,route_offer,11.000000,"['relay', 'hunt']",hunt,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1392.067000,route_start,,,,hunt,18.000000,113.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1392.483000,route_end,,,,,,,9.000000,1.000000,截击完成 · +113 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,1477.083000,route_offer,12.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1477.083000,route_start,,,,courier,12.000000,93.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1478.900000,route_end,,,,,,,10.000000,1.000000,递送完成 · +93 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,1563.100000,route_offer,13.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1563.100000,route_start,,,,courier,12.000000,93.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1564.683000,route_end,,,,,,,11.000000,1.000000,递送完成 · +93 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,1646.117000,route_offer,14.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1646.117000,route_start,,,,hunt,18.000000,113.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1647.167000,route_end,,,,,,,12.000000,1.000000,截击完成 · +113 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,1734.133000,route_offer,15.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1734.133000,route_start,,,,courier,12.000000,93.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1735.900000,route_end,,,,,,,13.000000,1.000000,递送完成 · +93 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,1825.033000,route_offer,16.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1825.033000,route_start,,,,courier,12.000000,78.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1827.983000,route_end,,,,,,,14.000000,1.000000,递送完成 · +78 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,1915.050000,route_offer,17.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1915.050000,route_start,,,,hunt,18.000000,94.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,1916.000000,route_end,,,,,,,15.000000,1.000000,截击完成 · +94 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,2007.067000,route_offer,18.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,2007.067000,route_start,,,,hunt,18.000000,94.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,2007.867000,route_end,,,,,,,16.000000,1.000000,截击完成 · +94 金
+endless-route-B-61102-240,matrix,endless,route,B,61102,2097.067000,route_offer,19.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,2097.067000,route_start,,,,courier,12.000000,78.000000,,,
+endless-route-B-61102-240,matrix,endless,route,B,61102,2098.733000,route_end,,,,,,,17.000000,1.000000,递送完成 · +78 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,34.017000,route_offer,1.000000,"['relay', 'courier']",courier,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,34.017000,route_start,,,,courier,12.000000,66.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,36.700000,route_end,,,,,,,1.000000,0.000000,递送完成 · +66 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,109.033000,route_offer,2.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,109.033000,route_start,,,,courier,12.000000,66.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,111.683000,route_end,,,,,,,2.000000,0.000000,递送完成 · +66 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,192.033000,route_offer,3.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,192.033000,route_start,,,,hunt,18.000000,82.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,213.250000,route_end,,,,,,,3.000000,0.000000,截击完成 · +82 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,283.033000,route_offer,4.000000,"['relay', 'hunt']",hunt,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,283.033000,route_start,,,,hunt,18.000000,82.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,291.250000,route_end,,,,,,,4.000000,0.000000,截击完成 · +82 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,376.050000,route_offer,5.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,376.050000,route_start,,,,courier,12.000000,66.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,378.883000,route_end,,,,,,,5.000000,0.000000,递送完成 · +66 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,452.067000,route_offer,6.000000,"['relay', 'hunt']",hunt,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,452.067000,route_start,,,,hunt,18.000000,82.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,465.067000,route_end,,,,,,,6.000000,0.000000,截击完成 · +82 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,543.083000,route_offer,7.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,543.083000,route_start,,,,courier,12.000000,66.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,556.350000,route_end,,,,,,,7.000000,0.000000,递送完成 · +66 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,625.033000,route_offer,8.000000,"['relay', 'courier']",,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,699.050000,route_offer,9.000000,"['relay', 'hunt']",hunt,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,699.050000,route_start,,,,hunt,18.000000,108.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,708.783000,route_end,,,,,,,8.000000,0.000000,截击完成 · +108 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,771.067000,route_offer,10.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,771.067000,route_start,,,,courier,12.000000,88.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,773.650000,route_end,,,,,,,9.000000,0.000000,递送完成 · +88 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,857.083000,route_offer,11.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,857.083000,route_start,,,,hunt,18.000000,108.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,858.450000,route_end,,,,,,,10.000000,0.000000,截击完成 · +108 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,949.100000,route_offer,12.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,949.100000,route_start,,,,courier,12.000000,88.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,951.767000,route_end,,,,,,,11.000000,0.000000,递送完成 · +88 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,1029.117000,route_offer,13.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1029.117000,route_start,,,,hunt,18.000000,108.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1030.200000,route_end,,,,,,,12.000000,0.000000,截击完成 · +108 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,1120.133000,route_offer,14.000000,"['relay', 'hunt']",,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1225.033000,route_offer,15.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1225.033000,route_start,,,,courier,12.000000,74.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1227.100000,route_end,,,,,,,13.000000,0.000000,递送完成 · +74 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,1297.050000,route_offer,16.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1297.050000,route_start,,,,courier,12.000000,74.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1299.583000,route_end,,,,,,,14.000000,0.000000,递送完成 · +74 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,1374.067000,route_offer,17.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1374.067000,route_start,,,,hunt,18.000000,90.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1374.517000,route_end,,,,,,,15.000000,0.000000,截击完成 · +90 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,1468.083000,route_offer,18.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1468.083000,route_start,,,,courier,12.000000,74.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1471.383000,route_end,,,,,,,16.000000,0.000000,递送完成 · +74 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,1543.100000,route_offer,19.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1543.100000,route_start,,,,courier,12.000000,74.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1545.250000,route_end,,,,,,,17.000000,0.000000,递送完成 · +74 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,1636.117000,route_offer,20.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1636.117000,route_start,,,,hunt,18.000000,90.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1636.483000,route_end,,,,,,,18.000000,0.000000,截击完成 · +90 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,1728.133000,route_offer,21.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1728.133000,route_start,,,,hunt,18.000000,90.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1728.683000,route_end,,,,,,,19.000000,0.000000,截击完成 · +90 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,1825.033000,route_offer,22.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1825.033000,route_start,,,,courier,12.000000,78.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1826.883000,route_end,,,,,,,20.000000,0.000000,递送完成 · +78 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,1905.050000,route_offer,23.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1905.050000,route_start,,,,hunt,18.000000,94.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1906.100000,route_end,,,,,,,21.000000,0.000000,截击完成 · +94 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,1999.067000,route_offer,24.000000,"['courier', 'relay']",courier,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,1999.067000,route_start,,,,courier,12.000000,78.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,2001.050000,route_end,,,,,,,22.000000,0.000000,递送完成 · +78 金
+endless-route-C-61103-240,matrix,endless,route,C,61103,2071.067000,route_offer,25.000000,"['relay', 'courier']",courier,,,,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,2071.067000,route_start,,,,courier,12.000000,78.000000,,,
+endless-route-C-61103-240,matrix,endless,route,C,61103,2073.167000,route_end,,,,,,,23.000000,0.000000,递送完成 · +78 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,34.017000,route_offer,1.000000,"['hunt', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,34.017000,route_start,,,,relay,0.000000,30.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,37.767000,route_end,,,,,,,1.000000,0.000000,守灯完成 · +30 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,126.033000,route_offer,2.000000,"['courier', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,126.033000,route_start,,,,relay,0.000000,30.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,152.000000,route_end,,,,,,,2.000000,0.000000,守灯完成 · +30 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,216.033000,route_offer,3.000000,"['hunt', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,216.033000,route_start,,,,relay,0.000000,30.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,219.967000,route_end,,,,,,,3.000000,0.000000,守灯完成 · +30 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,377.633000,route_offer,4.000000,"['relay', 'courier']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,377.633000,route_start,,,,relay,0.000000,30.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,413.883000,route_end,,,,,,,4.000000,0.000000,守灯完成 · +30 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,458.650000,route_offer,5.000000,"['hunt', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,458.650000,route_start,,,,relay,0.000000,30.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,496.617000,route_end,,,,,,,5.000000,0.000000,守灯完成 · +30 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,537.667000,route_offer,6.000000,"['relay', 'hunt']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,537.667000,route_start,,,,relay,0.000000,30.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,577.683000,route_end,,,,,,,5.000000,1.000000,守灯结束 · 超时
+endless-route-D-61104-240,matrix,endless,route,D,61104,626.900000,route_offer,7.000000,"['relay', 'courier']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,626.900000,route_start,,,,relay,0.000000,34.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,647.567000,route_end,,,,,,,6.000000,1.000000,守灯完成 · +34 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,703.917000,route_offer,8.000000,"['relay', 'hunt']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,703.917000,route_start,,,,relay,0.000000,34.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,710.083000,route_end,,,,,,,7.000000,1.000000,守灯完成 · +34 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,789.933000,route_offer,9.000000,"['relay', 'courier']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,789.933000,route_start,,,,relay,0.000000,34.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,793.933000,route_end,,,,,,,8.000000,1.000000,守灯完成 · +34 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,872.950000,route_offer,10.000000,"['relay', 'courier']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,872.950000,route_start,,,,relay,0.000000,34.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,876.833000,route_end,,,,,,,9.000000,1.000000,守灯完成 · +34 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,945.967000,route_offer,11.000000,"['hunt', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,945.967000,route_start,,,,relay,0.000000,34.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,950.200000,route_end,,,,,,,10.000000,1.000000,守灯完成 · +34 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,1018.983000,route_offer,12.000000,"['relay', 'courier']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1018.983000,route_start,,,,relay,0.000000,34.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1022.650000,route_end,,,,,,,11.000000,1.000000,守灯完成 · +34 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,1109.000000,route_offer,13.000000,"['relay', 'courier']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1109.000000,route_start,,,,relay,0.000000,34.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1112.667000,route_end,,,,,,,12.000000,1.000000,守灯完成 · +34 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,1187.017000,route_offer,14.000000,"['hunt', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1187.017000,route_start,,,,relay,0.000000,34.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1191.283000,route_end,,,,,,,13.000000,1.000000,守灯完成 · +34 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,1225.033000,route_offer,15.000000,"['relay', 'courier']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1225.033000,route_start,,,,relay,0.000000,38.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1228.433000,route_end,,,,,,,14.000000,1.000000,守灯完成 · +38 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,1300.050000,route_offer,16.000000,"['relay', 'hunt']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1300.050000,route_start,,,,relay,0.000000,38.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1304.317000,route_end,,,,,,,15.000000,1.000000,守灯完成 · +38 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,1387.067000,route_offer,17.000000,"['relay', 'hunt']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1387.067000,route_start,,,,relay,0.000000,38.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1394.433000,route_end,,,,,,,16.000000,1.000000,守灯完成 · +38 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,1478.083000,route_offer,18.000000,"['courier', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1478.083000,route_start,,,,relay,0.000000,38.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1481.950000,route_end,,,,,,,17.000000,1.000000,守灯完成 · +38 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,1573.100000,route_offer,19.000000,"['hunt', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1573.100000,route_start,,,,relay,0.000000,38.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1579.533000,route_end,,,,,,,18.000000,1.000000,守灯完成 · +38 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,1656.117000,route_offer,20.000000,"['hunt', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1656.117000,route_start,,,,relay,0.000000,38.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1659.733000,route_end,,,,,,,19.000000,1.000000,守灯完成 · +38 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,1741.133000,route_offer,21.000000,"['courier', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1741.133000,route_start,,,,relay,0.000000,38.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1745.933000,route_end,,,,,,,20.000000,1.000000,守灯完成 · +38 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,1825.033000,route_offer,22.000000,"['hunt', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1825.033000,route_start,,,,relay,0.000000,42.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1829.333000,route_end,,,,,,,21.000000,1.000000,守灯完成 · +42 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,1898.050000,route_offer,23.000000,"['courier', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1898.050000,route_start,,,,relay,0.000000,42.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1901.500000,route_end,,,,,,,22.000000,1.000000,守灯完成 · +42 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,1978.067000,route_offer,24.000000,"['hunt', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1978.067000,route_start,,,,relay,0.000000,42.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,1983.400000,route_end,,,,,,,23.000000,1.000000,守灯完成 · +42 金
+endless-route-D-61104-240,matrix,endless,route,D,61104,2056.067000,route_offer,25.000000,"['courier', 'relay']",relay,,,,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,2056.067000,route_start,,,,relay,0.000000,42.000000,,,
+endless-route-D-61104-240,matrix,endless,route,D,61104,2060.633000,route_end,,,,,,,24.000000,1.000000,守灯完成 · +42 金
+endless-route-E-61105-240,matrix,endless,route,E,61105,34.017000,route_offer,1.000000,"['courier', 'relay']",,,,,,,
+endless-route-E-61105-240,matrix,endless,route,E,61105,116.033000,route_offer,2.000000,"['courier', 'relay']",,,,,,,
+endless-route-E-61105-240,matrix,endless,route,E,61105,202.033000,route_offer,3.000000,"['hunt', 'relay']",,,,,,,
+endless-route-E-61105-240,matrix,endless,route,E,61105,287.033000,route_offer,4.000000,"['hunt', 'relay']",hunt,,,,,,
+endless-route-E-61105-240,matrix,endless,route,E,61105,287.033000,route_start,,,,hunt,18.000000,82.000000,,,
+endless-route-E-61105-240,matrix,endless,route,E,61105,327.050000,route_end,,,,,,,0.000000,1.000000,截击结束 · 超时

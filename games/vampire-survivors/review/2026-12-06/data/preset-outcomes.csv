@@ -1,0 +1,11 @@
+﻿preset,runId,id,seed,t,reason,lastHit,lv,kills,coins,earned,spent,measuredSpeed,samples,events,path
+firm,loop-endless-A-61101-b240-route-firm,A,61101,955.417,death,contact/wraith,48,5105,91,2514,2459,114.02848350759031,957,711,presets/firm/loop-endless-A-61101-b240-route-firm
+firm,loop-endless-B-61102-b240-route-firm,B,61102,1096.417,death,contact/ghost,34,1624,96,2261,2219,236.4353774814278,1098,561,presets/firm/loop-endless-B-61102-b240-route-firm
+firm,loop-endless-C-61103-b240-route-firm,C,61103,1104.75,death,contact/elite,55,12615,49,3451,3438,124.4720767134225,1106,1186,presets/firm/loop-endless-C-61103-b240-route-firm
+firm,loop-endless-D-61104-b240-route-firm,D,61104,2100,cap,chapter_attack,136,29781,65,7032,7003,84.6646599126442,2101,1971,presets/firm/loop-endless-D-61104-b240-route-firm
+firm,loop-endless-E-61105-b240-route-firm,E,61105,829.6,death,contact/wraith,21,836,249,1764,1551,324.9773493216238,831,236,presets/firm/loop-endless-E-61105-b240-route-firm
+gentle,loop-endless-A-61101-b240-route-gentle,A,61101,773.717,death,contact/wraith,40,3655,31,2128,2139,170.51935258461944,775,614,presets/gentle/loop-endless-A-61101-b240-route-gentle
+gentle,loop-endless-B-61102-b240-route-gentle,B,61102,782.867,death,contact/wraith,35,2090,209,2055,1906,180.80990871751825,784,485,presets/gentle/loop-endless-B-61102-b240-route-gentle
+gentle,loop-endless-C-61103-b240-route-gentle,C,61103,822.9,death,contact/wraith,42,4218,19,2219,2242,156.86560672105358,824,639,presets/gentle/loop-endless-C-61103-b240-route-gentle
+gentle,loop-endless-D-61104-b240-route-gentle,D,61104,2100,cap,chapter_attack,148,41542,96,8657,8603,110.4806343730685,2101,2361,presets/gentle/loop-endless-D-61104-b240-route-gentle
+gentle,loop-endless-E-61105-b240-route-gentle,E,61105,599.033,death,contact/wraith,21,968,694,1263,611,345.417891972498,601,173,presets/gentle/loop-endless-E-61105-b240-route-gentle

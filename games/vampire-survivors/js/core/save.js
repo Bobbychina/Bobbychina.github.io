@@ -7,7 +7,8 @@
 (function (VS) {
   'use strict';
 
-  var KEY = 'vampire_survivors_save_v1';
+  var KEY = 'vampire_survivors_expedition_v1';
+  var LEGACY_KEY = 'vampire_survivors_save_v1';
 
   function profile(raw) {
     raw = raw || {};
@@ -27,16 +28,19 @@
       runs: 0,
       totalKills: 0,
       muted: false,
+      fieldJournal: [],
+      legacyBestTime: 0,
+      legacyEndlessTime: 0,
       playerSkin: 'witch', // 主角皮肤 id（见 tools/player-art.js 的 SKINS）
       top: [],
       endless: profile()
     };
   }
 
-  function readRaw() {
+  function readRaw(key) {
     try {
       if (!window.localStorage) return null;
-      var raw = window.localStorage.getItem(KEY);
+      var raw = window.localStorage.getItem(key);
       if (!raw) return null;
       var obj = JSON.parse(raw);
       return (obj && typeof obj === 'object') ? obj : null;
@@ -67,11 +71,21 @@
     /** 读取存档，字段缺失/类型不符时回落到默认值 */
     load: function () {
       var def = defaults();
-      var raw = readRaw();
-      if (!raw) return def;
+      var raw = readRaw(KEY);
+      if (!raw) {
+        var previous = readRaw(LEGACY_KEY);
+        if (previous) {
+          def.muted = previous.muted === true;
+          if (typeof previous.playerSkin === 'string' && previous.playerSkin) def.playerSkin = previous.playerSkin;
+          def.legacyBestTime = profile(previous).bestTime;
+          def.legacyEndlessTime = profile(previous.endless).bestTime;
+        }
+        return def;
+      }
       for (var k in def) {
         if (!Object.prototype.hasOwnProperty.call(def, k)) continue;
         if (!Object.prototype.hasOwnProperty.call(raw, k)) continue;
+        if (k === 'fieldJournal') { if (Array.isArray(raw[k])) def[k]=Array.from(new Set(raw[k].filter(function(id){return ['relay','courier','hunt'].includes(id);}))); continue; }
         if (k === 'endless') { def.endless = profile(raw.endless); continue; }
         /* 数组字段（top 榜）：不能走 isFinite 那条判断 —— 两个以上元素的数组 isFinite 为 false，会被整条丢掉 */
         if (Array.isArray(def[k])) { if (Array.isArray(raw[k])) def[k] = raw[k].slice(0); continue; }

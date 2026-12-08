@@ -12,7 +12,7 @@ vm.createContext(sandbox);
 [
   'core/namespace', 'core/utils', 'game/config', 'game/arsenal-config', 'core/save', 'core/scores',
   'game/phases', 'game/levels', 'game/world', 'game/effects', 'game/player', 'game/weapons', 'game/arsenal',
-  'game/enemies', 'game/pickups', 'game/pets', 'game/gear', 'game/endless-forge', 'game/shop', 'game/game', 'core/cheats'
+  'game/enemies', 'game/pickups', 'game/pets', 'game/gear', 'game/endless-forge', 'game/shop', 'game/expedition', 'game/game', 'core/cheats'
 ].forEach(file => vm.runInContext(fs.readFileSync(path.join(root, 'js', file + '.js'), 'utf8'), sandbox, { filename: file }));
 const VS = sandbox.window.VS, C = VS.Config;
 VS.Audio = { play() {}, unlock() {} };
@@ -223,7 +223,7 @@ test('无尽满构筑满血仍有四种可重复刻印，战役等级仍封顶',
     assert.ok(VS.Shop.forge(g, 'duel', cost));
   }
   assert.equal(g.forge.ranks.duel, 40);
-  assert.equal(g.shop.spent, 260580);
+  assert.equal(g.shop.spent, 8415);
   assertStock();
   const campaign = game('bolt'); campaign.player.level = 99; assert.equal(VS.Player.grantLevel(campaign.player), false);
 });
@@ -233,7 +233,7 @@ test('已锻造刻印按命中距离和每个目标的有效命中次数增伤',
   VS.Game.openShop(g);
   g.shop.view = 'forge';
   VS.Shop.earn(g, 180);
-  for (const id of ['duel', 'sight', 'echo']) assert.ok(VS.Shop.forge(g, id, 60));
+  for (const id of ['duel', 'sight', 'echo']) assert.ok(VS.Shop.forge(g, id, 72));
   VS.Game.closeShop(g);
   function hit(target) {
     const before = target.hp;
@@ -265,14 +265,14 @@ test('从10分钟起实际击杀、移动及讨伐结算三份赏金，并继续
   VS.Game.openShop(g);
   g.shop.view = 'forge';
   VS.Shop.earn(g, 60);
-  assert.ok(VS.Shop.forge(g, 'vigor', 60));
+  assert.ok(VS.Shop.forge(g, 'vigor', 72));
   VS.Game.closeShop(g);
   p.hp -= 40;
   const wounded = p.hp;
   const startingCoins = g.shop.coins;
   for (let n = 0; n < 45; n++) VS.Enemies.kill(g, enemy(g, 300, 0));
-  assert.equal(g.shop.coins, startingCoins + 120);
-  assert.equal(g.forge.cores, 1);
+  assert.equal(g.shop.coins, startingCoins + 20);
+  assert.equal(g.forge.cores, 0);
   assert.equal(p.hp, wounded + 8);
   assert.match(VS.EndlessForge.objective(g), /行军/);
   for (let n = 0; n < 13 && g.forge.completed === 1; n++) {
@@ -280,17 +280,17 @@ test('从10分钟起实际击杀、移动及讨伐结算三份赏金，并继续
     VS.EndlessForge.update(g, 1);
   }
   assert.equal(g.forge.completed, 2);
-  assert.equal(g.shop.coins, startingCoins + 240);
-  assert.equal(g.forge.cores, 2);
+  assert.equal(g.shop.coins, startingCoins + 40);
+  assert.equal(g.forge.cores, 0);
   VS.EndlessForge.update(g, 0);
   const marked = g.forge.target, spawned = g.enemies.list.length;
   assert.ok(marked && marked.bountyTarget && marked.elite);
   VS.EndlessForge.update(g, 1);
   assert.equal(g.enemies.list.length, spawned);
   VS.Enemies.hurt(g, marked, marked.hp + 1);
-  assert.equal(g.shop.coins, startingCoins + 360);
+  assert.equal(g.shop.coins, startingCoins + 60);
   assert.equal(g.forge.completed, 3);
-  assert.equal(g.forge.cores, 3);
+  assert.equal(g.forge.cores, 1);
   assert.match(VS.EndlessForge.objective(g), /清剿 0\/50/);
   VS.Game.openShop(g);
   g.shop.view = 'forge';
@@ -298,17 +298,17 @@ test('从10分钟起实际击杀、移动及讨伐结算三份赏金，并继续
   const hpBefore = p.maxHp, spentBefore = g.shop.spent;
   assert.equal(VS.Shop.forge(g, 'vigor', 87), false);
   assert.equal(VS.Shop.useCore(g, 'unknown'), false);
-  assert.equal(g.forge.cores, 3);
+  assert.equal(g.forge.cores, 1);
+  assert.equal(VS.Shop.useCore(g, 'vigor'), false);
+  assert.equal(g.forge.cores, 1);
+  g.shop.coins = 42;
   assert.ok(VS.Shop.useCore(g, 'vigor'));
-  assert.equal(g.forge.cores, 2);
   assert.equal(g.forge.ranks.vigor, 2);
   assert.equal(p.maxHp, hpBefore + 12);
-  assert.ok(VS.Shop.useCore(g, 'echo'));
-  assert.ok(VS.Shop.useCore(g, 'sight'));
   assert.equal(VS.Shop.useCore(g, 'duel'), false);
   assert.equal(g.forge.cores, 0);
   assert.equal(g.shop.coins, 0);
-  assert.equal(g.shop.spent, spentBefore);
+  assert.equal(g.shop.spent, spentBefore + 42);
   VS.Game.start(g, { mode: 'endless' });
   assert.equal(g.forge, null);
   assert.equal(VS.EndlessForge.objective(g), '');
@@ -332,14 +332,14 @@ test('控制台练习码只升级并发金币，不补选卡也不改当前状�
   const before = g.shop.coins;
   const granted = sandbox.window.bobbychina32747(code);
   assert.equal(granted.ok, true); assert.equal(granted.level, 99); assert.equal(granted.granted, 98);
-  assert.equal(granted.coins, 98 * 12); assert.equal(g.player.level, 99);
-  assert.equal(g.shop.coins, before + 98 * 12, '练习码应按每级 12 金币补发');
+  assert.equal(granted.coins, 98 * 5); assert.equal(g.player.level, 99);
+  assert.equal(g.shop.coins, before + 98 * 5, '练习码应按每级 5 金币补发');
   assert.equal(g.state, VS.Game.STATE.PAUSED, '练习码不应改变暂停状态');
   assert.equal(g.pendingLevels, undefined); assert.equal(g.choices, undefined);
   assert.equal(g.cheated, true);
   const repeated = sandbox.window.bobbychina32747(code);
   assert.equal(repeated.granted, 0);
-  assert.equal(g.shop.coins, before + 98 * 12, '重复调用不重复发金币');
+  assert.equal(g.shop.coins, before + 98 * 5, '重复调用不重复发金币');
   VS.Game.start(g, { mode: 'endless' }); g.player.level = 105;
   const coins = g.shop.coins;
   assert.equal(sandbox.window.bobbychina32747(code).granted, 0); assert.equal(g.player.level, 105);
@@ -352,7 +352,7 @@ test('宠物面板保留，作弊练习局不提交全站榜，重开恢复普�
   VS.Game.openPetSelect(g); const pets = g.petChoices;
   const before = g.shop.coins;
   sandbox.window.bobbychina32747(code); assert.equal(g.state, VS.Game.STATE.PETSELECT); assert.equal(g.petChoices, pets);
-  assert.equal(g.shop.coins, before + 98 * 12, '宠物面板期间练习码仍只发金币');
+  assert.equal(g.shop.coins, before + 98 * 5, '宠物面板期间练习码仍只发金币');
   assert.equal(VS.Game.choosePet(g, 0), true); assert.equal(g.state, VS.Game.STATE.PLAYING);
   g.deps.panels = null;
   g.time = 100; VS.Game.endRun(g); assert.equal(submits, 0); assert.match(g.failReason, /作弊练习局/);

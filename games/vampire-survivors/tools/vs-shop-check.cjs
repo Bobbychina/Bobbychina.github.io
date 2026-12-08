@@ -4,7 +4,7 @@ const scope = { window: { innerWidth: 1280, innerHeight: 720 }, console };
 vm.createContext(scope);
 ['core/namespace','core/utils','game/config','game/chapters-config','game/arsenal-config',
   'game/phases','game/levels','game/world','game/effects','game/player','game/weapons','game/arsenal',
-  'game/enemies','game/bosskit','game/encounters','game/stages','game/pickups','game/pets','game/gear','game/endless-forge','game/shop','game/game','core/cheats']
+  'game/enemies','game/bosskit','game/encounters','game/stages','game/pickups','game/pets','game/gear','game/endless-forge','game/shop','game/expedition','game/game','core/cheats']
   .forEach(file => vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/', file + '.js'), 'utf8'), scope, { filename: file }));
 const V = scope.window.VS, C = V.Config;
 V.Audio = { play() {}, unlock() {} }; let passed = 0, fixtureSerial = 0;
@@ -19,33 +19,33 @@ function offer(g, kind, id, schoolId) {
   return {choice, price:V.Shop.price(g, choice), token:'fixture-' + ++fixtureSerial, locked:false, sold:false};
 }
 function buy(g, item) { g.shop.offers = [item]; V.Game.openShop(g); return V.Shop.buy(g, 0, item.token); }
-test('开局从第一关开始，30 金币、四格不重复货架，包含当前武器升级', () => {
-  const g = game(); assert.equal(g.level,0); assert.equal(g.shop.coins,30); assert.equal(g.shop.offers.length,4);
+test('开局从第一关开始，44 金币、四格不重复货架，包含当前武器升级', () => {
+  const g = game(); assert.equal(g.level,0); assert.equal(g.shop.coins,44); assert.equal(g.shop.offers.length,4);
   const keys = g.shop.offers.map(o => o.choice.kind+o.choice.id+(o.choice.schoolId||''));
   assert.equal(new Set(keys).size,4); assert.ok(g.shop.offers.some(o=>o.choice.kind==='weapon-up'));
   assert.equal(V.Game.startAt,undefined); assert.equal(V.Game.openLevelUp,undefined);
 });
 test('金币只接受正有限奖励，取整入账，封顶后只记实际获得额', () => {
   const g=game(); for (const n of [-3,0,NaN,Infinity,'20']) assert.equal(V.Shop.earn(g,n),0);
-  assert.equal(V.Shop.earn(g,2.9),2); assert.equal(g.shop.coins,32);
+  assert.equal(V.Shop.earn(g,2.9),2); assert.equal(g.shop.coins,46);
   g.shop.coins=999999998; const earned=g.shop.earned; assert.equal(V.Shop.earn(g,100),1);
   assert.equal(g.shop.coins,999999999); assert.equal(g.shop.earned,earned+1); assert.equal(V.Shop.earn(g,1),0);
 });
 test('普通、金色和超级经验球实际拾取获得各自金币与升级奖励', () => {
-  for (const [kind,value,coins] of [['normal',3,3],['gold',200,6],['super',0,40]]) {
+  for (const [kind,value,coins] of [['normal',3,3],['gold',200,34],['super',0,20]]) {
     const g=game(), before=g.player.level, start=g.shop.coins;
     if(kind==='normal') V.Pickups.spawnXp(g.pickups,g.player.x,g.player.y,value);
     if(kind==='gold') V.Pickups.spawnGold(g.pickups,g.player.x,g.player.y,value);
     if(kind==='super') V.Pickups.spawnSuper(g.pickups,g.player.x,g.player.y);
     V.Pickups.update(g.pickups,0,g);
-    assert.equal(g.pickups.gems.length,0); assert.equal(g.shop.coins-start,coins+(g.player.level-before)*12);
+    assert.equal(g.pickups.gems.length,0); assert.equal(g.shop.coins-start,coins+(g.player.level-before)*5);
     assert.equal(g.state,'playing'); assert.equal(g.player.weapons[0].level,1);
   }
 });
 test('经验升级不中断战斗、不发免费强化，首领另给赏金', () => {
-  const g=game(); g.onXp(g.player.xpNeeded); assert.equal(g.player.level,2); assert.equal(g.shop.coins,42);
+  const g=game(); g.onXp(g.player.xpNeeded); assert.equal(g.player.level,2); assert.equal(g.shop.coins,49);
   assert.equal(g.state,'playing'); assert.equal(g.pendingLevels,undefined); assert.equal(g.player.weapons[0].level,1);
-  const before=g.shop.coins; g.onBossReward(); assert.equal(g.shop.coins-before,112); assert.equal(g.state,'playing');
+  const before=g.shop.coins; g.onBossReward(); assert.equal(g.shop.coins-before,105); assert.equal(g.state,'playing');
 });
 test('金币不足、非商店状态、非法索引和过时凭据都不能扣款或强化', () => {
   const g=game(), item=offer(g,'weapon-up','bolt'); g.shop.offers=[item];
@@ -85,7 +85,7 @@ test('进化必须满足配方，满足后保证上架，购买后保留原武�
 });
 test('主动刷新按本轮次数涨价，失败不收费，刷新后旧 token 不能购买', () => {
   const g=game(); V.Game.openShop(g); const old=g.shop.offers[0].token;
-  assert.equal(V.Shop.refreshCost(g),5); assert.equal(V.Game.refreshShop(g),true); assert.equal(g.shop.coins,25);
+  assert.equal(V.Shop.refreshCost(g),5); assert.equal(V.Game.refreshShop(g),true); assert.equal(g.shop.coins,39);
   assert.equal(V.Shop.refreshCost(g),7); assert.equal(V.Shop.buy(g,0,old),false);
   g.shop.coins=0; const tokens=g.shop.offers.map(o=>o.token).join(); assert.equal(V.Game.refreshShop(g),false);
   assert.equal(g.shop.offers.map(o=>o.token).join(),tokens); assert.equal(g.shop.coins,0);
@@ -117,11 +117,11 @@ test('四关继承玩家、金币、武器流派、宠物和遗物，正常继�
 test('暂停菜单进店，关闭后返回暂停；新一局金币和货架重新开始', () => {
   const g=game(); V.Game.pause(g); V.Game.openShop(g); assert.equal(g.state,'shop');
   V.Game.closeShop(g); assert.equal(g.state,'paused'); V.Game.resume(g); g.shop.coins=200; V.Game.start(g);
-  assert.equal(g.shop.coins,30); assert.equal(g.shop.purchases,0); assert.equal(g.player.level,1);
+  assert.equal(g.shop.coins,44); assert.equal(g.shop.purchases,0); assert.equal(g.player.level,1);
 });
 test('99级练习码奖励金币，保留当前面板，重复不增发，超过99级不降级', () => {
   const g=game(); const result=V.Cheats.level99('314159265358979367679178');
-  assert.equal(result.granted,98); assert.equal(result.coins,1176); assert.equal(g.player.level,99);
+  assert.equal(result.granted,98); assert.equal(result.coins,490); assert.equal(g.player.level,99);
   assert.equal(g.state,'playing'); assert.equal(g.cheated,true); const balance=g.shop.coins;
   V.Game.openShop(g); V.Cheats.level99('314159265358979367679178'); assert.equal(g.state,'shop'); assert.equal(g.shop.coins,balance);
   g.player.level=103; V.Cheats.level99('314159265358979367679178'); assert.equal(g.player.level,103);
@@ -132,10 +132,11 @@ test('达到掉落物上限后合并普通和金色球，金币价值不会按�
     for(let i=0;i<n;i++) (reverse?V.Pickups.spawnGold:V.Pickups.spawnXp)(g.pickups,0,0,reverse?100:1);
     (reverse?V.Pickups.spawnXp:V.Pickups.spawnGold)(g.pickups,0,0,reverse?5:100);
     assert.equal(g.pickups.gems.length,n);
+    assert.equal(g.pickups.gems.reduce((sum,gem)=>sum+gem.coins,0), reverse?n*18+5:n+18);
     const before=g.player.level;
     for(const gem of g.pickups.gems) {gem.x=g.player.x;gem.y=g.player.y;gem.vx=0;gem.vy=0;}
     V.Pickups.update(g.pickups,0,g);
-    assert.equal(g.shop.coins,30+(reverse?n*3+5:n+3)+(g.player.level-before)*12);
+    assert.equal(g.shop.coins,44+44+(g.player.level-before)*5);
   }
 });
 test('普通经验不会合并进只升等级的超级球，首个首领可选三只宠物', () => {
@@ -144,7 +145,7 @@ test('普通经验不会合并进只升等级的超级球，首个首领可选�
   for(let i=1;i<n;i++) V.Pickups.spawnXp(g.pickups,0,0,1);
   V.Pickups.spawnXp(g.pickups,0,0,4);
   assert.equal(g.pickups.gems.find(o=>o.super).value,0);
-  assert.equal(g.pickups.gems.reduce((sum,o)=>sum+o.coins,0),40+n-1+4);
+  assert.equal(g.pickups.gems.reduce((sum,o)=>sum+o.coins,0),20+n-1+4);
   assert.equal(V.Pets.list(0).length,3);assert.ok(V.Pets.list(0).some(p=>p.id==='lemonPig'));
 });
 test('流派价格使用真实层数；无效选择不会被应用或扣钱', () => {
@@ -156,7 +157,7 @@ test('流派价格使用真实层数；无效选择不会被应用或扣钱', ()
 test('四种出身按开局选择生效，守灯人升级治疗，换局不继承旧出身效果', () => {
   const g = game();
   assert.equal(g.hunter, 'wanderer');
-  assert.equal(g.shop.coins, 30);
+  assert.equal(g.shop.coins, 44);
   V.Game.start(g, { hunter: 'gunner' });
   assert.equal(g.player.projBonus, 1);
   assert.equal(g.player.hp, Math.round(C.PLAYER.MAX_HP * 0.8));
@@ -169,11 +170,11 @@ test('四种出身按开局选择生效，守灯人升级治疗，换局不继�
   g.onXp(g.player.xpNeeded);
   assert.equal(g.player.level, 2);
   assert.equal(g.player.hp, wounded + 6);
-  assert.equal(g.shop.coins, 42);
+  assert.equal(g.shop.coins, 49);
   V.Game.startLevel(g, 1);
   assert.equal(g.player.maxHp, C.PLAYER.MAX_HP + 35);
   V.Game.start(g, { hunter: 'broker' });
-  assert.equal(g.shop.coins, 48);
+  assert.equal(g.shop.coins, 62);
   assert.equal(g.player.damageMul, 0.85);
   assert.equal(g.player.maxHp, C.PLAYER.MAX_HP);
 });
@@ -242,32 +243,32 @@ test('锻炉验证模式、标签、余额及当次价格，支持同一刻印�
   V.Game.openShop(g);
   g.shop.view = 'forge';
   g.shop.coins = 200;
-  assert.equal(V.Shop.forge(g, 'vigor', 60), false);
+  assert.equal(V.Shop.forge(g, 'vigor', 72), false);
   g.time = 600;
   g.shop.view = 'stock';
-  assert.equal(V.Shop.forge(g, 'vigor', 60), false);
+  assert.equal(V.Shop.forge(g, 'vigor', 72), false);
   g.shop.view = 'forge';
   const hp = g.player.maxHp;
   g.shop.coins = 59;
-  assert.equal(V.Shop.forge(g, 'vigor', 60), false);
+  assert.equal(V.Shop.forge(g, 'vigor', 72), false);
   assert.equal(g.shop.coins, 59);
   assert.equal(g.player.maxHp, hp);
-  g.shop.coins = 147;
+  g.shop.coins = 155;
   assert.equal(V.Shop.forge(g, 'vigor', 59), false);
-  assert.equal(V.Shop.forge(g, 'unknown', 60), false);
-  assert.ok(V.Shop.forge(g, 'vigor', 60));
-  assert.equal(V.Shop.forge(g, 'vigor', 60), false);
-  assert.equal(g.shop.coins, 87);
-  assert.ok(V.Shop.forge(g, 'vigor', 87));
+  assert.equal(V.Shop.forge(g, 'unknown', 72), false);
+  assert.ok(V.Shop.forge(g, 'vigor', 72));
+  assert.equal(V.Shop.forge(g, 'vigor', 72), false);
+  assert.equal(g.shop.coins, 83);
+  assert.ok(V.Shop.forge(g, 'vigor', 83));
   assert.equal(g.shop.coins, 0);
-  assert.equal(g.shop.spent, 147);
+  assert.equal(g.shop.spent, 155);
   assert.equal(g.player.maxHp, hp + 24);
   assert.equal(g.player.hp, hp + 24);
   V.Game.start(g, { mode: 'campaign' });
   g.time = 9999;
   V.Game.openShop(g);
   g.shop.view = 'forge';
-  assert.equal(V.Shop.forge(g, 'vigor', 60), false);
+  assert.equal(V.Shop.forge(g, 'vigor', 72), false);
   assert.equal(g.forge, null);
 });
 test('五层锻造按各层价格结算，成功一次性加生命，余额不足整笔回退', () => {
@@ -276,27 +277,27 @@ test('五层锻造按各层价格结算，成功一次性加生命，余额不�
   V.Game.openShop(g);
   g.shop.view = 'forge';
   const hp = g.player.maxHp;
-  assert.equal(V.EndlessForge.price(g, 'vigor', 5), 810);
+  assert.equal(V.EndlessForge.price(g, 'vigor', 5), 470);
   for (const invalid of [0, 2, -1, 1.5, '5']) {
     assert.equal(V.EndlessForge.price(g, 'vigor', invalid), 0);
     assert.equal(V.Shop.forge(g, 'vigor', 0, invalid), false);
   }
-  g.shop.coins = 809;
-  assert.equal(V.Shop.forge(g, 'vigor', 810, 5), false);
-  assert.equal(g.shop.coins, 809);
+  g.shop.coins = 469;
+  assert.equal(V.Shop.forge(g, 'vigor', 470, 5), false);
+  assert.equal(g.shop.coins, 469);
   assert.equal(g.shop.spent, 0);
   assert.equal(g.forge.ranks.vigor, 0);
   assert.equal(g.player.maxHp, hp);
-  g.shop.coins = 810;
-  assert.ok(V.Shop.forge(g, 'vigor', 810, 5));
+  g.shop.coins = 470;
+  assert.ok(V.Shop.forge(g, 'vigor', 470, 5));
   assert.equal(g.shop.coins, 0);
-  assert.equal(g.shop.spent, 810);
+  assert.equal(g.shop.spent, 470);
   assert.equal(g.forge.ranks.vigor, 5);
   assert.equal(g.player.maxHp, hp + 60);
   assert.equal(g.player.hp, hp + 60);
-  assert.equal(V.EndlessForge.price(g, 'vigor'), 435);
-  assert.equal(V.EndlessForge.price(g, 'duel'), 60);
-  g.forge.ranks.vigor = 10000;
+  assert.equal(V.EndlessForge.price(g, 'vigor'), 127);
+  assert.equal(V.EndlessForge.price(g, 'duel'), 72);
+  g.forge.ranks.vigor = 1000000000;
   assert.equal(V.EndlessForge.price(g, 'vigor'), 999999999);
   assert.equal(V.EndlessForge.price(g, 'vigor', 5), 4999999995);
 });

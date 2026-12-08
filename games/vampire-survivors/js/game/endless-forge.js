@@ -4,6 +4,9 @@
 
   var C = VS.Config;
   var NEAR = 135, FAR = 235;
+  /* 正式版刻印价格：单层 72 + 11 * min(r, 10) + 4 * max(0, r - 10)，
+     五层逐层求和；用炉芯升层则再付"下一层价的一半"（见 corePrice）。 */
+  var CORE_EVERY = 3;      // 每完成 3 份委托得 1 枚炉芯
   var SEALS = [
     { id: 'duel', name: '贴身刻印', icon: '⚔', color: '#f59474',
       desc: '与目标相距 135 以内时，每层多造成 14% 伤害。' },
@@ -37,20 +40,39 @@
     var f = active(game, poolEmpty);
     if (!f) return [];
     return SEALS.map(function (s) {
-      var rank = f.ranks[s.id];
+      var rank = rankOf(game, s.id);
       return { kind: 'forge', id: s.id, name: s.name, icon: s.icon, color: s.color, weight: 6,
         desc: s.desc, tag: '刻印 ' + rank + ' → ' + (rank + 1) + ' 层' };
     });
   }
 
+  function hasSeal(id) {
+    return SEALS.some(function (seal) { return seal.id === id; });
+  }
+
+  function rankOf(game, id) {
+    var f = game && game.forge;
+    if (!f || !f.ranks) return 0;
+    var rank = f.ranks[id];
+    return (typeof rank === 'number' && isFinite(rank)) ? Math.max(0, Math.floor(rank)) : 0;
+  }
+
+  /** 单层价格（第 r 层，0 起） */
+  function layerPrice(r) {
+    return Math.min(999999999, 72 + 11 * Math.min(r, 10) + 4 * Math.max(0, r - 10));
+  }
+
   function price(game, id, count = 1) {
-    if ((count !== 1 && count !== 5) || !SEALS.some(function (seal) { return seal.id === id; })) return 0;
-    var rank = game.forge ? game.forge.ranks[id] : 0, total = 0;
-    for (var i = 0; i < count; i++) {
-      var r = rank + i;
-      total += Math.min(999999999, 60 + 15 * r + 12 * r * r);
-    }
+    if ((count !== 1 && count !== 5) || !hasSeal(id)) return 0;
+    var rank = rankOf(game, id), total = 0;
+    for (var i = 0; i < count; i++) total += layerPrice(rank + i);
     return total;
+  }
+
+  /** 炉芯共付：升下一层仍要付这一层价的一半（向上取整） */
+  function corePrice(game, id) {
+    if (!hasSeal(id)) return 0;
+    return Math.ceil(layerPrice(rankOf(game, id)) / 2);
   }
 
   function buy(game, id, count = 1) {
@@ -85,7 +107,10 @@
 
   function kind(f) { return KINDS[f.completed % KINDS.length]; }
   function cycle(f) { return Math.floor(f.completed / KINDS.length); }
-  function bounty(f) { return 120 + Math.min(80, cycle(f) * 8); }
+  /** 委托赏金：20 金起，每完成 3 份多 2 金，最多 +16 */
+  function bounty(f) { return 20 + Math.min(16, 2 * Math.floor(f.completed / CORE_EVERY)); }
+  /** 还差几份委托拿到下一枚炉芯 */
+  function coreLeft(f) { return CORE_EVERY - (f.completed % CORE_EVERY); }
   function goal(f) {
     // 提高工作量后维持可完成节奏；后续轮次继续改变猎物和目标强度。
     switch (kind(f)) {
@@ -99,12 +124,15 @@
     var f = game.forge, p = game.player;
     var earned = VS.Shop.earn(game, bounty(f));
     var heal = VS.Player.heal(p, 8 * f.ranks.vigor);
-    f.cores++;
     f.completed++;
+    /* 每完成 3 份委托才发 1 枚炉芯 */
+    var core = f.completed % CORE_EVERY === 0;
+    if (core) f.cores++;
     f.progress = 0;
     f.target = null;
     if (game.fx) VS.Effects.text(game.fx, p.x, p.y - 36,
-      '委托完成 +' + earned + ' 金币 · +1 炉芯' + (heal > 0 ? '  +' + Math.ceil(heal) + ' 生命' : ''),
+      '委托完成 +' + earned + ' 金币' + (core ? ' · +1 炉芯' : '') +
+      (heal > 0 ? '  +' + Math.ceil(heal) + ' 生命' : ''),
       '#ffd37e', { life: 1.6, size: 16 });
   }
 
@@ -162,11 +190,13 @@
     var task = objective(game);
     if (!task) return '';
     var f = game.forge;
-    return task + ' · 报酬 ' + bounty(f) + ' 金币和 1 枚炉芯。持有 ' + f.cores + ' 枚炉芯。刻印层数：' + SEALS.map(function (s) {
+    return task + ' · 报酬 ' + bounty(f) + ' 金币 · 再完成 ' + coreLeft(f) + ' 份 +1 炉芯。持有 ' +
+      f.cores + ' 枚炉芯（用芯升层仍需付下一层价的一半金币）。刻印层数：' + SEALS.map(function (s) {
       return s.name.slice(0, 2) + ' ' + f.ranks[s.id];
     }).join(' / ');
   }
 
-  VS.register('EndlessForge', { seals: SEALS, choices: choices, price: price, buy: buy,
-    hitMultiplier: hitMultiplier, onKill: onKill, update: update, objective: objective, summary: summary });
+  VS.register('EndlessForge', { seals: SEALS, choices: choices, price: price, corePrice: corePrice,
+    buy: buy, hitMultiplier: hitMultiplier, onKill: onKill, update: update, objective: objective,
+    summary: summary });
 })(window.VS = window.VS || {});

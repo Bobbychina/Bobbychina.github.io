@@ -1,0 +1,100 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>夜猎 · 实机平衡审查</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182d3b;background:#f4f3ef;font-family:"Microsoft YaHei UI","Segoe UI",sans-serif}main{max-width:1420px;margin:auto;padding:32px clamp(14px,3vw,50px) 36px}
+header{display:flex;align-items:end;justify-content:space-between;gap:18px;border-bottom:1px solid #b7c2c1;padding-bottom:18px}h1{font-size:clamp(25px,3vw,39px);margin:0;font-weight:680;letter-spacing:-1.2px}p{margin:7px 0;color:#435b65;line-height:1.55}select,button{font:inherit;border:1px solid #aebdbb;color:#1c3642;background:#fff;border-radius:5px;padding:6px 8px}button{cursor:pointer}.controls{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;padding:17px 0}.controls label{display:grid;gap:4px;font-size:12px;color:#3b5360}.controls select{font-size:14px}.checks{display:flex;gap:12px;align-items:center;padding:8px 0}.checks label{display:flex;align-items:center;font-size:13px}input{accent-color:#237164}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 15px}.tabs button{border:0;background:#e3e9e6;padding:7px 15px}.tabs button[aria-selected=true]{background:#203d46;color:white}
+.figures{display:grid;grid-template-columns:1fr 1fr;gap:13px}.card{background:#fff;border:1px solid #d2dbd7;padding:14px 17px 7px;border-radius:8px;min-width:0}.card h2{font-size:15px;margin:0;font-weight:650}.card p{font-size:12px;margin:4px 0 1px}.chart{display:block;width:100%;height:204px}.marker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;margin:13px 0}.marker input{width:min(390px,60%)}#legend{font-size:13px;color:#2e4952}.val{min-height:24px;font-size:12px;display:flex;flex-wrap:wrap;gap:11px}.val b{font-variant-numeric:tabular-nums}.end{margin-top:15px;font-size:12px}.legend-line{display:inline-block;width:20px;margin:0 3px 3px 8px}summary{cursor:pointer;color:#264954}
+@media(max-width:760px){main{padding:16px 10px}.figures{grid-template-columns:1fr}.chart{height:180px}header{align-items:start}.controls{gap:8px}.card{padding:10px}}
+</style><main><header><div><h1>夜猎 · 实机平衡审查</h1><p>按游戏分钟对照战力、收入与决策。移动读数线，查看同一分钟的三版数据。</p></div><button id="export">导出所选 CSV</button></header>
+<div class="controls"><label>模式<select id="mode"><option value="campaign">四章战役</option><option value="endless">无尽 · 35 分钟上限</option></select></label>
+<label>操作方式<select id="pilot"><option value="route">预判走位与主动采购</option><option value="circle">简单绕圈与低频采购</option></select></label>
+<label>策略<select id="strategy"><option value="all">五策略中位数</option><option value="A">A 主武器</option><option value="B">B 经济</option><option value="C">C 均衡</option><option value="D">D 生存</option><option value="E">E 随机购物</option></select></label>
+<label>显示区间<select id="zoom"><option value="0">全局</option><option value="5">前 5 分钟</option><option value="15">前 15 分钟</option></select></label>
+<div class="checks"><label><input id="old" type="checkbox" checked>原版</label><label><input id="trial" type="checkbox">第一版试调</label><label><input id="loop" type="checkbox" checked>第二版试调</label></div></div>
+<div class="tabs" role="tablist" aria-label="数据主题"></div>
+<div class="marker"><label for="minute">读数分钟</label><input id="minute" type="range" min="1" max="54" value="5"><strong id="mark"></strong><span id="coverage"></span></div>
+<div class="figures"></div><p id="legend"></p><details class="end"><summary>口径与读图方法</summary>
+<p>每条线先按盘按分钟计算，再取有观测盘的中位数。末分钟可能不足 60 秒，按实际暴露时间换算。存活显示该分钟结束时仍在打或刚好到达终点的盘数；均值与中位数均不会把阵亡后的时间补零。缺报价、60 秒内未入账、没有可跟踪敌群等情况保留空点。悬停或点击图表也能移动读数线。</p>
+<p>清怪复核按 1/60 秒记录出生、首次入屏和死亡。每 15 秒截取一次屏内非首领敌群；至少 8 只才显示该群的 T80，未清完按右删失估计。每盘每分钟至少 8 名敌人才报告出生或入屏寿命的 P80。出生和入屏是各自的计时起点，屏外死亡计入出生寿命与屏外占比。三个时间图使用 log(1+秒) 刻度；刻度标签仍是实际秒数。没有合格样本时断线。每个读数显示有效盘数，固定敌群还显示合格批数/采样批数。实战 DPS 扣除溢伤，压力为新生非首领 HP/秒。</p>
+<p>有效选项计入可支付、当前可直接使用且效果不同的货架项；满箱后需要手动换装的装备另计。新内容是首次见到的敌种、场景和新构筑种类，重复招式不重计。两版试调的可选委托单列。灰色竖线标章节/场景边界，选择单策略时图下列出实际出现的首领。</p>
+</details></main>
+<script id="dataset" type="application/json">__DASH_DATA__</script>
+<script>
+const data=Object.values(JSON.parse(document.querySelector('#dataset').textContent));
+const q=id=>document.getElementById(id), colors={old:'#24588b',trial:'#b6632c',loop:'#08786c'}, names={old:'原版',trial:'第一版',loop:'第二版'};
+const field={
+  1:['总有效 DPS','实际扣除的敌人生命 / 秒'],2:['主武器有效 DPS','飞弹实际扣除的生命 / 秒'],3:['新生敌人压力','新生非首领总生命 / 秒'],4:['主武器面板潜力','假定每枚飞弹命中单体，不计穿透'],
+  5:['金币产出','金币 / 分钟'],6:['金币消耗','金币 / 分钟'],7:['钱包余额','分钟末金币'],8:['普通货架报价','每次新货架取中位，再按分钟取中位'],
+  9:['普通商品要赚多久','售价 ÷ 过去 60 秒收入，单位为分钟'],10:['最深刻印的下一层','金币，分钟内逐秒报价的中位数'],11:['最深刻印要赚多久','逐秒售价 ÷ 过去 60 秒收入，分钟'],
+  12:['每次进店有效选项数','该分钟所有进店的均值，含零选项'],13:['可权衡的购物机会','有效选项 ≥2 次 / 分钟'],14:['空货架时间','无合法未售商品，时间占比'],15:['实际失血','生命 / 分钟，治疗前'],
+  16:['低血时间','生命 ≤30% 的时间占比'],17:['旧1Hz全非空快照T80','含不足 8 只的快照，逐帧对照见清怪复核'],18:['首次出现的内容','敌种、场景或构筑种类 / 本分钟'],19:['击杀速度','击杀 / 分钟'],20:['屏内敌人峰值','每 0.1 秒观测，取分钟最大值'],
+  21:['角色等级','分钟末等级'],22:['相邻升级间隔','秒，按升级发生分钟统计'],23:['可选委托出现数','实际发出次数'],24:['成功委托数','实际完成次数'],
+  25:['固定屏内敌群 T80','起点有 ≥8 只，八成死亡所需秒数 · 逐帧'],26:['非首领从出生到死亡 P80','从生成计时，含入屏前死亡 · 秒'],27:['首次入屏到死亡 P80','从首次接触视口计时 · 秒'],28:['首次入屏前死亡占比','分母为按出生分钟归类且已死亡的非首领'],
+  29:['合格屏内批数','起点 ≥8 只的批数'],30:['屏内取样批数','全部批数，含零只'],31:['小批数','起点 1–7 只'],32:['空批数','起点 0 只'],33:['新生非首领数','按生成分钟'],34:['首次入屏非首领数','按入屏分钟']
+};
+const views={'清怪复核':[25,26,27,28],'战斗':[1,3,2,25],'经济':[5,6,7,8],'购买力':[8,9,10,11],'决策与重复':[12,13,14,18],'生存与成长':[15,16,21,22],'波次与委托':[19,20,23,24]};
+let view='清怪复核',selected=[],series={},duration=0,groups={};
+const median=a=>{a=a.filter(Number.isFinite).sort((x,y)=>x-y);if(!a.length)return null;const i=a.length>>1;return a.length%2?a[i]:(a[i-1]+a[i])/2};
+function format(v,id){if(!Number.isFinite(v))return '无观测';if([14,16,28].includes(id))return (100*v).toFixed(1)+'%';return v.toLocaleString('zh-CN',{maximumFractionDigits:Math.abs(v)<10?2:1});}
+for(const name in views){const b=document.createElement('button');b.textContent=name;b.setAttribute('role','tab');b.onclick=()=>{view=name;render();};document.querySelector('.tabs').appendChild(b);}
+function refresh(){
+ selected=['old','trial','loop'].filter(n=>q(n).checked);
+ const cfg=k=>q(k).value;
+ groups={};series={};
+ const limit=Number(cfg('zoom'))||(cfg('mode')==='campaign'?54:35);
+ duration=limit;q('minute').max=limit;if(+q('minute').value>limit)q('minute').value=limit;
+ for(const n of selected){
+   const rr=data.filter(r=>r.m.profile===n&&r.m.mode===cfg('mode')&&r.m.pilot===cfg('pilot')&&(cfg('strategy')==='all'||r.m.strategy===cfg('strategy')));
+   groups[n]=rr;series[n]=[];
+   for(let j=1;j<=duration;j++){
+     const points=rr.map(r=>r.s[j-1]).filter(Boolean);
+     series[n].push(Array.from({length:35},(_,i)=>i===0?j:median(points.map(p=>p[i]))));
+   }
+ }
+ render();
+}
+function render(){
+ for(const b of document.querySelectorAll('[role=tab]'))b.setAttribute('aria-selected',String(b.textContent===view));
+ const mark=+q('minute').value;q('mark').textContent=mark+' 分钟';
+ q('coverage').textContent=selected.map(n=>names[n]+'存活 '+groups[n].filter(r=>r.m.t+.04>=60*mark).length+'/'+groups[n].length).join('　');
+ const container=document.querySelector('.figures');container.replaceChildren();
+ for(const id of views[view]){
+   const card=document.createElement('section');card.className='card';
+   const title=document.createElement('h2'),unit=document.createElement('p'),canvas=document.createElement('canvas'),value=document.createElement('div');
+   title.textContent=field[id][0];unit.textContent=field[id][1];canvas.className='chart';canvas.setAttribute('aria-label',title.textContent);value.className='val';
+   for(const n of selected){const b=document.createElement('b');b.style.color=colors[n];const ps=groups[n].map(g=>g.s[mark-1]).filter(Boolean);
+     const detail=id===25?'，合格 '+ps.reduce((s,x)=>s+(x[29]||0),0)+'/'+ps.reduce((s,x)=>s+(x[30]||0),0)+' 批':'';
+     b.textContent=names[n]+' '+format(series[n][mark-1][id],id)+'（'+ps.filter(x=>Number.isFinite(x[id])).length+' 盘'+detail+'）';value.appendChild(b);}
+   card.append(title,unit,canvas,value);container.appendChild(card);plot(canvas,id,mark);
+ }
+ const rr=selected.flatMap(n=>groups[n]);
+ const legend=q('legend');legend.textContent=selected.map(n=>names[n]+({old:'（蓝实线）',trial:'（橙虚线）',loop:'（绿实线）'})[n]).join('　');
+ if(q('strategy').value!=='all'&&rr.length)legend.textContent+='　'+names[rr[0].m.profile]+'首领首次进入的分钟 '+rr[0].boss.map(x=>x[0]).join('、');
+}
+function plot(c,id,mark){
+ const W=c.getBoundingClientRect().width,H=c.getBoundingClientRect().height,r=devicePixelRatio||1;
+ c.width=Math.ceil(W*r);c.height=Math.ceil(H*r);const p=c.getContext('2d');p.scale(r,r);
+ const left=54,right=W-15,top=16,bottom=H-25, X=i=>left+(right-left)*(i-1)/Math.max(1,duration-1);
+ const all=selected.flatMap(n=>series[n].map(o=>o[id]).filter(Number.isFinite));const max=Math.max(.0001,...all);
+ const durationMetric=[25,26,27].includes(id);
+ const Y=y=>bottom-(bottom-top)*(durationMetric?Math.log1p(y)/Math.log1p(max):y/max);
+ p.font='11px "Microsoft YaHei UI", sans-serif';p.textAlign='right';p.fillStyle='#657980';
+ const yTicks=durationMetric?[0,.25,1,3,10,30,100,300,1000].filter(x=>x<=max):[0,max/3,2*max/3,max];
+ let prevY=Infinity;
+ for(const num of yTicks){const y=Y(num);if(prevY-y<13)continue;prevY=y;p.strokeStyle='#e1e8e5';p.beginPath();p.moveTo(left,y);p.lineTo(right,y);p.stroke();p.fillText(!all.length?'—':[14,16,28].includes(id)?Math.round(num*100)+'%':num>=10000?(num/10000).toFixed(1)+'万':num.toLocaleString('zh-CN',{maximumFractionDigits:durationMetric||max<5?2:0}),left-5,y+3);}
+ p.textAlign='center';const ticks=[...new Set([1,...(duration<=5?[2,3,4]:duration<=15?[3,6,9,12]:[5,10,15,20,25,30,35,42,48]),duration])].filter(i=>i<=duration);
+ for(const j of ticks){if(W<480&&ticks.length>8&&j%10!==0&&![1,duration].includes(j))continue;p.fillText(String(j),X(j),bottom+15);}
+ const boundaries=q('mode').value==='campaign'?[15,30,42]:[10,20,30];p.setLineDash([2,3]);p.strokeStyle='#aebbb8';
+ for(const j of boundaries.filter(x=>x<=duration)){p.beginPath();p.moveTo(X(j),top);p.lineTo(X(j),bottom);p.stroke();}
+ p.setLineDash([]);for(const n of selected){p.strokeStyle=colors[n];p.fillStyle=colors[n];p.lineWidth=2;p.setLineDash(n==='trial'?[5,3]:[]);p.beginPath();let pending=true;
+ for(const row of series[n]){const y=row[id];if(!Number.isFinite(y)){pending=true;continue;}if(pending){p.moveTo(X(row[0]),Y(y));}else{p.lineTo(X(row[0]),Y(y));}pending=false;}
+ p.stroke();p.setLineDash([]);for(const row of series[n])if(Number.isFinite(row[id])){p.beginPath();p.arc(X(row[0]),Y(row[id]),1.9,0,Math.PI*2);p.fill();}}
+ p.lineWidth=1;p.strokeStyle='#536674';p.setLineDash([3,4]);p.beginPath();p.moveTo(X(mark),top);p.lineTo(X(mark),bottom);p.stroke();
+ if(!all.length){p.textAlign='center';p.fillStyle='#60757b';p.fillText('该筛选范围没有可计算的值',(left+right)/2,H/2);}
+ c.onpointermove=c.onclick=e=>{const i=Math.max(1,Math.min(duration,Math.round(1+(e.clientX-c.getBoundingClientRect().left-left)/(right-left)*(duration-1))));if(+q('minute').value!==i){q('minute').value=i;render();}};
+}
+q('export').onclick=()=>{const head=['版本','分钟',...Object.values(field).map(x=>x[0])], rows=[head,...selected.flatMap(n=>series[n].map(x=>[names[n],...x]))];
+ const a=document.createElement('a');a.download='夜猎-所选分钟数据.csv';const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv;charset=utf-8'}));a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);};
+for(const el of document.querySelectorAll('select,input[type=checkbox]'))el.addEventListener('change',refresh);
+q('minute').addEventListener('input',render);window.addEventListener('resize',render);refresh();
+</script></html>
+

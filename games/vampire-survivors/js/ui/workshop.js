@@ -43,19 +43,28 @@
         stored.map(function (id) { return row(id, false); }).join('') : '<p>装备位已满时，新买的装备会存入箱中。</p>');
   }
 
+  /* 锻炉：金币价按层数逐层求和；炉芯价 = 下一层金币价的一半（向上取整）。
+     金额与禁用状态都按当前余额和炉芯数当场算，玩家看到的就是实际要付的。 */
   function smithy(game, choices) {
+    var coins = game.shop.coins;
+    var cores = (game.forge && game.forge.cores) ? game.forge.cores : 0;
+
     return '<p class="forge-task">' + VS.EndlessForge.summary(game) + '</p><div class="shop-grid">' +
       choices.map(function (c) {
-        var cost = VS.EndlessForge.price(game, c.id), short = cost - game.shop.coins;
+        var cost = VS.EndlessForge.price(game, c.id), short = cost - coins;
         var five = VS.EndlessForge.price(game, c.id, 5);
+        var core = VS.EndlessForge.corePrice(game, c.id), coreShort = core - coins;
+        var coreNote = cores < 1 ? '缺 1 炉芯' : (coreShort > 0 ? '还差 ' + VS.Utils.group(coreShort) + ' 金' : '');
         return '<article class="shop-offer" style="--offer-accent:' + c.color + '"><div class="shop-item-name"><span>' +
           c.icon + '</span><h3>' + c.name + '</h3></div><p class="shop-tag">' + c.tag + '</p><p class="shop-desc">' +
           c.desc + '</p><div class="forge-actions"><button type="button" class="shop-buy" data-seal="' + c.id + '" data-count="1" data-cost="' + cost + '"' +
           (short > 0 ? ' disabled' : '') + '>升 1 层 · ' + VS.Utils.group(cost) + ' 金</button>' +
           '<button type="button" data-seal="' + c.id + '" data-count="5" data-cost="' + five + '"' +
-          (game.shop.coins < five ? ' disabled' : '') + '>升 5 层 · ' + VS.Utils.group(five) + ' 金</button>' +
-          '<button type="button" data-seal="' + c.id + '" data-core="1"' + (game.forge.cores < 1 ? ' disabled' : '') +
-          '>升 1 层 · 1 炉芯</button></div></article>';
+          (coins < five ? ' disabled' : '') + '>升 5 层 · ' + VS.Utils.group(five) + ' 金</button>' +
+          '<button type="button" data-seal="' + c.id + '" data-core="1" data-cost="' + core + '"' +
+          (cores < 1 || coreShort > 0 ? ' disabled' : '') +
+          '>升 1 层 · 1 炉芯 + ' + VS.Utils.group(core) + ' 金</button>' +
+          (coreNote ? '<span class="forge-note">' + coreNote + '</span>' : '') + '</div></article>';
       }).join('') + '</div>';
   }
 
@@ -67,11 +76,12 @@
       button.setAttribute('aria-pressed', String(button.dataset.view === view));
     });
     role.textContent = VS.Config.HUNTERS[game.hunter].name;
+    document.getElementById('expeditionSupplies').hidden = view !== 'supplies';
     stock.hidden = view !== 'stock';
     refresh.hidden = view !== 'stock';
     inventory.hidden = view !== 'gear';
     forge.hidden = view !== 'forge';
-    hint.textContent = view === 'stock' ? '1–4 购买 · R 刷新' : view === 'gear' ? '换装免费，收回的装备保留到本局结束。' : '每份委托奖励 1 枚炉芯，可用于任意一层。';
+    hint.textContent = view === 'stock' ? '1–4 购买 · R 刷新' : view === 'supplies' ? '1–3 使用补给。使用新补给会替换当前效果。' : view === 'gear' ? '换装免费，收回的装备保留到本局结束。' : '每完成 3 份委托得 1 枚炉芯；用芯升层仍需付下一层价的一半金币。';
     if (view === 'gear') inventory.innerHTML = equipment(game);
     if (view === 'forge') forge.innerHTML = smithy(game, seals);
   }

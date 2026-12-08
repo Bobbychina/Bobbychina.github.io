@@ -127,7 +127,7 @@
 
     // noProjBonus：宠物不吃"多重射击"增益，保持"每秒 4 颗"的语义
     var count = st.count + (st.noProjBonus ? 0 : p.projBonus);
-    var maxRange = st.speed * BOLT_LIFE;
+    var maxRange = Math.min(st.speed * BOLT_LIFE, st.noProjBonus ? 400 : 460);
 
     // 只锁定射程内的目标：射程外的敌人根本打不到，锁定它只是白白浪费冷却
     var targets = nearestEnemies(game, sx, sy, count, maxRange * maxRange);

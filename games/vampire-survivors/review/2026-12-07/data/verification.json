@@ -1,0 +1,254 @@
+{
+  "runs": 25,
+  "baselineReplay": [
+    {
+      "run": "old-campaign-A-61101-b240-route",
+      "speed": 257.33568939512395,
+      "sampleHash": "1386c22df84d2b6320d2c4c4c669d4fdef99e3054d533c3d86ec15b0c8a6e7bf",
+      "eventHash": "4b6aecd6cc5463d89fe1c2054ebba97ae6ee91cf7eed6b6fd87b89844a99e49f"
+    },
+    {
+      "run": "old-campaign-B-61102-b240-route",
+      "speed": 244.54255548797008,
+      "sampleHash": "cc7245da0573c596a99b5a77f3c3c857beeda063e80ff842980d38b85d557a3e",
+      "eventHash": "56fabf4e9383fccaab86c72bea7450a5b6b2e9459f08dd6e6ec7dbc90fc522f6"
+    },
+    {
+      "run": "old-campaign-C-61103-b240-route",
+      "speed": 201.49362497802537,
+      "sampleHash": "fe9e0f2c27b7a3ed1a2cb3d7505ac23bd29687089103ccca7c5d966f4d4bdc6e",
+      "eventHash": "bace721f46c442f46be9da5c5f57249bdc9c92e79ea4b4c6b647f0d788c00fe5"
+    },
+    {
+      "run": "old-campaign-D-61104-b240-route",
+      "speed": 238.35300545042702,
+      "sampleHash": "fdecf1b8a672dde81416d41e20fc264a62a81cc4f481ffb769cd5dea219553de",
+      "eventHash": "995cc0ed8881785ae8f020dd94349006de3c180a2c7369ceef9ac734fda5ae48"
+    },
+    {
+      "run": "old-campaign-E-61105-b240-route",
+      "speed": 260.95529947412916,
+      "sampleHash": "385a804bd8094a4daad951e2f1f104b04f0a2eee869ea6dc15d1dcea9b3362ba",
+      "eventHash": "8195c58688ad739aea96d80bc915f49f44adf17004d392c3b506874c3a661592"
+    }
+  ],
+  "purchasePanels": 55,
+  "matchingBatchStreams": [
+    "seconds.jsonl",
+    "events.jsonl",
+    "lifetimes.jsonl",
+    "screen-cohorts.jsonl"
+  ],
+  "sourceHashes": {
+    "index.html": "42a9edcd19f99e7b687b87b5b6bbdb12d27de64629d1b07bc69aec490b608bdb",
+    "js/core/namespace.js": "3d850918b7aa6ca51b0d88060881fc9eac36ee8420c96c4ba818c66fc99f20c2",
+    "js/core/utils.js": "0efa3012b229bf741cf618fc9fe3d1f727e42d0e0b8b1c164b951ffaf044550b",
+    "js/game/config.js": "6857daed3b04f05b176a5bacb4aceadec30288fbd09f1d63e0f7a3bafa411860",
+    "js/game/chapters-config.js": "696e068197dffb7ea6fcb59a52cfde84d83ff16fbe1451fbecd1653c06465785",
+    "js/game/arsenal-config.js": "05d89db309801df22b5d454c0dc62d283085ba60056642df8c81460c624935d5",
+    "js/game/phases.js": "c7b2016ec1f395632d1da1b9cd042510c7e615d139d63a56477bff36439c5d4e",
+    "js/game/levels.js": "18d4e4157f430f8eade2f46cb18185db5006cbe5ddd98275fbb6e123fa5d28a9",
+    "js/core/save.js": "8fcb0e591ac76d680478cb905ade3823f7238e1e120620b98e8e34b3e3c3a411",
+    "js/core/scores.js": "0d2428792dade2043b139f58918ffb4bcf2dab3dafa3cf789911b8fb79e45d61",
+    "js/core/leaderboard.js": "4b9f086caba883cc2cb8a8d939dd0bd679f41435ef78198e9637e2c2074cb3e2",
+    "js/data/notes/bobbychina.js": "f87716877acff83ea2717e985ad793737036b969c54f827c1d13283537627c14",
+    "js/data/notes/alan.js": "ea5414f9ebda79304a63e62fa14a0d7c77523643c2265db3a1eba5e2a7b73463",
+    "js/data/notes.js": "eca9437e4c6efad2338abc70bfe457df97ed157c502926efe4247e1070fc18e5",
+    "js/core/audio.js": "008760c96f99533d7b0fa180baab2a835333f50c30e36a7db4d1f88d568335fe",
+    "js/core/input.js": "d7e3ff66591cecd0c9f5d25fad9379fbe2402ff40d16670e2074a7ed3783ec27",
+    "js/game/world.js": "b099c6fe49c71b23b1fa84a6f16bc8a8a733b03e654ee7fd124fb23483d3187b",
+    "js/game/effects.js": "54625e9757bb95d67e05c4ca0da5ea4936b29b25b57edff92446770f975be64a",
+    "js/game/gear.js": "f8fd44f431bf718f5531866503b5e2d13abea83dc9101968dcff17ebaafaf077",
+    "js/game/endless-forge.js": "2e282cdf54b2b892780de27151ccd347b54eaa62c8bd66a806da2cdfc6ac3ec5",
+    "js/game/player.js": "2271ae946550df81e3920297b5e9211556cd69fac16c9f11680d04e135943d1c",
+    "js/game/weapons.js": "728ea76809f046a6655a5cd1614f27087c05d49b342c493c5b367b8a80e143a9",
+    "js/game/arsenal.js": "8e06f93b65d836bdfc9d054229ead8f00ae752651bc6d5f339abbe86ac1a4cc2",
+    "js/game/enemies.js": "72914ecc79f31c0097baea3195e7101941fd1a5ed020979590b84bdf96a51ea7",
+    "js/game/bosskit.js": "757650ea363473b6f6d9ee1ae2d5797962ad8db05749b5ea864d4116d5cf1b24",
+    "js/game/encounters.js": "9d243a4705199cc131c0ee02fa7119d89f8b77344cb90babac5cf8b6d957e2ff",
+    "js/game/stages.js": "4ac1eedd0ccef8f8e97295531972518159e61508ec4be3ff9cc15e86e3a8e3de",
+    "js/game/pickups.js": "5a7dc2de7b8cb3acf63ff7ecb61afd0ae681840d1190595c44ff1e78e0193add",
+    "js/game/pets.js": "aa75584825b3c458d61df6bea1adf6317d1f32d15a31712f8799e341cf6108d8",
+    "js/game/shop.js": "d5d7461bd04bebde0d9b87cc7478b3e46d18f0406d3a496ee8519c749827f4c0",
+    "js/game/expedition.js": "28926b816b22d544af6cd0ad8e9fef9bc02eb63c068d9f083593ed934d4dec30",
+    "js/render/sprites.js": "60664fafbcc158395e56e124277a93c2af62cea7ad1cb3dc25faf987da447b72",
+    "js/render/assets.js": "b0d7a687810ecd6459816694282a82f902f13f9c63d97a93560849b43c04a557",
+    "js/render/renderer.js": "d6fa9d4de1e7b8327b95ac02a379ee30aaa67afdd53ecf936f22703a85f158ad",
+    "js/render/chapter-art.js": "d2f115dbcccc7a258d63c0b7e1e1074b2d3559045ff1e5c3ffacabf581623476",
+    "js/ui/hud.js": "96c9457e1e38fe899053bc3ed5dbf987657dfac2f545f08dae544484bc84233d",
+    "js/ui/workshop.js": "099a11556daffb83ddac6c7dba6561fe48606e3db07edd1918fe4183927cdee3",
+    "js/ui/panels.js": "3e761a356c5dc000b154fff30c7123578d3bc93398eb2cb6d6b6c859b33707bf",
+    "js/ui/expedition-ui.js": "164a1899e659232eec45b3eb0ae7211baae8154645e0191cb22f53223b4d7d06",
+    "js/ui/account-ui.js": "f22dc7004e45547ed9eaa6920fb4adda41f904a25ea2f9ac4f2b072353867de2",
+    "js/ui/scores-ui.js": "3ab804ee4602de97e664d80e0895d156050a321e5ca1a1f873ffd89d9446fc7a",
+    "js/ui/leaderboard-ui.js": "5262a433611be5d5f098422292ac09e1f546862e9e442a6bc57b668334c65dbc",
+    "js/ui/notes-ui.js": "0260960818afca3da7bd28b1b01c09a0879b06123b5544dcb1fd1e41d19ef8fc",
+    "js/game/game.js": "ead4f9996e786e292cbd9f5dba7fdbe9918c4e79362922dfdfaf79cef4a4258e",
+    "js/core/cheats.js": "0058aef3345796164d1e5f6070db3e5db04ee6e1ed7c3da694dfe26a3b2b6720",
+    "js/main.js": "42ec3fea052826f9d041abd14f129f63c3acc4e8fe42ab347c7b1f41bebab385",
+    "tools/vs-expedition-run.cjs": "f2651fa925d49f7aa5e9e28d1edf49adef54b580b52ed602d5d04748cd88ede8",
+    "review/2026-12-06/probe.js": "646c0f48735bb0dc476af94457dddca81ca639af145a07fe13848074cb34ea7a",
+    "review/2026-12-06/frame-timing.js": "50e59efd16664f1f342b7ed3e5ee45d598ede3d3186d7db43f006ccfc29171aa",
+    "css/style.css": "4017a796c7fc223be0bb4033cbc1e2fa97a9dfc8e7f439b80441a5ecc5173e2b",
+    "css/nightfall-edition.css": "af4e3ceff48da259f4e48f38750e8d5bc7efd71e9e1fa2cdea3b7baf0b3e7ab9",
+    "css/art-reset.css": "4073784862b0b0e568e7d0cc3ad7ab862b852167723d56974a29bd9c84aed35b",
+    "css/levelup.css": "89e3b377840c7b35db2d54d899bd1426fecf1a73c512e004f3d5dc4f0c7c5ef3",
+    "css/expansion.css": "032b9416dfe892b46984958e7c3ae7824592b167a9672bf058d94f4b2506f1bb",
+    "css/shop.css": "a4e4e3a220c1371a16c4391564c119688b0b8896d28f2a8e1b76ab4c879e3d1b",
+    "css/expedition.css": "8890ba11020e566546cc8022ad2486ec09bb75304eba56c693d63eb82901756e"
+  },
+  "seconds": 38054,
+  "events": 26880,
+  "rawSha256": {
+    "campaign-circle-A-61101-240": {
+      "seconds.jsonl": "178efafd0f18fb6f0a9617b587d8d4ecf8d91ea997ab7793940d082729181425",
+      "events.jsonl": "3e3465bd4a0f494b7758a98f1d9787892449939f926f70bb63b10d05e9f37749",
+      "lifetimes.jsonl": "05ae351459d39c3a4d26198bedb23fe4edfe1856bd6f607c3f1d59dee479b11e",
+      "screen-cohorts.jsonl": "47c6d7101d4f10129c2a4dd3b48e615452e9b1eb5b78c103ba85f9186db75f54"
+    },
+    "campaign-circle-B-61102-240": {
+      "seconds.jsonl": "3a4d49515fd82e0195cf64065d2e20a76b2d2f57c7694c67224fd7836946646d",
+      "events.jsonl": "aadfbc895eec7983abc7b2e65eb2d4c4898e5906a2b44bcaebc57fea15d68989",
+      "lifetimes.jsonl": "0db6a3aafec38953f43d4a19431951c15ff8179a404be554ba0012e9303399c1",
+      "screen-cohorts.jsonl": "98d3b06e55806672300939bb712744e53132fb20c9e1249a6325e7a38774d048"
+    },
+    "campaign-circle-C-61103-240": {
+      "seconds.jsonl": "1285e8c30792064038a9ce5d7b4b096acef16fa20976c970acb477b1ae9f4557",
+      "events.jsonl": "db37c990a8201680474ff4fd0740c59f7b4b567b98c692074d0efed023060ab8",
+      "lifetimes.jsonl": "ce5c19949e3775611790f245a83146b1645321e731686074424d8661bdce79b5",
+      "screen-cohorts.jsonl": "e4f7dd7373bc56b802d16d6b19eb4cbb93de6ba8e7a1ea4f3af30235821fdc5a"
+    },
+    "campaign-circle-D-61104-240": {
+      "seconds.jsonl": "eeb9f5ee0bf568ce5407541b50629daae9426ffd1dd4e9d87956a20e24d42d75",
+      "events.jsonl": "4975f7cb65a1c9ca3b01ff8980887cf8af314937c3cfb912edcacbaa30d10a72",
+      "lifetimes.jsonl": "0212640975d676454fb984b0f96c1c8c57f1eb87aad3a2f7b3cd49c555f4028e",
+      "screen-cohorts.jsonl": "176d3e7ed03170653ecd7467a1173aec2eb373a9ed2e4c98fb701ba101204b48"
+    },
+    "campaign-circle-E-61105-240": {
+      "seconds.jsonl": "6c6b1a50e9ec3ee591bc88ba31617d9e90bcee586b37dd71246d0fc4e5b10744",
+      "events.jsonl": "564feb212a21a922cd4b612999bfbbdd2a5b4c46e6feb5e39af20531829143ad",
+      "lifetimes.jsonl": "a341f8cbf7c3b75ca1a02a3c59a258892ddc56dff3a2fc10911599eba33eadaa",
+      "screen-cohorts.jsonl": "49c4bf8d2333a44c6b49ff717a9b6b69b32130dd90ad8ddc24d9b2ef277c2f89"
+    },
+    "campaign-route-A-61101-240": {
+      "seconds.jsonl": "d1cae77425051bcc5da461cf87ea8d5e60cffd4f3012efa0736b3d7bcd12b827",
+      "events.jsonl": "6ea3a516a3ca95cba4a7aa3bcb5d885243029d4d491c5de25076cb819c2e5546",
+      "lifetimes.jsonl": "b2094360a1542540fce4e78a038d04f0c13c563d9259ea87d5eb15ad3217454a",
+      "screen-cohorts.jsonl": "eadce5cf57e3d76058eef827d4aae678e81c8666f37c91e0ecaf71033d806280"
+    },
+    "campaign-route-A-61101-240-surge": {
+      "seconds.jsonl": "1ee61b12337beb9e68db3e21f9526b6213bd7dd6ae4d665a8abacde3e51bf5da",
+      "events.jsonl": "8944837d20e45d4d8f84868782323d5d5f67cee2c45d052b5376758840926d22",
+      "lifetimes.jsonl": "864aac5fd39322e0a36d59a2f931eac0c5046263ccd13ac23f50dc340999b991",
+      "screen-cohorts.jsonl": "db023e68a2f1dd45245fce1b75f3e421a1ec1ac52bc17ff998da734b5fa21c03"
+    },
+    "campaign-route-B-61102-240": {
+      "seconds.jsonl": "c601efcebf47294797414f08340db89768dafe9a17f6a9e2775a974b77d67a15",
+      "events.jsonl": "0693053fd23a81f61626f70320c3c9c95f20eae218dc38250c803c2b1e0499ae",
+      "lifetimes.jsonl": "bef5fd146742bf61813a90dfa9afe776c51238f53afb8d4354b510fb88f23400",
+      "screen-cohorts.jsonl": "0a809436863ba4742fba59d89bb06bea9c051882137a4c1947dbdca30d022119"
+    },
+    "campaign-route-B-61102-240-surge": {
+      "seconds.jsonl": "980c10192ae46705abfda9cc561c5c2a814bc1efc29481dcda33add94c94c6a5",
+      "events.jsonl": "1c9b62aa062865d7bfad5f95fdbf41fad37d6be63b53cb9eab16d5323916e472",
+      "lifetimes.jsonl": "bf2047950f5d1a5bc88be3e913783747dfe91cb4f5c887a99e367467db069aa8",
+      "screen-cohorts.jsonl": "231bbda99d6979feb07653431b8030a08b89ead02a919f004c02448a9be8196a"
+    },
+    "campaign-route-C-61101-240": {
+      "seconds.jsonl": "b8e349866e5a777a914c15ad2cc47e2d14f632d629ae127123b0a80cb2e1771e",
+      "events.jsonl": "5fe29307b70fd211449d0a8d20655970f9bceddc04bf37f446b391ae0a4ddb03",
+      "lifetimes.jsonl": "a0749c63b1be893e6a486af22c395d75eb5df7dc7c4d7e4760604728e9f090dc",
+      "screen-cohorts.jsonl": "20d698c55fbbddef40df84d800ea9765cf7f99d3a1fb7d338726b9b5cc6ee9e4"
+    },
+    "campaign-route-C-61102-240": {
+      "seconds.jsonl": "7ee0e1a661122ba38066fd224d6f2ca704f8afeb0d6e9d86e4f01bca7223a5bc",
+      "events.jsonl": "10c5cd0e2b0c9f9f3a03b4f029f86fe9f91d4587194e1c0acd201dde11892e1e",
+      "lifetimes.jsonl": "bb2038b21ac8a3ed5b89a133f3b61c9d8a095d00751c2eff2d73e2b2d2e50cd6",
+      "screen-cohorts.jsonl": "c54dde8832c74617010ef021f174725d4dff0e51ca8f874fe0902edd272e3523"
+    },
+    "campaign-route-C-61103-240": {
+      "seconds.jsonl": "0f8221affadd53404ad38f592eb44f56daa07efe2416655f45aefb4b27b73a65",
+      "events.jsonl": "e6ed8660de8e72e428796c6a4b1e88d83be970729fe777c5bcd3149713bdb876",
+      "lifetimes.jsonl": "ab2a3230b479966ba77c13b36c0b805d9e65c31361ecd33fbb9159548297fd80",
+      "screen-cohorts.jsonl": "5f8e79cfe07f99566cbbe960d740411279ca23d34ab6073161c00add4fbc4f38"
+    },
+    "campaign-route-C-61103-240-surge": {
+      "seconds.jsonl": "d245492771b003fda7878460491f6d12093cd3cdf9a5903a7011dd2a75d3498e",
+      "events.jsonl": "0e270d8c36785da767447aa05ef5678d044ef2f41e0673ed049d6df98f73b333",
+      "lifetimes.jsonl": "ad7c643c109082602a49c73df5d2869cb97839726f49ee94c98d90e8abfb38f4",
+      "screen-cohorts.jsonl": "5cd9774ab384806661b151e22b554d03a9cd40a6f76dffd8aa3d7e732d52de08"
+    },
+    "campaign-route-C-61103-60": {
+      "seconds.jsonl": "0f8221affadd53404ad38f592eb44f56daa07efe2416655f45aefb4b27b73a65",
+      "events.jsonl": "e6ed8660de8e72e428796c6a4b1e88d83be970729fe777c5bcd3149713bdb876",
+      "lifetimes.jsonl": "ab2a3230b479966ba77c13b36c0b805d9e65c31361ecd33fbb9159548297fd80",
+      "screen-cohorts.jsonl": "5f8e79cfe07f99566cbbe960d740411279ca23d34ab6073161c00add4fbc4f38"
+    },
+    "campaign-route-C-61104-240": {
+      "seconds.jsonl": "4b1c94131779d0b4c9da776f0d74ea6ab1efd438f6a6b82eb4ef4e9d04f05192",
+      "events.jsonl": "e32b9946e2d1422bf6b994edd2259e408415badadb62e6db6ab16a849630438c",
+      "lifetimes.jsonl": "9463b6b4ee2e2319a51163fe6b72811f23b28587d1d344f825d13058828afdfc",
+      "screen-cohorts.jsonl": "292c190b8f5438efaa0319ec67e0b55d7857829d65a9838e8680be6311bf82a1"
+    },
+    "campaign-route-C-61105-240": {
+      "seconds.jsonl": "99ff798c1edaae7b6c9ca208c49c42b3e3e988b0bdd71c15f7afa45d6bc5d3c2",
+      "events.jsonl": "81fe4ee65067b7ceac0fb3b61aded8e98d561b8628e025abcebb817cf64bd004",
+      "lifetimes.jsonl": "861a3135833701eafae567a2ecf34f96d355dc7d5b8fcc3cff801d9f996244c9",
+      "screen-cohorts.jsonl": "31ddebdafc9ec0479956176d025a0727e5f3aeed162a4c528c4d6b231162d1b5"
+    },
+    "campaign-route-D-61104-240": {
+      "seconds.jsonl": "a62886caf14b022a178a9eb3d4c03e26888057c52be87f974099334249ef9de4",
+      "events.jsonl": "39c0625b902b7fb80f93854b71cf3c0d05960edb288787a439ea42b83748d4cd",
+      "lifetimes.jsonl": "d44a37061e0d84545577427b8ec6bdbba897309ec472413d404b8a25e839bd6f",
+      "screen-cohorts.jsonl": "537b863f332ba2524711016419954405834a44c0a1028f445e919065d8e3909f"
+    },
+    "campaign-route-D-61104-240-surge": {
+      "seconds.jsonl": "c58c10d72cc67e99f304cb1f940611f977f4aa5cf9ffd5ea42118cdd705769d8",
+      "events.jsonl": "942eca34de91b94c72d6ba81549c2332dcd265cf04f9959fe429332f1ad82bdd",
+      "lifetimes.jsonl": "75aa9d8ca807f6ce8598cb4470980f805deffc27cc2e8c6f00764609814a9870",
+      "screen-cohorts.jsonl": "cad6bf2761a9bb5a255a49487d7ca14eb6fc5bc0f87d164dd34a8d26b0b4c190"
+    },
+    "campaign-route-E-61105-240": {
+      "seconds.jsonl": "d256791bcbe4988e8681451b292bf051f2c56160fd341b815d201ec4722da885",
+      "events.jsonl": "0e5bd9a0836ea22394644610fed50346f9240ba7b2be0bf94f523280b2aef192",
+      "lifetimes.jsonl": "09cdf8eb0f8d7f93fc5dcbc65d33f0990bd69b2bc17a0f8660c44e9187168cc8",
+      "screen-cohorts.jsonl": "11fa0136bc0e06a9cdc1e34b113304146b41ade8cf7c97e073859e5bd0e67b97"
+    },
+    "campaign-route-E-61105-240-surge": {
+      "seconds.jsonl": "534ccdf0a491c9f149f257ed42bc9051547228d38efb51288b2b21dd654b703e",
+      "events.jsonl": "675264f18b8a8a1bccca240d38154eb7c95469e167b4ab986c9500664569d614",
+      "lifetimes.jsonl": "17f4cb0261f1c843735448a5f467b2d421ac02f842b8eb450494945f0c2c8f73",
+      "screen-cohorts.jsonl": "cc6cb1644c52586c4dbf2bc9242882b98854f50b67126e2ef53ae231dc251a46"
+    },
+    "endless-route-A-61101-240": {
+      "seconds.jsonl": "538ac08dc37a976f2188d65070aec22bee4c8a011746eec015edf829c3208125",
+      "events.jsonl": "dc90161c586a9c513cf082ee235d0bb53f75c9a242085e88fba2988124ee9e8c",
+      "lifetimes.jsonl": "e02f8886f1cc47f30b8417cb42229e39f35d8a861776ea4ef47ae6fec865d175",
+      "screen-cohorts.jsonl": "16cbe59481cb1386fe1661717a9e4f71767edf981b2d4ba225d6618de65a0d71"
+    },
+    "endless-route-B-61102-240": {
+      "seconds.jsonl": "2e40aaa0443054002a36d1525b37a0f7c8b319922bdd9ca224671ca11500c71d",
+      "events.jsonl": "2a1409c993889f2916dffde244aac2e24fa3afd55d9bc8c778977deeeae73e69",
+      "lifetimes.jsonl": "61984e32def4ef1fb45bcd55f0687a930f57d309cace1d9f05284f81d39c6e32",
+      "screen-cohorts.jsonl": "bf759a8d74c27bc7adb191f52ace3a72526cd5a96276e3b5f3a9ff48cb133f34"
+    },
+    "endless-route-C-61103-240": {
+      "seconds.jsonl": "554b697a610f80ca1708ea6d64b63b6c8a3dbbb8ea693ba6782194c4fcd47ee7",
+      "events.jsonl": "27d3ab82becd581833f106e961b6fccd19939b38f9e93969606ee5744d446d72",
+      "lifetimes.jsonl": "1f143dc6efaa1fab850b913bad5eaa212a7acbe8e247b2b61842f8b5989f2f6c",
+      "screen-cohorts.jsonl": "3d1bce5553a86b3b33606737785fc7a25dc2137c2acdaaf5ee4b1fad9f88051a"
+    },
+    "endless-route-D-61104-240": {
+      "seconds.jsonl": "07e307b19a20c57c80d32fdbf889ef1fb8adfc235e7f12c906276992774fa0fd",
+      "events.jsonl": "1d56c38473996821ca8d923ebe2b94e1ae17195e9e5fc2ff1add25755c6d4738",
+      "lifetimes.jsonl": "57be9b7d8f9e1230b4dcc9da47343ae4355f5b4763abb83b04b15d284b87ff1d",
+      "screen-cohorts.jsonl": "5a079f264fa1c5e929d2559f9fb363bd51b77e0cede8ba645ea1eeb55b1329bb"
+    },
+    "endless-route-E-61105-240": {
+      "seconds.jsonl": "431875497f2f0183a39963e2635d1799eb8f3023a640c2312cd54f2f05dd1c64",
+      "events.jsonl": "f3480091419c5202cc05072f840549236aa2ba7cb5294b631f4493db9b3bb6c4",
+      "lifetimes.jsonl": "1768d613250a7c4b6027a55353d15ad731b5504c66bfd8e8ef1db09c14e569bb",
+      "screen-cohorts.jsonl": "80a37e5a5cc6baab7ece9089c7f1ccfec912d2da75834845e6ce132febcdad73"
+    }
+  }
+}

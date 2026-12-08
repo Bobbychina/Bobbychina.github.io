@@ -164,7 +164,7 @@
         if (VS.Levels) {
           var ld = VS.Levels.def(game.level);
           dom.stage.title = game.mode === 'endless' ? '无尽狩猎 · 无时间上限 · 每 3 分钟提升波次' : VS.Levels.label(game.level) +
-            ' · 本关 ' + U.formatTime(ld.duration) + ' 过关';
+            ' · 本关时限 ' + U.formatTime(ld.duration) + (ld.field?' · 达成目标后撤离':'');
         }
       }
 

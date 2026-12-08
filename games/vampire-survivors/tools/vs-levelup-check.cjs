@@ -1,6 +1,6 @@
 /* 独立校验金币商店、升级奖励与跨关继承；不依赖浏览器或存档。
    覆盖：真实购买 / 金币不足不扣钱 / 重复购买 / 升级不中断且不免费强化 /
-   四关继承 / 满构筑无货可买，以及 evasion、fieldDressing、lastStand 的真实增益。 */
+   六关继承 / 满构筑无货可买，以及 evasion、fieldDressing、lastStand 的真实增益。 */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -57,7 +57,7 @@ function test(name, fn) {
 /* 1. 合法池与开局经济                                                 */
 /* ------------------------------------------------------------------ */
 
-test('upgradePool 返回全部合法候选，开局保留 30 金币且没有隐藏选卡队列', function () {
+test('upgradePool 返回全部合法候选，开局保留 44 金币且没有隐藏选卡队列', function () {
   const game = newGame();
   const pool = VS.Game.upgradePool(game);
 
@@ -66,7 +66,7 @@ test('upgradePool 返回全部合法候选，开局保留 30 金币且没有隐�
   assert.ok(pool.every(c => c && c.kind && c.id !== undefined), '每个候选项都应带 kind/id');
 
   assert.equal(game.state, VS.Game.STATE.PLAYING);
-  assert.equal(game.shop.coins, 30, '商店初始金币应为 30');
+  assert.equal(game.shop.coins, 44, '商店初始金币应为 44');
   assert.equal(game.choices, undefined, '不应再有待选卡数组');
   assert.equal(game.pendingLevels, undefined, '不应再有 pendingLevels');
   assert.equal(game.rerollsRemaining, undefined, '不应再有重选次数');
@@ -130,7 +130,7 @@ test('经验升级、超级球和首领奖励只发金币，保持 PLAYING 且�
   game.onXp(100000);
   const gained = p.level - levelBefore;
   assert.ok(gained > 0, '大批经验应实际升级');
-  assert.equal(game.shop.coins, 30 + gained * 12, '每级应只发 12 金币');
+  assert.equal(game.shop.coins, 44 + gained * 5, '每级应只发 5 金币');
   assert.equal(game.state, VS.Game.STATE.PLAYING, '升级不应打断战斗');
   assert.equal(game.choices, undefined, '升级不应弹选卡面板');
   assert.equal(game.pendingLevels, undefined, '升级不应留下待选队列');
@@ -140,7 +140,7 @@ test('经验升级、超级球和首领奖励只发金币，保持 PLAYING 且�
   const coinsAfterXp = game.shop.coins;
   game.onInstantLevel();
   assert.equal(p.level, levelAfterXp + 1, '超级经验球应直接提升一级');
-  assert.equal(game.shop.coins, coinsAfterXp + 12, '超级球升级同样只发 12 金币');
+  assert.equal(game.shop.coins, coinsAfterXp + 5, '超级球升级同样只发 5 金币');
   assert.equal(game.state, VS.Game.STATE.PLAYING);
   assert.equal(JSON.stringify(p.weapons), weaponsBefore);
 
@@ -149,7 +149,7 @@ test('经验升级、超级球和首领奖励只发金币，保持 PLAYING 且�
   game.onBossReward();
   assert.equal(p.level, levelAfterInstant + 1, '首领奖励应提升一级');
   assert.equal(game.shop.coins,
-    coinsAfterInstant + (100 + game.level * 50) + 12,
+    coinsAfterInstant + (100 + game.level * 50) + 5,
     '首领赏金按章节下标发放，并叠加升级金币');
   assert.equal(game.state, VS.Game.STATE.PLAYING);
   assert.equal(JSON.stringify(p.weapons), weaponsBefore);
@@ -158,16 +158,16 @@ test('经验升级、超级球和首领奖励只发金币，保持 PLAYING 且�
   const coinsAfterBoss = game.shop.coins;
   game.onFirstBossReward();
   assert.equal(p.level, levelAfterBoss + 1);
-  assert.equal(game.shop.coins, coinsAfterBoss + (100 + game.level * 50) + 12);
+  assert.equal(game.shop.coins, coinsAfterBoss + (100 + game.level * 50) + 5);
   assert.equal(game.state, VS.Game.STATE.PLAYING, '宠物面板只标记待选，不打断战斗');
   game.pendingPetSelect = false;
 });
 
 /* ------------------------------------------------------------------ */
-/* 4. 四关继承                                                         */
+/* 4. 六关继承                                                         */
 /* ------------------------------------------------------------------ */
 
-test('四关全程继承玩家、等级、武器、被动、宠物、遗物与金币', function () {
+test('六关全程继承玩家、等级、武器、被动、宠物、遗物与金币', function () {
   const game = newGame();
   const p = game.player;
 
@@ -182,7 +182,7 @@ test('四关全程继承玩家、等级、武器、被动、宠物、遗物与�
   const weapon = p.weapons[0];
   assert.equal(VS.Levels.isFresh(1), false, '第二关 config 应标记 fresh:false');
 
-  for (const index of [1, 2, 3]) {
+  for (const index of [1, 2, 3, 4, 5]) {
     VS.Game.startLevel(game, index);
     assert.equal(game.level, index);
     assert.equal(VS.Levels.isFresh(index), false, '第 ' + (index + 1) + ' 关不应重置构筑');
@@ -195,7 +195,7 @@ test('四关全程继承玩家、等级、武器、被动、宠物、遗物与�
     assert.ok(game.relics.includes('pilgrim'), '跨关应保留遗物');
     assert.equal(game.shop.coins, 457, '跨关应保留金币');
   }
-  assert.equal(VS.Levels.count(), 4);
+  assert.equal(VS.Levels.count(), 6);
 });
 
 /* ------------------------------------------------------------------ */
@@ -261,4 +261,4 @@ const lowHealthDamage = damageGame.weapons.projectiles.pop().damage;
 assert.ok(Math.abs(lowHealthDamage / normalDamage - 1.18) < 1e-9,
   '背水之力一层应在半血时提供 18% 武器伤害');
 
-console.log('PASS: 商店购买、金币边界、升级奖励、四关继承、满构筑无货与三项被动');
+console.log('PASS: 商店购买、金币边界、升级奖励、六关继承、满构筑无货与三项被动');

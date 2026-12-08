@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>夜幕远征 · 实机对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f7f3;color:#24332f;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1120px;margin:auto;padding:32px clamp(14px,3vw,44px) 56px}
+h1,h2{font-family:Georgia,"SimSun",serif;line-height:1.3}h1{font-size:clamp(26px,4vw,43px);margin:0 0 8px}h2{font-size:23px;margin:30px 0 10px}p{margin:5px 0 12px;color:#55645e}
+.controls{display:flex;align-items:end;flex-wrap:wrap;gap:15px;padding:14px 0}label{display:flex;flex-direction:column;font-size:12px;color:#53635e}select{background:white;font:inherit;font-size:14px;color:#253630;padding:8px;border:1px solid #9aa59c;border-radius:4px;max-width:100%}
+.figure{background:#fff;border:1px solid #cdd4cd;padding:clamp(8px,2vw,18px)}canvas{display:block;width:100%;height:290px}output{display:block;color:#35574c;min-height:1.6em;font-variant-numeric:tabular-nums}
+figure{margin:0}img{width:100%;display:block}a{color:#236551}table{border-collapse:collapse;min-width:100%;font-variant-numeric:tabular-nums}th,td{white-space:nowrap;text-align:right;padding:6px 10px;border-bottom:1px solid #dae0da}th:first-child,td:first-child{text-align:left}.scroll{overflow-x:auto}a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #20774f}
+</style><main><h1>夜幕远征 · 实机对照</h1>
+<p>原版与重做版使用配对种子、相同的战斗步长。图中时间均为游戏时间。</p>
+<h2>逐盘曲线</h2><div class="controls"><label>对局<select id="pick"></select></label><label>指标<select id="metric"></select></label></div>
+<div class="figure"><canvas id="plot" role="img" aria-label="所选对局逐分钟曲线"></canvas><label>查看分钟<input id="minute" type="range" min="1" value="1"></label><output id="value" for="minute" aria-live="polite"></output></div>
+<h2>五策略战役</h2><div class="scroll"><table><thead><tr><th>策略 / 种子</th><th>结局</th><th>局内时长</th><th>等级</th><th>击杀</th><th>结余</th><th>完成 / 提供委托</th></tr></thead><tbody id="rows"></tbody></table></div>
+<h2>敌群存活与样本覆盖</h2><figure><a href="clearance.png"><img src="clearance.png" alt="原版和夜幕远征逐分钟敌群 T80、存活盘数和可估计盘数"></a></figure>
+<h2>金币与决策</h2><figure><a href="economy.png"><img src="economy.png" loading="lazy" alt="实际收入、货架报价、按收入折算的价格、有效强化类别"></a></figure>
+<p><a href="data/runs.csv">逐盘摘要</a>　<a href="data/stages.csv">阶段指标</a>　<a href="data/bench.csv">购买前后武器实测</a>　<a href="data/raw-runs.zip">逐秒日志与事件</a></p>
+</main><script id="payload" type="application/json">__PAYLOAD__</script><script>
+const data=JSON.parse(document.getElementById('payload').textContent),get=id=>document.getElementById(id),pick=get('pick'),metric=get('metric'),slider=get('minute'),canvas=get('plot');
+const defs=[['cohortT80','清掉八成同屏敌群','秒'],['entryP80','入屏后寿命 P80','秒'],['dps','总有效伤害','DPS'],['pressure','进入战场的敌人血量','HP/秒'],['earnedPM','实际收入','金/分'],['priceMinutes','货架价格折合收入','分钟'],['acceptedPM','实际采取的行动','次/分']];
+const modes={campaign:'战役',endless:'无尽'},groups={matrix:'标准',surge:'疾潮',seed:'种子对照',batch:'步长对照'},strats={A:'输出',B:'经济',C:'均衡',D:'生存',E:'随机'},ends={victory:'通关',deadline:'首领超时',death:'阵亡',cap:'测试上限'};
+function option(el,value,label){let o=document.createElement('option');o.value=value;o.textContent=label;el.add(o)}
+const sorted=data.runs.sort((a,b)=>(a.group==='matrix'&&a.mode==='campaign'&&a.pilot==='route'?0:1)-(b.group==='matrix'&&b.mode==='campaign'&&b.pilot==='route'?0:1)||a.run.localeCompare(b.run));
+for(const r of sorted)option(pick,r.run,[modes[r.mode],r.pilot==='circle'?'绕圈':'主动走位',strats[r.strategy],r.seed,groups[r.group]].join(' · '));
+for(const [k,label,unit] of defs)option(metric,k,label+'（'+unit+'）');
+for(const r of sorted.filter(r=>r.group==='matrix'&&r.mode==='campaign'&&r.pilot==='route')){
+ let tr=document.createElement('tr');for(const x of [r.strategy+' '+strats[r.strategy]+' / '+r.seed,ends[r.reason],Math.floor(r.t/60)+'分'+Math.round(r.t%60)+'秒',r.lv,r.kills,r.coins,r.done+' / '+r.routes]){let td=document.createElement('td');td.textContent=x;tr.append(td)}get('rows').append(tr)}
+function draw(){
+ const r=sorted.find(r=>r.run===pick.value),v=data.series[r.run],j=defs.findIndex(d=>d[0]===metric.value),i=Math.min(v.length-1,Number(slider.value)-1),unit=defs[j][2];
+ slider.max=v.length;let val=v[i][j+1],extra=j===0?' · 合格敌群 '+v[i][8]+' / '+v[i][9]+' 次取样':'';
+ get('value').textContent='第 '+(i+1)+' 分钟　'+(val==null?'无法估计':Number(val.toFixed(2))+' '+unit)+extra;
+ const rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1,w=rect.width,h=rect.height;canvas.width=w*ratio;canvas.height=h*ratio;
+ const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);const left=60,right=15,top=18,bottom=h-35,vals=v.map(x=>x[j+1]).filter(x=>x!=null),max=Math.max(1,...vals)*1.05;
+ const px=k=>left+k/Math.max(1,v.length-1)*(w-left-right),py=n=>bottom-n/max*(bottom-top);
+ ctx.font='12px system-ui';ctx.fillStyle='#607468';ctx.textAlign='right';
+ for(let n=0;n<=4;n++){let y=py(max*n/4);ctx.strokeStyle='#e0e7e0';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText((max*n/4).toLocaleString(undefined,{maximumFractionDigits:1}),left-5,y+4)}
+ ctx.textAlign='center';for(let n=0;n<v.length;n+=Math.max(1,Math.ceil(v.length/8)))ctx.fillText(String(n+1),px(n),h-12);
+ ctx.strokeStyle='#9f9378';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(px(i),top);ctx.lineTo(px(i),bottom);ctx.stroke();ctx.setLineDash([]);
+ ctx.strokeStyle='#246b58';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2;let prior=null;
+ for(let k=0;k<v.length;k++){const n=v[k][j+1];if(n==null){prior=null;continue}const x=px(k),y=py(n);if(prior){ctx.beginPath();ctx.moveTo(...prior);ctx.lineTo(x,y);ctx.stroke()}ctx.beginPath();ctx.arc(x,y,k===i?4:2,0,2*Math.PI);ctx.fill();prior=[x,y]}
+}
+pick.onchange=()=>{slider.value=1;draw()};metric.onchange=slider.oninput=draw;new ResizeObserver(draw).observe(canvas);draw();
+</script></html>

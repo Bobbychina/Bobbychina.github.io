@@ -1,0 +1,240 @@
+{
+  "browser": "151.0.4129.107",
+  "tests": [
+    {
+      "seed": 61103,
+      "rules": [
+        "camp",
+        "bounty",
+        "watch",
+        "flanks"
+      ],
+      "hunter": "wanderer",
+      "offers": [
+        "weapon-up/bolt",
+        "gear/kit",
+        "weapon-new/sickle",
+        "weapon-new/nova"
+      ]
+    },
+    {
+      "seed": 61103,
+      "rules": [
+        "camp",
+        "bounty",
+        "watch",
+        "flanks"
+      ],
+      "hunter": "wanderer",
+      "offers": [
+        "weapon-up/bolt",
+        "gear/sieve",
+        "buff/crit",
+        "buff/evasion"
+      ]
+    },
+    {
+      "seed": 61103,
+      "rules": [
+        "camp",
+        "bounty",
+        "watch",
+        "flanks"
+      ],
+      "hunter": "wanderer",
+      "offers": [
+        "weapon-up/bolt",
+        "gear/suture",
+        "weapon-new/meteor",
+        "weapon-new/totem"
+      ]
+    },
+    {
+      "seed": 61103,
+      "rules": [
+        "camp",
+        "bounty",
+        "watch",
+        "flanks"
+      ],
+      "hunter": "wanderer",
+      "offers": [
+        "weapon-up/bolt",
+        "gear/sieve",
+        "buff/luck",
+        "buff/evasion"
+      ]
+    },
+    {
+      "seed": 61103,
+      "rules": [
+        "camp",
+        "bounty",
+        "watch",
+        "flanks"
+      ],
+      "hunter": "wanderer",
+      "offers": [
+        "weapon-up/bolt",
+        "gear/scope",
+        "weapon-new/orbit",
+        "buff/area"
+      ]
+    },
+    {
+      "seed": 61103,
+      "rules": [
+        "camp",
+        "bounty",
+        "watch",
+        "flanks"
+      ],
+      "hunter": "wanderer",
+      "offers": [
+        "weapon-up/bolt",
+        "gear/spikes",
+        "buff/dmg",
+        "school/bolt"
+      ]
+    },
+    {
+      "seed": 61103,
+      "rules": [
+        "camp",
+        "bounty",
+        "watch",
+        "flanks"
+      ],
+      "hunter": "wanderer",
+      "offers": [
+        "weapon-up/bolt",
+        "gear/scope",
+        "buff/luck",
+        "buff/armor"
+      ]
+    },
+    {
+      "seed": 61103,
+      "rules": [
+        "camp",
+        "bounty",
+        "watch",
+        "flanks"
+      ],
+      "hunter": "wanderer",
+      "offers": [
+        "weapon-up/bolt",
+        "gear/sieve",
+        "weapon-new/garlic",
+        "buff/regen"
+      ]
+    }
+  ],
+  "scores": {
+    "attempts": [
+      {
+        "mode": "campaign",
+        "time": 1560,
+        "kills": 5175,
+        "level": 69,
+        "seed": 61101,
+        "id": "B",
+        "rank": 1,
+        "isTop": true,
+        "count": 1
+      },
+      {
+        "mode": "campaign",
+        "time": 1560,
+        "kills": 5560,
+        "level": 72,
+        "seed": 61104,
+        "id": "A",
+        "rank": 2,
+        "isTop": true,
+        "count": 2
+      },
+      {
+        "mode": "campaign",
+        "time": 1560,
+        "kills": 5575,
+        "level": 64,
+        "seed": 61101,
+        "id": "A",
+        "rank": 3,
+        "isTop": true,
+        "count": 3
+      },
+      {
+        "mode": "campaign",
+        "time": 1560,
+        "kills": 5617,
+        "level": 73,
+        "seed": 61101,
+        "id": "D",
+        "rank": 4,
+        "isTop": true,
+        "count": 4
+      },
+      {
+        "mode": "campaign",
+        "time": 1560,
+        "kills": 5620,
+        "level": 74,
+        "seed": 61104,
+        "id": "C",
+        "rank": 5,
+        "isTop": true,
+        "count": 5
+      },
+      {
+        "mode": "campaign",
+        "time": 1560,
+        "kills": 6024,
+        "level": 78,
+        "seed": 61103,
+        "id": "C",
+        "rank": 0,
+        "isTop": false,
+        "count": 5
+      }
+    ],
+    "kept": [
+      {
+        "time": 1560,
+        "kills": 5175,
+        "level": 69,
+        "wave": 1,
+        "at": "2026-12-07T11:44:57.235Z"
+      },
+      {
+        "time": 1560,
+        "kills": 5560,
+        "level": 72,
+        "wave": 1,
+        "at": "2026-12-07T11:44:57.235Z"
+      },
+      {
+        "time": 1560,
+        "kills": 5575,
+        "level": 64,
+        "wave": 1,
+        "at": "2026-12-07T11:44:57.236Z"
+      },
+      {
+        "time": 1560,
+        "kills": 5617,
+        "level": 73,
+        "wave": 1,
+        "at": "2026-12-07T11:44:57.236Z"
+      },
+      {
+        "time": 1560,
+        "kills": 5620,
+        "level": 74,
+        "wave": 1,
+        "at": "2026-12-07T11:44:57.236Z"
+      }
+    ]
+  }
+}

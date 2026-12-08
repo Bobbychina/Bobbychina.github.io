@@ -85,7 +85,10 @@
 
     /* ---- 面板 ---- */
     var panels = VS.Panels.init({
-      onStart: function (weapon, mode, hunter) { VS.Game.start(game, { startWeapon: weapon, mode: mode, hunter: hunter }); },
+      onStart: function (weapon, mode, hunter) {
+        var seed=document.getElementById('expeditionSeed'),challenge=document.getElementById('expeditionChallenge');
+        VS.Game.start(game,{startWeapon:weapon,mode:mode,hunter:hunter,seed:seed?seed.value:'',challenge:challenge?challenge.value:'standard'});
+      },
       onRetry: function () { VS.Game.start(game); },
       onResume: function () { VS.Game.resume(game); },
       onRestart: function () { VS.Game.start(game); },
@@ -103,6 +106,7 @@
       onMenu: function () { VS.Game.toMenu(game); }
     });
     game.deps.panels = panels;
+    if (VS.ExpeditionUI) VS.ExpeditionUI.init(game);
 
     /* ---- 主角皮肤选择器 ----
        皮肤数据来自图集（VS.PlayerSkins，由 tools/player-art.js 的 SKINS 表生成），
@@ -190,7 +194,7 @@
         assetsReady = true;
         if (startBtn) {
           startBtn.disabled = false;
-          startBtn.textContent = '开始游戏';
+          startBtn.textContent = document.getElementById('startMode').value === 'endless' ? '开始无尽狩猎' : '进入远征';
         }
         return;
       }
@@ -253,6 +257,7 @@
         VS.Hud.update(game);
       }
 
+      if (VS.ExpeditionUI) VS.ExpeditionUI.update(game);
       requestAnimationFrame(frame);
     }
 

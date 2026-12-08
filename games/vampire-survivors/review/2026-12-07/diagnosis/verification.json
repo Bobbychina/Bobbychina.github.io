@@ -1,0 +1,22 @@
+{
+  "runs": 55,
+  "groups": {
+    "matrix": 25,
+    "steer": 5,
+    "fast": 5,
+    "both": 5,
+    "relay": 5,
+    "long": 5,
+    "budget": 5
+  },
+  "samples": 89721,
+  "events": 64285,
+  "repeatedCampaign": 9,
+  "repeatedEndlessPrefix": 5,
+  "rawFiles": 330,
+  "productionSources": 56,
+  "secondsHashVerified": true,
+  "eventsHashVerified": true,
+  "walletsReconciled": true,
+  "rawZipSHA256": "d83d1776d3af8548d81728f2cd76ceb943c72309499b30b85c5b6c1e59d878cb"
+}

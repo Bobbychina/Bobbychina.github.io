@@ -98,9 +98,12 @@ const gate = await j(`(() => {
   const l1 = count(0, 600, 4000);
   const l2 = count(1, 600, 4000);
   const hit = (o) => ids.filter((i) => (o[i] || 0) > 0);
-  /* 解锁时间也要对：第二关 unlockMul 0.35，孢蝠 60s -> 21s 起、腐尸 90s -> 31.5s 起 */
-  const early = count(1, 5, 3000);
+  const first = ids.map(id => C.ENEMY_TYPES[id]).sort((a,b) => a.minTime-b.minTime)[0];
+  const threshold = first.minTime * VS.Levels.unlockMul(1);
+  const early = count(1, threshold-1/60, 3000);
+  const atUnlock = count(1, threshold+1/60, 3000);
   return JSON.stringify({ ids: ids, l1: l1, l2: l2, l1Hits: hit(l1), l2Hits: hit(l2), earlyHits: hit(early),
+    threshold: threshold, atUnlock: atUnlock[first.id] || 0,
     unlockMul: VS.Levels.unlockMul(1), allows: ids.map((i) => [i, VS.Levels.allows(0, C.ENEMY_TYPES[i]), VS.Levels.allows(1, C.ENEMY_TYPES[i])]) });
 })()`);
 ok('② 第一关（level 0）抽不到三只酸怪（onlyFromLevel 闸生效）',
@@ -108,8 +111,9 @@ ok('② 第一关（level 0）抽不到三只酸怪（onlyFromLevel 闸生效）
   JSON.stringify(gate.allows));
 ok('②′ 第二关（level 1）在 600 秒时三只都能抽到',
   gate.l2Hits.length === 3, JSON.stringify({ l2: gate.l2, hits: gate.l2Hits }));
-ok('②″ 第二关解锁时间被 unlockMul 缩放（5 秒时还没解锁，抽不到）',
-  gate.unlockMul === 0.35 && gate.earlyHits.length === 0, JSON.stringify({ unlockMul: gate.unlockMul, early: gate.earlyHits }));
+ok('②″ 第二关最早的专属怪在配置门槛前抽不到，越过门槛后可以抽到',
+  gate.unlockMul > 0 && gate.unlockMul < 1 && gate.earlyHits.length === 0 && gate.atUnlock > 0,
+  JSON.stringify({ unlockMul: gate.unlockMul, threshold: gate.threshold, early: gate.earlyHits, atUnlock: gate.atUnlock }));
 
 /* --- ③ 起游戏 + 硬塞三只怪 + 推进一帧 + 截图 --- */
 const spawned = await j(`(async () => {

@@ -92,7 +92,8 @@
       : VS.World.ringSpawnPoint(game.world, p.x, p.y, spawnRadius(game), state._pt);
     var sc = scaleFor(game.time, game.level, game.mode);
 
-    var hp = type.hp * sc.hp * (opt.hpMult || 1);
+    var formation = !type.boss && game.mode === 'campaign' ? C.SPAWN.FORMATION_HP[game.level] || 1 : 1;
+    var hp = opt.hpTarget || Math.max(opt.hpFloor || 0, type.hp * sc.hp * formation * (opt.hpMult || 1));
 
     var e = {
       uid: state.uid++,
@@ -141,9 +142,11 @@
     var def = C.ENEMY_TYPES[entry.type];
     if (!def) return null;
 
-    /* 时间表条目可以带 hpMul：第二关的「柠檬猪·暴走」就是靠它加厚 */
-    var e = spawnEnemy(state, def, game, { hpMult: entry.hpMul || 1 });
-
+    var cuts = game.expedition ? game.expedition.bossCuts : 0;
+    var target = entry.hpTarget;
+    if (!target && game.mode === 'endless') target = 2700 + Math.pow(game.endlessWave || 1, 1.65) * 720;
+    var e = spawnEnemy(state, def, game, { hpMult: entry.hpMul || 1, hpTarget: target && target * (1 - 0.12 * cuts) });
+    if (game.expedition) game.expedition.bossCuts = 0;
     e.bossEntry = entry;
     e.name = entry.name || def.name;
 
@@ -219,7 +222,10 @@
     var sched = VS.Levels ? VS.Levels.bosses(game.level) : C.BOSS.SCHEDULE;
     if (state.bossIndex >= sched.length) return;         // 时间表跑完，不再有 Boss
 
-    if (game.time < sched[state.bossIndex].at) return;
+    var next=sched[state.bossIndex];
+    var called=next.signal && game.field && game.field.signaled;
+    if (game.time < next.at && !called) return;
+    if (VS.FieldObjectives && !VS.FieldObjectives.bossReady(game,next)) return;
 
     spawnBoss(state, game, sched[state.bossIndex]);
     state.bossIndex++;
@@ -477,55 +483,131 @@
 
   /* ---------------- 每帧更新 ---------------- */
 
-  function updateSpawning(state, dt, game) {
-    var t = game.time;
-
-    /*
-     * 两段"完全不刷怪"的时间：
-     *   1) 休整阶段（4:00–5:00）：让玩家专心把地上的经验捡干净
-     *      —— 但 `C.LEVELS[i].noRest` 的关（第二关）**没有喘息时间**，这一段照常刷
-     *   2) Boss 战期间：直到 Boss 死亡，场上只有它一个
-     * 注意是"停止刷新"，场上已有的怪不会凭空消失，仍然要打掉。
-     */
-    var bossAlive = !!(state.boss && !state.boss.dead);
-    var restHere = game.mode !== 'endless' && VS.Phases.noSpawn(t) && !(VS.Levels && VS.Levels.noRest(game.level));
-    if (restHere || (bossAlive && C.BOSS.PAUSE_SPAWN)) {
-      state.spawnAcc = 0;   // 清掉欠账，恢复刷怪时才不会一次涌出一大批
+  /* 每次集结先在地面留下裂隙，预警按战斗时钟结算。另一路从地图库边缘行军。 */
+  var CADENCE = [{at:0,mult:.72},{at:60,mult:1.05},{at:120,mult:1.55},{at:170,mult:2.15},
+    {at:190,mult:2.20},{at:210,mult:1.40},{at:238,mult:2.15},{at:420,mult:3.15}];
+  function waveRandom(g) {return g.expedition?VS.Expedition.waveRandom(g):Math.random();}
+  function entrance(g, angle) {
+    var c=g.world.camera,p=g.player,pad=g.world.pad+28;
+    var w=c.w||960,h=c.h||640;
+    var dx=Math.cos(angle),dy=Math.sin(angle);
+    var offset=Math.min((w*.45)/Math.max(.01,Math.abs(dx)),(h*.43)/Math.max(.01,Math.abs(dy)),405);
+    var x=VS.Utils.clamp(p.x+dx*offset,pad,g.world.w-pad),y=VS.Utils.clamp(p.y+dy*offset,pad,g.world.h-pad);
+    if(Math.hypot(x-p.x,y-p.y)<135) {
+      x=VS.Utils.clamp(p.x-dx*offset,pad,g.world.w-pad);
+      y=VS.Utils.clamp(p.y-dy*offset,pad,g.world.h-pad);
+    }
+    return {x:x,y:y};
+  }
+  function beyondView(e, camera) {
+    var pad = e.radius + 45;
+    return e.x < camera.x-pad || e.x > camera.x+camera.w+pad || e.y < camera.y-pad || e.y > camera.y+camera.h+pad;
+  }
+  /* 掉队的普通怪保留身份与残血。裂隙先预警，玩家回头后取消这次折返。 */
+  function rallyStragglers(state,g,t) {
+    if (t < state.nextRally) return;
+    state.nextRally = t + 2.5;
+    var members=[],camera=g.world.camera;
+    for (var i=0;i<state.list.length;i++) {
+      var e=state.list[i];
+      if (e.dead||e.boss||e.elite||e.vanguard||e.bountyTarget) continue;
+      if (!beyondView(e,camera)) { e.strayedAt=undefined; continue; }
+      if (e.strayedAt===undefined) e.strayedAt=t;
+      if (members.length<4 && t-e.strayedAt>=10 && VS.Utils.dist2(e.x,e.y,g.player.x,g.player.y)>520*520) {
+        members.push(e);e.strayedAt=t;
+      }
+    }
+    if (members.length) {
+      var pos=entrance(g,waveRandom(g)*Math.PI*2);
+      state.portals.push({x:pos.x,y:pos.y,members:members,delay:1.5});
+    }
+  }
+  function releaseWave(state,g,portal) {
+    if (portal.members) {
+      portal.members.forEach(function(e,i){
+        if(e.dead||!beyondView(e,g.world.camera))return;
+        e.x=portal.x+Math.cos(i*2)*14;e.y=portal.y+Math.sin(i*2)*14;
+        e.arrivalGrace=.48;e.strayedAt=undefined;
+      });
       return;
     }
-
-    /* 阶段倍率：尸潮阶段间隔缩短、每波数量翻倍 */
-    var spawnMul = game.mode === 'endless' ? Math.max(0.55, Math.pow(0.97, game.endlessWave - 1)) : VS.Phases.spawnMul(t);
-    var batchMul = game.mode === 'endless' ? 1 : VS.Phases.batchMul(t);
-
-    /* 人潮刹车（平衡安全网，2026-09-23 测量台数据）：
-       弱构筑时"刷得比打得快"会滚成雪崩 —— 实测最差的一局 180 秒就顶到 520 硬上限、
-       之后只能被磨死。场上怪超过 CROWD_AT 之后把刷怪间隔乘 CROWD_MUL，给玩家一个喘息的窗口；
-       怪掉回阈值以下立刻恢复正常节奏（不是永久削弱）。 */
-    var crowdBrake = 1;
-    if (state.list.length >= C.SPAWN.CROWD_AT) crowdBrake = C.SPAWN.CROWD_MUL;
-
-    var interval = Math.max(
-      C.SPAWN.MIN_INTERVAL,
-      (C.SPAWN.START_INTERVAL - t * C.SPAWN.INTERVAL_DECAY) * spawnMul
-    ) * crowdBrake;
-    state.spawnAcc += dt;
-
-    var batch = Math.min(
-      C.SPAWN.MAX_BATCH,
-      Math.max(1, Math.round((1 + Math.floor(t * C.SPAWN.BATCH_GROWTH)) * batchMul))
-    );
-
-    var guard = 0;
-    while (state.spawnAcc >= interval && guard++ < 64) {
-      state.spawnAcc -= interval;
-
-      if (state.list.length >= C.SPAWN.MAX_ENEMIES) break;
-
-      var n = Math.min(batch, C.SPAWN.MAX_ENEMIES - state.list.length);
-      for (var i = 0; i < n; i++) {
-        spawnEnemy(state, pickType(t, game.level), game);
+    var s=g.expedition,room=Math.max(0,C.SPAWN.MAX_ENEMIES-state.list.length);
+    for(var i=0;i<Math.min(room,portal.count);i++){
+      var a=waveRandom(g)*Math.PI*2,d=waveRandom(g)*22;
+      var e=spawnEnemy(state,i===0&&portal.guard?C.ENEMY_TYPES.brute:pickType(g.time,g.level),g,
+        {x:portal.x+Math.cos(a)*d,y:portal.y+Math.sin(a)*d,
+         hpFloor:i===0&&portal.guard&&s ? C.SPAWN.VANGUARD_FLOOR[Math.min(3,g.level)] : 0});
+      e.arrivalGrace=.48;
+      if(i===0&&portal.guard&&s){
+        e.name=portal.style==='line'?'执旗先锋':'裂地先锋';
+        e.vanguard={style:portal.style,next:Math.max(1.1,1.6-.12*g.level),warn:0,used:0};
+        s.guards.push(e);
       }
+    }
+  }
+  function advanceGuards(g,dt) {
+    var s=g.expedition;if(!s)return;
+    for(var i=s.guards.length-1;i>=0;i--){
+      var e=s.guards[i],v=e.vanguard,p=g.player;
+      if(e.dead){s.guards.splice(i,1);continue;}
+      if(v.warn>0) {
+        v.warn-=dt;
+        if(v.warn>0)continue;
+        var dx=p.x-v.x,dy=p.y-v.y,hit;
+        if(v.style==='ring')hit=dx*dx+dy*dy<Math.pow(66+p.radius,2);
+        else{
+          var t=U.clamp(((p.x-v.ox)*v.vx+(p.y-v.oy)*v.vy)/v.len2,0,1);
+          hit=Math.hypot(p.x-v.ox-t*v.vx,p.y-v.oy-t*v.vy)<p.radius+19;
+        }
+        if(hit)VS.Player.takeDamage(p,18+4*g.level,g,e.x,e.y,{source:e.name});
+        VS.Effects.burst(g.fx,v.x,v.y,'#efaa7e',10,{speed:130,life:.32});
+        v.next=4.5;continue;
+      }
+      v.next-=dt;
+      if(v.next>0||U.dist2(e.x,e.y,p.x,p.y)>315*315)continue;
+      v.x=p.x;v.y=p.y;v.ox=e.x;v.oy=e.y;
+      var len=Math.hypot(p.x-e.x,p.y-e.y)||1;
+      v.vx=(p.x-e.x)*345/len;v.vy=(p.y-e.y)*345/len;v.len2=v.vx*v.vx+v.vy*v.vy||1;
+      v.warn=1.05;v.used++;s.actions++;
+    }
+  }
+  function updateSpawning(state,dt,g) {
+    var t=g.time,s=g.expedition,stage=g.level||0;
+    advanceGuards(g,dt);
+    rallyStragglers(state,g,t);
+    for(var j=state.portals.length-1;j>=0;j--){
+      var portal=state.portals[j];portal.delay-=dt;
+      if(portal.delay<=0){state.portals.splice(j,1);releaseWave(state,g,portal);}
+    }
+    var global=(g.totalTime||0)+t;
+    var rate=g.mode==='endless' ? Math.min(7,.74+t/208) : VS.Phases.curve(CADENCE,t)+stage*.93;
+    if(g.mode==='campaign')rate/=VS.Levels.spawnMul(stage)||1;
+    if(s&&s.challenge==='surge')rate*=1.23;
+    if(state.boss&&!state.boss.dead)rate*=.22;
+    var softCap=38+Math.min(global/19,56);
+    if(state.list.length>=softCap)rate*=.33;
+    if(state.list.length>=softCap*1.55)return;
+    var batch=Math.min(7,2+Math.floor(global/215));
+    state.spawnAcc+=dt*rate;
+    if(state.spawnAcc<batch)return;
+    state.spawnAcc-=batch;
+    state.waveSerial++;
+    var guard=!!s&&global>=s.nextVanguard&&s.guards.length<2&&!state.boss;
+    var rule = s ? VS.Expedition.rule(g) : 'camp';
+    if(guard)s.nextVanguard=global+(rule==='watch'?16+waveRandom(g)*6:19+waveRandom(g)*9);
+    if(guard || stage>=2 || rule==='flanks' || state.waveSerial%4!==0){
+      var angle=waveRandom(g)*Math.PI*2;
+      var crossfire=rule==='flanks';
+      var flanking=batch>=4 && (crossfire || (stage>=2 && state.waveSerial%3!==0));
+      var flankCount=flanking?Math.floor(batch/2):0;
+      var pos=entrance(g,angle);
+      state.portals.push({x:pos.x,y:pos.y,count:batch-flankCount,guard:guard,style:waveRandom(g)<.5?'line':'ring',delay:crossfire?1.35:1.05});
+      if(flanking){
+        var flank=entrance(g,angle+Math.PI*(.7+.5*waveRandom(g)));
+        state.portals.push({x:flank.x,y:flank.y,count:flankCount,guard:false,delay:crossfire?1.85:1.55});
+      }
+    }else{
+      for(var i=0;i<batch&&state.list.length<C.SPAWN.MAX_ENEMIES;i++)spawnEnemy(state,pickType(t,stage),g);
     }
   }
 
@@ -655,11 +737,12 @@
       if (e.y < loY) e.y = loY; else if (e.y > hiY) e.y = hiY;
 
       /* --- 与玩家的碰撞伤害（无敌帧内只结算一次） --- */
-      if (p.alive && p.invuln <= 0) {
+      if (e.arrivalGrace>0)e.arrivalGrace-=dt;
+      if (p.alive && p.invuln <= 0 && !(e.arrivalGrace>0)) {
         var rr = p.radius + r;
         var cdx = p.x - e.x, cdy = p.y - e.y;
         if (cdx * cdx + cdy * cdy <= rr * rr) {
-          VS.Player.takeDamage(p, e.damage, game, e.x, e.y);
+          VS.Player.takeDamage(p,e.damage,game,e.x,e.y,{source:e.name||e.type});
         }
       }
     }
@@ -671,6 +754,7 @@
     if (e.dead) return;
     e.dead = true;
     if (VS.Encounters && game.encounters) VS.Encounters.onKill(game, e);
+    if (game.field) VS.FieldObjectives.killed(game,e);
 
     game.player.kills++;
     game.kills++;
@@ -694,6 +778,7 @@
 
       es.boss = null;
       es.bossesKilled++;
+      game.everDefeatedBoss = true;
 
       // 经验石撒成一圈，方便一口气全捡
       var orbs = 14;
@@ -733,13 +818,12 @@
     var xp = Math.max(1, Math.round(e.xp * game.player.luck));
     VS.Pickups.spawnXp(game.pickups, e.x, e.y, xp);
 
-    /* 金色经验球：3 分钟后 5%，打完第一只 Boss 后 20%；经验量 = 普通球的 100 倍 */
-    if (VS.Pickups.rollGold(game.time, game.enemies.firstBossDefeated)) {
+    var elapsed = (game.totalTime || 0) + game.time;
+    if (VS.Pickups.rollGold(elapsed, game.enemies.firstBossDefeated || !!game.everDefeatedBoss)) {
       VS.Pickups.spawnGold(game.pickups, e.x, e.y, xp * C.DROP.GOLD_ORB_MULT);
     }
 
-    /* 超级经验球：10 分钟后 0.3%，拾取直接升一级 */
-    if (VS.Pickups.rollSuper(game.time)) {
+    if (VS.Pickups.rollSuper(elapsed)) {
       VS.Pickups.spawnSuper(game.pickups, e.x, e.y);
     }
 
@@ -768,6 +852,7 @@
         list: [],
         shots: [],                     // Boss 吐出来的酸液（敌方弹幕）
         pools: [],                     // 柠檬猪的酸液池（站进去持续掉血）
+        portals: [], waveSerial: 0, nextRally: 0,
         spawnAcc: 0,
         sepAcc: 0,
         uid: 1,
@@ -787,6 +872,7 @@
       state.list.length = 0;
       state.shots.length = 0;
       state.pools.length = 0;
+      state.portals.length=0;state.waveSerial=0;state.nextRally=0;
       state.spawnAcc = 0;
       state.sepAcc = 0;
       state.uid = 1;
@@ -827,6 +913,12 @@
 
       if (game.mode === 'endless' && game.forge && VS.EndlessForge && amount > 0) {
         amount *= VS.EndlessForge.hitMultiplier(game, e);
+      }
+      if (e.vanguard && e.vanguard.used===0) amount*=.45;
+      if (VS.Expedition && (e.elite||e.boss||e.vanguard) && VS.Expedition.has(game,'focus'))amount*=1.45;
+      if (game.field && (e===game.field.warden || e.boss && e.bossEntry && e.bossEntry.mirrors)) {
+        amount=VS.FieldObjectives.limitDamage(game,e,amount);
+        if (amount<=0) return 0;
       }
       e.hp -= amount;
       e.hitFlash = 0.12;

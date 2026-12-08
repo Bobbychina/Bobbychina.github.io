@@ -6,7 +6,7 @@
 
   var MAX = 5;
 
-  function key(r) { return [Math.round(r.time || 0), r.kills || 0, r.level || 1].join('/'); }
+  function key(r) { return [Math.round(r.time || 0), r.kills || 0, r.level || 1, r.victory===true].join('/'); }
 
   function clean(list) {
     var out = [], seen = {};
@@ -15,12 +15,17 @@
       var time = Number(r.time) || 0;
       if (time <= 0) return;
       var item = { time: time, kills: Number(r.kills) || 0, level: Number(r.level) || 1, wave: Number(r.wave) || 1, at: String(r.at || '') };
+      if (r.victory===true) item.victory=true;
       var k = key(item);
       if (seen[k]) return;
       seen[k] = 1;
       out.push(item);
     });
-    out.sort(function (a, b) { return b.time - a.time; });
+    out.sort(function (a, b) {
+      if (!!a.victory!==!!b.victory) return a.victory?-1:1;
+      if (a.victory) return a.time-b.time || b.kills-a.kills;
+      return b.time-a.time;
+    });
     return out.slice(0, MAX);
   }
 
@@ -44,13 +49,14 @@
         kills: run.kills || 0,
         level: run.level || 1,
         wave: run.wave || 1,
+        victory: run.mode==='campaign' && run.victory===true,
         at: run.at || new Date().toISOString()
       }]));
       stats.top = next;
       VS.Save.persist(data);
       if (VS.Game && VS.Game.current) VS.Game.current.data = data;
 
-      var k = key({ time: run.time || 0, kills: run.kills || 0, level: run.level || 1 });
+      var k = key({ time: run.time || 0, kills: run.kills || 0, level: run.level || 1, victory:run.mode==='campaign' && run.victory===true });
       var rank = 0;
       for (var i = 0; i < next.length; i++) if (key(next[i]) === k) { rank = i + 1; break; }
       return { rank: rank, isTop: rank > 0 && rank <= MAX, count: next.length };
@@ -60,7 +66,7 @@
     line: function (r, i) {
       var t = VS.Utils && VS.Utils.formatTime ? VS.Utils.formatTime(r.time) : String(Math.round(r.time)) + 's';
       var d = r.at ? String(r.at).slice(5, 10) : '';
-      return '#' + (i + 1) + '  ' + t + '  ·  击杀 ' + r.kills + '  ·  Lv.' + r.level + (d ? '  ·  ' + d : '');
+      return '#' + (i + 1) + '  ' + (r.victory?'通关 ':'') + t + '  ·  击杀 ' + r.kills + '  ·  Lv.' + r.level + (d ? '  ·  ' + d : '');
     }
   };
 

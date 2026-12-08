@@ -1,0 +1,6 @@
+{
+  "base": {"start":36,"hordeBatch":1.12,"batchGrowth":0.009,"chapterEntryClock":150,"incomePerSecond":[1.35,1.9,2.3],"reserve":48,"superChance":0.0006,"weaponGateSeconds":95,"tacticSeconds":55,"tacticPrices":[52,80],"forgeSlope":[10,4],"coreCashFraction":0.5},
+  "gentle": {"start":42,"hordeBatch":1.0,"batchGrowth":0.0075,"chapterEntryClock":135,"incomePerSecond":[1.65,2.25,2.45],"reserve":58,"superChance":0.0007,"weaponGateSeconds":75,"tacticSeconds":45,"tacticPrices":[48,72],"forgeSlope":[9,3],"coreCashFraction":0.4},
+  "firm": {"start":36,"hordeBatch":1.15,"batchGrowth":0.0095,"chapterEntryClock":165,"incomePerSecond":[1.4,2.0,2.4],"reserve":50,"superChance":0.0005,"weaponGateSeconds":90,"tacticSeconds":50,"tacticPrices":[55,88],"forgeSlope":[11,5],"coreCashFraction":0.55}
+}
+

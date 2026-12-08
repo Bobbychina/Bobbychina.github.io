@@ -4,7 +4,7 @@
    调度顺序：玩家 → 宠物 → 怪物 → 武器 → 拾取 → 特效 → 摄像机 → 判定
 
    关卡：一次"跑图"由若干关组成（C.LEVELS）。本关时间到 → levelclear 面板 →
-   下一关（保留构筑与宠物，回满血、重置本关时间与怪物）；最后一关打完 = 通关。
+   下一关（保留构筑与宠物，获得章间治疗、重置本关时间与怪物）；最后一关打完 = 通关。
    =========================================================== */
 (function (VS) {
   'use strict';
@@ -61,7 +61,8 @@
       var w = p.weapons[i];
       var wdef = C.WEAPONS[w.id];
       if (!wdef) continue;
-      if (w.level >= wdef.maxLevel) continue;
+      var buyCap=Math.min(wdef.maxLevel,3+Math.floor(runTime(game)/80));
+      if (w.level >= buyCap) continue;
 
       pool.push({
         kind: 'weapon-up',
@@ -317,6 +318,7 @@
       game.forge = null;
       game.time = 0;
       game.totalTime = 0;
+      game.everDefeatedBoss = false;
       game.level = 0;
       game.victory = false;
       game.kills = 0;
@@ -324,6 +326,12 @@
       game.animTime = 0;
       game.endlessWave = 1;
       game.shop = VS.Shop.create();
+      if (VS.Expedition) {
+        var previous=game.expedition;
+        game.expedition=VS.Expedition.create(game,
+          Object.hasOwn(opt,'seed') ? opt.seed : previous && previous.seed,
+          Object.hasOwn(opt,'challenge') ? opt.challenge : previous && previous.challenge);
+      }
 
       game.world = VS.World.create();
       game.fx = VS.Effects.create();
@@ -345,6 +353,7 @@
          取不到就给默认值，渲染层还会再兜一次底。 */
       game.playerSkin = (game.data && game.data.playerSkin) || 'witch';
       game.levelDef = VS.Levels.def(0);
+      if (VS.FieldObjectives) VS.FieldObjectives.reset(game);
 
       VS.Weapons.add(game.player, game.startWeapon || C.PLAYER.START_WEAPON);
       VS.Shop.enter(game);
@@ -356,13 +365,14 @@
       return game;
     },
 
-    /** 换关保留等级、构筑、宠物、遗物和金币；重置场上实体、位置与本关时间并回满血。 */
+    /** 换关保留等级、构筑、宠物、遗物和金币；重置场上实体、位置与本关时间并获得章间治疗。 */
     startLevel: function (game, index, opt) {
       opt = opt || {};
 
       game.level = index;
       game.levelDef = VS.Levels.def(index);
       game.time = 0;
+      if (game.expedition) VS.Expedition.enter(game);
       game.phase = VS.Phases.at(0).id;
 
       game.enemies = VS.Enemies.create();
@@ -373,22 +383,24 @@
 
       VS.Shop.enter(game);
 
-      /* 玩家：位置回地图中心，回满血，给一小段无敌（免得一进来就被贴脸） */
+      /* 玩家：位置回地图中心，获得章间治疗，给一小段无敌（免得一进来就被贴脸） */
       var p = game.player;
       p.x = game.world.w / 2;
       p.y = game.world.h / 2;
       p.vx = 0;
       p.vy = 0;
-      p.hp = p.maxHp;
+      p.hp = Math.min(p.maxHp,p.hp + Math.max(35,p.maxHp*.45));
       p.invuln = opt.invuln === undefined ? 3 : opt.invuln;
       p.alive = true;
       if (VS.Stages) VS.Stages.enter(game);
+      if (VS.FieldObjectives) VS.FieldObjectives.enter(game);
 
       VS.World.snapCamera(game.world, p.x, p.y, viewW(game), viewH(game));
 
       if (game.deps && game.deps.panels && game.deps.panels.showBanner) {
-        game.deps.panels.showBanner(VS.Levels.label(index), '本关时长 ' +
-          U.formatTime(game.levelDef.duration) + (VS.Levels.clearRule(index) === 'killFinalBoss' ? ' · 击败章节首领' : ' · 撑住'));
+        game.deps.panels.showBanner(VS.Levels.label(index), '本关时限 ' +
+          U.formatTime(game.levelDef.duration) + (game.field ? ' · 完成目标、击退首领并撤离' :
+            VS.Levels.clearRule(index) === 'killFinalBoss' ? ' · 击败章节首领' : ' · 撑住'));
       }
       if (game.deps && game.deps.audio) game.deps.audio.play('level');
 
@@ -449,6 +461,7 @@
           game.levelDef = VS.Levels.def(game.level);
           VS.Shop.enter(game);
           if (VS.Stages) VS.Stages.enter(game);
+          if (game.expedition) VS.Expedition.enter(game, true);
           if (game.deps.panels) game.deps.panels.showBanner(game.levelDef.subtitle, '无尽场景轮换 · 保留构筑、宠物与遗物');
         }
       } else {
@@ -460,18 +473,19 @@
       }
 
       /* --- 金色经验球解锁（存活满 3 分钟）：单独播报一次 --- */
-      if (prevTime < C.DROP.GOLD_ORB_FROM && game.time >= C.DROP.GOLD_ORB_FROM) {
+      var elapsed = runTime(game);
+      if (elapsed - dt < C.DROP.GOLD_ORB_FROM && elapsed >= C.DROP.GOLD_ORB_FROM) {
         if (game.deps.audio) game.deps.audio.play('level');
         if (game.deps.panels && game.deps.panels.showBanner) {
-          game.deps.panels.showBanner('金 色 经 验 球 解 锁', '3 分钟后开始掉落 · 一颗顶 100 颗');
+          game.deps.panels.showBanner('金色经验球', '含 '+C.DROP.GOLD_ORB_MULT+' 倍经验，拾取金币另计。');
         }
       }
 
       /* --- 超级经验球解锁（存活满 10 分钟）--- */
-      if (prevTime < C.DROP.SUPER_ORB_FROM && game.time >= C.DROP.SUPER_ORB_FROM) {
+      if (elapsed - dt < C.DROP.SUPER_ORB_FROM && elapsed >= C.DROP.SUPER_ORB_FROM) {
         if (game.deps.audio) game.deps.audio.play('level');
         if (game.deps.panels && game.deps.panels.showBanner) {
-          game.deps.panels.showBanner('超 级 经 验 球', '0.3% 概率掉落 · 拾取直接升一级');
+          game.deps.panels.showBanner('超级经验球', '稀有掉落 · 拾取直接升一级');
         }
       }
 
@@ -487,7 +501,9 @@
       /* --- 逻辑推进 --- */
       if (VS.Stages) VS.Stages.update(game, dt);
       VS.Player.update(game.player, dt, game.world, axis);
+      if (VS.FieldObjectives) VS.FieldObjectives.update(game,dt);
       if (game.mode === 'endless') VS.EndlessForge.update(game, dt);
+      if (game.expedition) VS.Expedition.tick(game,dt);
       VS.Pets.update(game.pets, dt, game);
       VS.Enemies.update(game.enemies, dt, game);
       if (VS.Encounters) VS.Encounters.update(game.encounters, dt, game);
@@ -511,7 +527,11 @@
           return;
         }
       }
-      if (game.mode !== 'endless' && game.time >= game.levelDef.duration) {
+      if (game.field && game.field.failed) {
+        Game.endRun(game,{failedClear:true,reason:game.field.failed});
+        return;
+      }
+      if (game.mode !== 'endless' && (game.field && game.field.finished || game.time >= game.levelDef.duration)) {
         Game.clearLevel(game);
         return;
       }
@@ -557,7 +577,13 @@
     /** 本关时间到：符合通关条件就弹过关面板，否则判负（最后一关则是通关结算） */
     clearLevel: function (game) {
       if (game.mode === 'endless') return false;
-      game.time = game.levelDef.duration;
+      if (game.state !== STATE.PLAYING) return false;
+      if (game.field && !game.field.finished && game.time < game.levelDef.duration) return false;
+      if (game.time >= game.levelDef.duration) game.time = game.levelDef.duration;
+      if (game.field && !game.field.finished) {
+        Game.endRun(game,{failedClear:true,reason:'章节时限已到 · '+VS.FieldObjectives.status(game).text});
+        return;
+      }
 
       /* 通关条件：某些关要求"最终 Boss 必须被打死"（C.LEVELS[i].clearRule）。
          15:00 时它还活着 → 这一局无法通关，直接按失败结算。 */
@@ -593,7 +619,7 @@
           level: game.level,
           label: VS.Levels.label(game.level),
           last: last,
-          time: game.levelDef.duration,
+          time: game.time,
           total: runTime(game),
           kills: game.player.kills,
           playerLevel: game.player.level,
@@ -617,7 +643,7 @@
 
       /* 离开本关：把它的时长并进总时长（runTime() 用的是 totalTime + 本关时间）。
          之后必须把本关时间清零 —— 否则通关结算时会再算一遍（面板上会变成 39:00 而不是 27:00）。 */
-      game.totalTime += game.levelDef.duration;
+      game.totalTime += game.time;
       game.time = 0;
 
       if (VS.Levels.isLast(game.level)) {
@@ -684,6 +710,12 @@
     choose: function (game, index) {
       if (game.state === STATE.RELICSELECT && VS.Stages) return VS.Stages.chooseRelic(game, index);
       if (game.state === STATE.PETSELECT) return Game.choosePet(game, index);
+      if (game.state === STATE.SHOP && game.shop.view === 'supplies' && game.expedition) {
+        var item = VS.Expedition.tactics(game)[index];
+        if (!item || !VS.Expedition.buyTactic(game,item.id)) return false;
+        if (game.deps.panels) game.deps.panels.showShop(game,item.name+'已使用');
+        return true;
+      }
       var offer = game.shop && game.shop.offers[index];
       if (game.state === STATE.SHOP && game.shop.view === 'stock' && offer) return Game.buyShop(game, index, offer.token);
       return false;
@@ -776,6 +808,7 @@
       var wave = game.mode === 'endless' ? game.endlessWave : VS.Enemies.waveFor(game.time);
       var p = game.player;
 
+      if (game.expedition) VS.Expedition.finish(game);
       var isNewBest = VS.Save.submit({
         time: total,
         kills: p.kills,
@@ -787,7 +820,7 @@
       /* 两种模式分别保存本机个人纪录。 */
       var rankInfo = null;
       if (VS.Scores) {
-        rankInfo = VS.Scores.add({ time: total, kills: p.kills, level: p.level, wave: wave, stage: game.level + 1, mode: game.mode });
+        rankInfo = VS.Scores.add({ time: total, kills: p.kills, level: p.level, wave: wave, stage: game.level + 1, mode: game.mode, victory:game.victory });
         if (VS.ScoresUI) VS.ScoresUI.refresh(game.mode);
       }
 

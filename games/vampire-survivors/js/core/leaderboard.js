@@ -9,7 +9,7 @@
 (function (VS) {
   'use strict';
 
-  var GAME = 'vampire-survivors';
+  var GAME = 'vampire-survivors-expedition';
 
   function lib() { return window.DSHAccount || null; }
   function base() {

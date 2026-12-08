@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm'), a=require('node:assert/strict');
+const home=path.join(__dirname,'..'), html=fs.readFileSync(path.join(home,'index.html'),'utf8');
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(x=>x[1]);a.equal(new Set(ids).size,ids.length);
+for(const id of ['startBtn','startMode','startWeapon','startHunter','panel-shop','retryBtn','shopCards','dashBtn','expeditionSeed','expeditionChallenge','expeditionHud','expeditionSupplies','expeditionResult','expeditionJournal'])a.ok(ids.includes(id),id);
+a.match(html,/src="js\/game\/expedition\.js/);a.match(html,/src="js\/ui\/expedition-ui\.js/);a.match(html,/href="css\/expedition\.css/);
+a.ok(html.indexOf('src="js/game/expedition.js')<html.indexOf('src="js/game/game.js'));
+const box={VS:{register(k,v){this[k]=v;}}};box.window=box;
+vm.runInNewContext(fs.readFileSync(path.join(home,'js/ui/expedition-ui.js'),'utf8'),box);
+for(const fn of ['init','update'])a.equal(typeof box.VS.ExpeditionUI[fn],'function');
+a.doesNotMatch(html,/一枚炉芯可直接升任意一层|一颗顶 100|每升一级额外获得 <b>12/);
+console.log('Expedition page contract passed.');

@@ -1,0 +1,35 @@
+{
+  "browser": "151.0.4129.107",
+  "rows": [
+    {
+      "profile": "desktop",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "gameSeed": 0,
+      "fieldRoute": "breach",
+      "errors": []
+    },
+    {
+      "profile": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "gameSeed": 0,
+      "fieldRoute": "breach",
+      "errors": []
+    },
+    {
+      "profile": "landscape",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "gameSeed": 0,
+      "fieldRoute": "breach",
+      "errors": []
+    }
+  ]
+}

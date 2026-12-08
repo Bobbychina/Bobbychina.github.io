@@ -1,0 +1,553 @@
+/* ===========================================================
+   远征营地 / 行动 HUD / 商店补给 / 结算
+   沿用猎人手册的深色像素边框；只加样式，不改既有布局。
+   =========================================================== */
+
+/* 动态信息容器统一用 hidden 属性隐藏，避免 display:flex/grid 覆盖 */
+#expeditionHud[hidden],
+#expeditionSupplies[hidden],
+#expeditionResult[hidden],
+#expeditionResultSeed[hidden],
+#expeditionResultText[hidden],
+#expeditionDetail[hidden],
+#expeditionSide[hidden],
+#expeditionProgressRow[hidden],
+#expeditionProgressTrack[hidden],
+#expeditionTarget[hidden],
+.eh-choice[hidden],
+.es-item[hidden] {
+  display: none !important;
+}
+
+/* 营地地图与整装备战区一起出现在首屏。 */
+#panel-start { width:min(940px,100%); padding:0; margin:auto; background:#101521; }
+#panel-start > :is(.lb,.ranks,.notes,.notes-open) { margin:10px clamp(16px,3vw,32px); }
+.camp-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+.camp-map { min-width:0; position:relative; display:flex; flex-direction:column; justify-content:space-between; isolation:isolate;
+  padding:clamp(22px,3.8vw,52px) clamp(20px,3.4vw,45px); overflow:hidden; background:#181c26; }
+.camp-map::before { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(180deg,#17162688,transparent 33%,#0d111b50 48%,#0d111bf5 82%),url('/assets/art/nightfall-20261010.webp') 62% 50%/cover; }
+#panel-start h1 { margin:0; font-family:Georgia,"STSong","SimSun",serif; font-weight:700; color:#fff2d9; white-space:nowrap; letter-spacing:.03em; font-size:clamp(34px,4.7vw,65px); line-height:1.25; }
+#panel-start h1::before { content:none; }
+.camp-title p { margin:7px 0 0; color:#ffe1a4; font-size:15px; letter-spacing:.28em; }
+.camp-route { list-style:none; margin:38px 0 0; padding:0; max-width:290px; }
+.camp-route li { position:relative; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0 8px 18px; color:#f7e7cf; font-size:14px; }
+.camp-route li::before { content:""; position:absolute; left:0; width:6px; height:6px; border:1px solid #e8bd75; transform:rotate(45deg); background:#53433c; }
+.camp-route li:not(:last-child)::after { content:""; position:absolute; left:3px; width:1px; top:calc(50% + 6px); height:calc(100% - 12px); background:#b29b76; }
+.camp-route b { font:11px/1.4 Consolas,monospace; color:#d8bfa0; }
+.camp-loadout { padding:clamp(20px,3.2vw,40px); background:#141a29; border-left:1px solid #454458; }
+#panel-start .camp-loadout h2 { font:600 24px/1.3 Georgia,"STSong","SimSun",serif; margin:0 0 15px; color:#efe3cc; }
+.camp-loadout :is(.mode-choice,.starter-choice) { margin:12px 0 4px; gap:8px; }
+.camp-loadout :is(.mode-choice,.starter-choice) label { flex:0 0 36px; }
+.camp-loadout :is(.mode-choice,.starter-choice) select { min-width:0; padding:9px 10px; height:42px; border-color:#4c5363; background:#0e1422; }
+.camp-loadout :is(.mode-desc,.starter-desc) { margin:5px 0 12px 44px; padding:0; min-height:0; color:#acb4c2; font:12px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; }
+.camp-touch { display:none; }
+@media(pointer:coarse) { .camp-touch { display:inline; } .camp-keyboard { display:none; } }
+@media(orientation:landscape) and (max-height:500px) {
+  #overlays:has(#panel-start:not([hidden])) { padding:36px 12px 6px; }
+  #panel-start .camp-main { grid-template-columns:42% 58%; }
+  #panel-start .camp-map { padding:12px 18px; }
+  #panel-start .camp-route { margin:8px 0 0; }
+  #panel-start .camp-loadout { padding:10px 16px; }
+  #panel-start .camp-loadout h2 { font-size:18px; margin:0; }
+  #panel-start .camp-loadout :is(.starter-desc,.mode-desc) { margin:1px 0 0 44px; font-size:10px; }
+  #panel-start .camp-loadout :is(.starter-choice,.mode-choice) { margin:3px 0; }
+  #panel-start .camp-loadout select { height:30px; padding:2px 8px; }
+  #panel-start .start-actions { margin:6px 0; }
+  #panel-start #startBtn { min-height:34px; }
+  #panel-start .camp-best,#panel-start .camp-keys { margin:3px 0; }
+  #hud .expedition-hud { right:6px; top:40px; bottom:auto; transform:none; width:230px; padding:6px; gap:3px; }
+  #hud .eh-choice { min-height:40px; padding:4px 6px; }
+}
+.camp-keys { text-align:center; font-size:11px; line-height:1.5; color:#bac3cf; margin:9px 0; }
+.camp-best { color:#a7a9b7; text-align:center; margin:7px 0 0; font-size:11px; }
+.camp-best b { color:#dcc8a9; font:12px Consolas,monospace; }
+.camp-options,.camp-archive { padding:0 clamp(16px,3vw,32px); }
+.camp-options { border-block:1px solid #343b4b; }
+.camp-options > summary,.camp-archive summary { cursor:pointer; min-height:38px; padding:10px 0; color:#c9beaa; font-size:13px; }
+.camp-archive { display:grid; grid-template-columns:1fr 1fr; gap:0 24px; padding-top:4px; }
+.camp-archive details { margin:0; padding:0; border:0; border-bottom:1px solid #2d3444; min-width:0; }
+.camp-archive details[open] { grid-column:1/-1; }
+@media(max-width:680px) {
+  .camp-main { grid-template-columns:1fr; }
+  .camp-map { min-height:108px; padding:15px 18px; }
+  .camp-map::before { background-position:55% 39%; }
+  #panel-start h1 { font-size:32px; }
+  .camp-title p { margin:3px 0 0; font-size:12px; }
+  .camp-route { display:flex; max-width:none; gap:6px; margin:10px 0 0; }
+  .camp-route li { flex:1; flex-direction:column; align-items:start; padding:0; gap:2px; font-size:10px; }
+  .camp-route li::before,.camp-route li:not(:last-child)::after { content:none; }
+  .camp-route b { font-size:9px; }
+  .camp-loadout { padding:14px 18px; border:0; }
+  #panel-start .camp-loadout h2 { font-size:19px; margin-bottom:5px; }
+  .camp-loadout :is(.mode-desc,.starter-desc) { margin-bottom:4px; }
+  .camp-archive { gap:0 10px; }
+}
+/* ---------------- 主菜单：路线种子 / 挑战 ---------------- */
+.expedition-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin: 4px 0 18px;
+}
+
+.ex-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #343750;
+  border-left: 3px solid #64647b;
+  background: #0a101d;
+}
+
+.ex-field label {
+  font: 11px/1.4 Consolas, "Courier New", monospace;
+  letter-spacing: 1px;
+  color: #e9be78;
+}
+
+.ex-field input,
+.ex-field select {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #505471;
+  border-radius: 2px;
+  background: #080e19;
+  color: #f0eade;
+  font: inherit;
+  font-size: 13px;
+}
+
+.ex-field input::placeholder {
+  color: #6d7590;
+}
+
+.ex-field small {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #979bb1;
+}
+
+/* ---------------- 主菜单：出发按钮 / 手记 ---------------- */
+.start-actions {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0 12px;
+}
+
+#startBtn {
+  flex: 1;
+  min-height: 56px;
+  font-size: 16px;
+  letter-spacing: 2px;
+}
+
+.expedition-journal-box {
+  margin: 12px 0 18px;
+  padding: 10px 0;
+  border-block: 1px solid #343750;
+  color: #b5b6c7;
+  font-size: 12px;
+}
+
+.expedition-journal-box > summary {
+  cursor: pointer;
+  min-height: 24px;
+  color: #e9be78;
+  letter-spacing: 1px;
+}
+
+#expeditionJournal {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid #343750;
+  background: #080e19;
+  line-height: 1.75;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------- 行动 HUD：路线 / 时间 / 里程 / 两项选择 ---------------- */
+.expedition-hud {
+  position: fixed;
+  right: 14px;
+  top: 50%;
+  z-index: 42;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 286px;
+  max-width: calc(100vw - 24px);
+  padding: 11px 12px;
+  box-sizing: border-box;
+  border: 1px solid #7d7a92;
+  border-left: 3px solid #e9be78;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #101525f2 0%, #0a0f1ce8 100%);
+  box-shadow: 0 14px 40px #000a;
+  color: #f0eade;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.expedition-hud .eh-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.eh-caption {
+  min-width: 0;
+  font: 12px/1.4 Consolas, "Courier New", monospace;
+  letter-spacing: 1px;
+  color: #e9be78;
+  overflow-wrap: anywhere;
+}
+.eh-side { margin:3px 0 0; color:#d8bd8c; font-size:11px; line-height:1.35; }
+.expedition-hud.has-field { border-left:3px solid #78d9c5; }
+.has-field .eh-caption { color:#aeefde; }
+
+.eh-clock {
+  flex: none;
+  font: 15px/1.2 Consolas, "Courier New", monospace;
+  color: #93d7d8;
+  white-space: nowrap;
+}
+
+.eh-detail {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #b5b6c7;
+  overflow-wrap: anywhere;
+}
+
+.eh-mileage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #979bb1;
+}
+
+.eh-mileage-track {
+  flex: 1;
+  height: 6px;
+  border: 1px solid #4a526b;
+  background: #20263b;
+  overflow: hidden;
+}
+
+.eh-mileage-track i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #307a8f, #93d7d8);
+}
+
+.eh-mileage-text,
+.eh-target {
+  white-space: nowrap;
+}
+
+.eh-target {
+  color: #e9be78;
+}
+
+.eh-target:empty {
+  display: none;
+}
+
+.eh-choices {
+  display: grid;
+  gap: 6px;
+}
+
+.eh-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 2px 9px;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 1px solid #56627c;
+  border-radius: 2px;
+  background: #171e31;
+  color: #f0eade;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.eh-choice kbd {
+  grid-row: 1 / span 2;
+  align-self: center;
+  min-width: 20px;
+  padding: 3px 5px;
+  text-align: center;
+}
+
+.eh-choice-label {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f5d78e;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.eh-choice-hint {
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #b5b6c7;
+  overflow-wrap: anywhere;
+}
+
+.eh-choice-hint:empty {
+  display: none;
+}
+
+.eh-choice:hover:not(:disabled) {
+  border-color: #e9be78;
+  background: #222b43;
+}
+
+.eh-choice:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ---------------- 商店：远征补给 ---------------- */
+.expedition-supplies {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #56627c;
+  border-left: 3px solid #93d7d8;
+  background: #0d1624;
+}
+
+.es-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #d6c492;
+}
+
+.es-coins {
+  font: 600 13px/1 Consolas, "Courier New", monospace;
+  color: #f5d78e;
+}
+
+.es-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.es-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 88px;
+  padding: 8px 9px;
+  border: 1px solid #485847;
+  border-radius: 2px;
+  background: #121e1c;
+  color: #eee6cd;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.es-name {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #a6e9de;
+  overflow-wrap: anywhere;
+}
+
+.es-note {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #b3c2b4;
+  overflow-wrap: anywhere;
+}
+
+.es-price {
+  margin-top: auto;
+  font: 13px/1.3 Consolas, "Courier New", monospace;
+  color: #f2d49b;
+}
+
+.es-state {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #93a79b;
+}
+
+.es-item:hover:not(:disabled) {
+  border-color: #6cb9b4;
+  background: #172a26;
+}
+
+.es-item:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.es-item:disabled .es-price {
+  color: #bfccb9;
+}
+
+.es-status {
+  min-height: 16px;
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #a6e9de;
+}
+
+.es-status:empty {
+  display: none;
+}
+
+.es-status.warn {
+  color: #fa8581;
+}
+
+/* ---------------- 结算：本局种子与总结 ---------------- */
+.expedition-result {
+  margin: 14px 0 6px;
+  padding: 12px 14px;
+  border: 1px solid #56627c;
+  border-left: 3px solid #e9be78;
+  background: #0b1220;
+  text-align: left;
+}
+
+#expeditionResultSeed {
+  margin: 0 0 6px;
+  font: 12px/1.5 Consolas, "Courier New", monospace;
+  letter-spacing: 1px;
+  color: #93d7d8;
+  overflow-wrap: anywhere;
+}
+
+#expeditionResultText {
+  margin: 0;
+  font: 12px/1.75 "Segoe UI", "Microsoft YaHei", sans-serif;
+  color: #d5dbe6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------------- 响应式：留出摇杆 / 闪避 / 按钮命中区 ---------------- */
+@media (max-width: 760px) {
+  .expedition-route {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .expedition-setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .start-actions {
+    position: relative;
+    bottom: auto;
+    z-index: 6;
+    margin: 16px 0 12px;
+  }
+
+  #startBtn {
+    min-height: 54px;
+    box-shadow: 0 8px 24px #000a;
+  }
+
+  /* 按钮仅在有委托时占用点击区域。 */
+  .expedition-hud {
+    right: 6px;
+    top: auto;
+    bottom: max(138px,17vh);
+    transform: none;
+    width: min(240px,67vw);
+    padding: 9px 10px;
+    gap: 6px;
+  }
+
+  .eh-detail {
+    font-size: 11.5px;
+  }
+
+  .eh-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .eh-choice {
+    min-height: 52px;
+    padding: 7px 8px;
+  }
+
+  .eh-mileage {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .es-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .es-item {
+    min-height: 64px;
+    padding: 7px 8px;
+  }
+
+  .es-note { font-size:10px; }
+
+  .expedition-result {
+    padding: 10px 12px;
+  }
+}
+
+@media (max-width: 520px) {
+  .expedition-route {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .eh-caption {
+    font-size: 11px;
+  }
+
+  .eh-clock {
+    font-size: 14px;
+  }
+
+  .es-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .es-item {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 9px;
+    min-height: 52px;
+  }
+
+  .es-price {
+    margin-left: auto;
+  }
+}

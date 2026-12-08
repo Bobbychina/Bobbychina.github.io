@@ -228,6 +228,9 @@
      * 改后：120s ≈ 5.8 只/秒、240s ≈ 8.8 只/秒，留出"打得动"的空间；
      * 难度仍随时间是涨的，只是不再是断崖。
      */
+    /* 只作用于战役非首领，章节清场目标由关卡独立校准。 */
+    FORMATION_HP: [1, 1.25, 3.8, 11.5, 12.2, 13.2],
+    VANGUARD_FLOOR: [190, 680, 2600, 5100],
     HP_CURVE: [
       { at: 0, mult: 1.00 },
       { at: 120, mult: 1.70 },
@@ -277,37 +280,10 @@
   ---------------------------------------------------------- */
 
   C.PHASES = [
-    {
-      id: 'normal', name: '正常', short: '正常',
-      from: 0, until: 120,
-      spawnMul: 1.00, batchMul: 1.00,
-      typeBias: null, noSpawn: false,
-      tip: '', sub: ''
-    },
-    {
-      id: 'horde', name: '尸潮', short: '尸潮',
-      from: 120, until: 240,
-      spawnMul: 0.95, batchMul: 1.55,   // 平衡：0.40/2.80（≈53 只/秒，直接顶满 520 上限）→ 1.05/1.20（又太松，机器人 5 分钟零受伤）
-                                        //         → 现在这组：2:00 起 ≈8.8 只/秒、4:00 前爬到 ≈11.8 只/秒
-      typeBias: { zombie: 6, skeleton: 1.8 }, noSpawn: false,
-      tip: '尸 潮 来 袭', sub: '僵尸数量暴增，撑住！'
-    },
-    {
-      id: 'rest', name: '休整', short: '休整',
-      from: 240, until: 300,
-      spawnMul: 0, batchMul: 0,
-      typeBias: null,
-      noSpawn: true,          // 整段完全不刷怪
-      tip: '喘 息 时 刻', sub: '怪物停止刷新 · 把地上的经验捡干净'
-    },
-    {
-      id: 'boss', name: '首领', short: '首领',
-      from: 300, until: Infinity,
-      spawnMul: 1.05, batchMul: 1.15,
-      typeBias: null,
-      noSpawn: false,         // 由 C.BOSS.PAUSE_SPAWN 在 Boss 存活期间停刷
-      tip: '尸 潮 之 王 降 临', sub: '单挑时间 · 小怪不再刷新'
-    }
+    {id:'normal',name:'探路',short:'探路',from:0,until:90,spawnMul:1,batchMul:1,typeBias:null,noSpawn:false,tip:'',sub:''},
+    {id:'horde',name:'合围',short:'合围',from:90,until:188,spawnMul:.94,batchMul:1,typeBias:{zombie:1.7,skeleton:1.2},noSpawn:false,tip:'合围',sub:'地上的裂隙会先亮起，再涌出成群敌人。'},
+    {id:'rest',name:'补给路',short:'补给路',from:188,until:218,spawnMul:1.36,batchMul:1,typeBias:null,noSpawn:false,tip:'补给路',sub:'敌群正在重新集结，收回掉落或选一项战术。'},
+    {id:'boss',name:'攻坚',short:'攻坚',from:218,until:Infinity,spawnMul:1,batchMul:1,typeBias:null,noSpawn:false,tip:'攻坚阶段',sub:'留意首领预警，行军途中仍会有增援。'}
   ];
 
   /* ---------------- Boss ----------------
@@ -318,21 +294,11 @@
 
   C.BOSS = {
     SCHEDULE: [
-      {
-        at: 300, type: 'boss', name: '尸潮之王',
-        tip: '尸 潮 之 王 降 临', sub: '单挑时间 · 小怪不再刷新',
-        reward: 'firstBoss'          // 击杀后：等级 +1 并解锁宠物三选一
-      },
-      {
-        at: 600, type: 'lemonPig', name: '柠檬猪',
-        tip: '柠 檬 猪 出 现', sub: '小心它嘴里的柠檬酸液',
-        reward: null,
-        kit: false                   // 不走 BossKit 的四档七招，只有逼近 + 酸液
-      }
+      {at:220,type:'boss',name:'尸潮之王',tip:'尸潮之王',sub:'击碎护盾召唤物，再对本体集中输出。',reward:'firstBoss',hpTarget:2450}
     ],
     ENTRY_SHAKE: 16,      // 登场时的镜头震动
     MINION_BATCH: 0,      // 登场不带小怪（Boss 战期间常规刷怪仍然停）
-    PAUSE_SPAWN: true,    // Boss 存活期间完全停止常规刷怪，直到它死亡
+    PAUSE_SPAWN: false,    // Boss 存活期间完全停止常规刷怪，直到它死亡
     HP_GROWTH: 1.45,      // 仅作参考；固定时间表下不再按次数增厚
 
     /* ---------------- 招式（M-VS「尸潮之王」加强） ----------------
@@ -397,8 +363,8 @@
       id: 1,
       name: '第一关',
       subtitle: '血色荒野',
-      duration: 900,                     // 15:00 过关
-      bosses: C.BOSS.SCHEDULE,           // 5:00 尸潮之王（送宠物）、10:00 柠檬猪
+      duration: 360,
+      bosses: C.BOSS.SCHEDULE,
       hpMul: 1, dmgMul: 1, speedMul: 1,
       spawnMul: 1, unlockMul: 1,
       typeBias: null,
@@ -414,45 +380,16 @@
       id: 2,
       name: '第二关',
       subtitle: '柠檬深渊',
-      duration: 900,                     // 15:00 结算：最终 Boss 死了才算通关
+      duration: 360,
       fresh: false,                     // 四关都继承已购买的构筑和金币
       /* 没有喘息时间：4:00–5:00 的休整阶段照常刷怪 */
       noRest: true,
       /* 通关条件：12:00 的最终 Boss 必须被打死 */
       clearRule: 'killFinalBoss',
       bosses: [
-        {
-          at: 300, type: 'boss', name: '尸潮之王',
-          tip: '尸 潮 之 王 降 临', sub: '和第一关同一个节拍 · 单挑时间',
-          reward: 'firstBoss'          // 已有宠物则保留，只领取等级与金币
-        },
-        {
-          /* 最终形态的血量（口径写死在这儿，改数字前先看这段）：
-             实际 hp = lemonPig 基础 11000 × HP_CURVE@720s(3.60) × 本关 hpMul(1.30) × 这里的 hpMul
-             2026-09-25 站长点单"削弱到 3.8 万"：
-               原来 hpMul 1.6 → 实测 **82,368**（11000 × 3.6 × 1.3 × 1.6）
-               目标 38000 → hpMul = 38000 / (11000 × 3.6 × 1.3) = 0.73815068…
-               取 **0.7381507**：实测 37,999.99，HUD 走 Math.round + 千分位 → **显示 38 000 / 38 000**。
-               （试过 0.738 显示 37 992、0.7382 显示 38 003，都差一点，所以取到小数点后七位。）
-             注意 HP_CURVE 的关键帧在 600s 就封顶（curve() 超出末帧保持），
-             所以 720s 用的就是 ×3.60，不会继续涨。
-             只改这一条 —— 10:00 那只普通柠檬猪（走 BOSS.SCHEDULE，该条目没有 hpMul）
-             用的是 lemonPig 基础 11000 × 3.6 × 1.3 = 51,480，**保持原样未动**。 */
-          at: 720, type: 'lemonPig', name: '柠檬猪 · 最终形态', hpMul: 0.7381507,
-          tip: '柠 檬 猪 · 最 终 形 态', sub: '15:00 之前必须打死它，否则无法通关',
-          reward: 'levelUp',
-          requireKill: true            // ← 通关条件挂在这一条上
-        }
+        {at:235,type:'lemonPig',name:'柠檬猪 · 酸潮',tip:'酸潮逼近',sub:'离开酸池，360 秒前击败章节首领。',reward:'levelUp',requireKill:true,kit:false,hpTarget:9500}
       ],
-      /* 强度 = 第一关的 1.3 倍（2026-09-23 站长要求"削弱第二关的怪、减少血条"：
-         血量从 ×1.5 降到 **×1.3**；伤害仍然是 ×1.5，怪还是打得更疼） */
-      hpMul: 1.30,
-      dmgMul: 1.50,
-      speedMul: 1.08,                    // 速度只小幅回补（第一关已经压过速度曲线）
-      spawnMul: 0.90,                    // 刷得更密一点
-      unlockMul: 0.35,                   // 暗影/巨魔/精英很早就出来
-      /* 第二关专属的三只酸怪加权：这一关就是要"柠檬深渊的怪"当主角，
-         但也保留第一关那几只的偏置（关卡不是把旧怪全换掉，是换一拨主力）。 */
+      hpMul:1.55, dmgMul:1.22, speedMul:1.04, spawnMul:0.96, unlockMul:0.38,
       typeBias: {
         wraith: 2.2, brute: 1.8, elite: 1.6, ghost: 1.4,
         acidhusk: 2.4, sporebat: 2.0, toxicshaman: 1.6
@@ -520,7 +457,7 @@
   ];
 
   C.PET = {
-    FAERIE_REGEN: 10,            // 小精灵：每秒额外回血（3 → 10，站长嫌弱）
+    FAERIE_REGEN: 5,            // 小精灵：每秒额外回血（3 → 10，站长嫌弱）
     PIG_CHARGE_INTERVAL: 120,    // 死亡猪神：每多少秒攒一次复活
     PIG_MAX_CHARGES: 3,          // 最多攒几次
     PIG_REVIVE_HP: 0.5,          // 复活回复最大生命的比例
@@ -540,20 +477,20 @@
 
     /* --- 金色经验球 ---
        普通经验球的经验量就是怪物自身的 xp 值；
-       金色球 = 该值的 GOLD_ORB_MULT 倍，一次顶一百个。
+       金色球 = 该值的 GOLD_ORB_MULT 倍。
        掉落率按时间和进度分档（见 Pickups.goldChance）。 */
     GOLD_ORB_FROM: 180,             // 存活满 3 分钟（180 秒）后才开始掉落
-    GOLD_ORB_CHANCE_EARLY: 0.05,    // 3:00–4:00 期间：5%
-    GOLD_ORB_CHANCE_AFTER_BOSS: 0.20, // 打完第一只 Boss 之后：20%
-    GOLD_ORB_CHANCE: 0.05,          // 兼容旧字段（等于 EARLY）
-    GOLD_ORB_MULT: 100,             // 经验量 = 普通经验球的 100 倍
+    GOLD_ORB_CHANCE_EARLY: 0.045,    // 首次击败首领前
+    GOLD_ORB_CHANCE_AFTER_BOSS: 0.09, // 击败首领后
+    GOLD_ORB_CHANCE: 0.045,          // 兼容旧字段（等于 EARLY）
+    GOLD_ORB_MULT: 12,             // 经验量 = 普通经验球的 12 倍
     GOLD_ORB_RADIUS: 9,             // 比普通球大一圈，更显眼
     GOLD_MAGNET_MULT: 1.7,          // 金色球的吸附范围更大，尽量别让它被漏掉
 
     /* --- 超级经验球 ---
-       10 分钟之后 0.3% 概率掉落；拾取后等级直接 +1（不是加经验）。 */
+       10 分钟之后 0.06% 概率掉落；拾取后等级直接 +1（不是加经验）。 */
     SUPER_ORB_FROM: 600,            // 存活满 10 分钟
-    SUPER_ORB_CHANCE: 0.003,        // 0.3%
+    SUPER_ORB_CHANCE: 0.0006,        // 0.06%
     SUPER_ORB_RADIUS: 11,
     SUPER_MAGNET_MULT: 2.0
   };
@@ -581,8 +518,8 @@
       maxLevel: 8,
       stats: function (lv) {
         return {
-          cooldown: Math.max(0.20, 1.15 - 0.10 * (lv - 1)),
-          damage: 13 + 6 * (lv - 1),
+          cooldown: Math.max(0.20, 1.08 - 0.072 * (lv - 1)),
+          damage: 14 + 4.5 * (lv - 1),
           speed: 470,
           radius: 5 + 0.35 * (lv - 1),
           pierce: 1 + Math.floor((lv - 1) / 3),
@@ -874,13 +811,13 @@
   C.UPGRADES = [
     {
       id: 'dmg', name: '力量增幅', icon: '⚔', max: 8, weight: 10,
-      desc: '所有伤害 +12%',
-      apply: function (p) { p.damageMul *= 1.12; }
+      desc: '所有伤害 +8%',
+      apply: function (p) { p.damageMul *= 1.08; }
     },
     {
       id: 'aspd', name: '迅捷咏唱', icon: '⚡', max: 8, weight: 10,
-      desc: '攻击速度 +12%（武器冷却缩短）',
-      apply: function (p) { p.attackSpeedMul *= 1.12; }
+      desc: '攻击速度 +8%（武器冷却缩短）',
+      apply: function (p) { p.attackSpeedMul *= 1.08; }
     },
     {
       id: 'speed', name: '疾风之靴', icon: '➤', max: 5, weight: 8,
@@ -909,11 +846,11 @@
     },
     {
       id: 'area', name: '范围扩张', icon: '◯', max: 5, weight: 7,
-      desc: '武器效果范围 +15%',
-      apply: function (p) { p.areaMul *= 1.15; }
+      desc: '武器效果范围 +10%',
+      apply: function (p) { p.areaMul *= 1.10; }
     },
     {
-      id: 'proj', name: '多重射击', icon: '⋔', max: 4, weight: 6,
+      id: 'proj', name: '多重射击', icon: '⋔', max: 2, weight: 6,
       desc: '投射物数量 +1',
       apply: function (p) { p.projBonus += 1; }
     },
@@ -955,15 +892,15 @@
     },
     {
       id: 'lifesteal', name: '嗜血', icon: '❦', max: 4, weight: 7, onlyFromLevel: 1,
-      desc: '每次击杀回复 0.8 点生命',
-      apply: function (p) { p.lifesteal = (p.lifesteal || 0) + 0.8; }
+      desc: '每次击杀回复 0.35 点生命',
+      apply: function (p) { p.lifesteal = (p.lifesteal || 0) + 0.35; }
     }
   ];
 
   C.CRIT_MULT = 2.0;
 
   C.HUNTERS = {
-    wanderer: { name: '游猎者', desc: '均衡开局。带 30 金币出发，可自由搭配武器与装备。' },
+    wanderer: { name: '游猎者', desc: '均衡开局。带 44 金币出发，可自由搭配武器与装备。' },
     gunner: { name: '双铳手', desc: '额外弹数 +1，生命上限 −20%。适合魔法飞弹、寒霜飞锥和机械蜂群等受弹数影响的武器。',
       start: function (p) { p.projBonus++; p.hp = p.maxHp = Math.round(p.maxHp * 0.8); } },
     warden: { name: '守灯人', desc: '生命上限 +35，每升一级回复 6 点生命；移速 −12%。',

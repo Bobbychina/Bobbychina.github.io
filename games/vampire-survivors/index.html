@@ -7,13 +7,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <!-- 网络仅用于站点账号与战役排行榜；游戏纪录保存在本机。 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://bobbycn.cc https://bobbychina-games.pages.dev https://dsh-oauth-relay.bobby-minecraft.workers.dev; base-uri 'self'; form-action 'none'">
-<title>吸血鬼幸存者 · Vampire Survivors</title>
+<title>吸血鬼幸存者 · 夜幕远征</title>
 <link rel="stylesheet" href="css/style.css?v=20261104shop1">
 <link rel="stylesheet" href="css/nightfall-edition.css?v=20261104shop1">
 <link rel="stylesheet" href="css/art-reset.css?v=20261104shop1">
 <link rel="stylesheet" href="css/levelup.css?v=20261104shop1">
 <link rel="stylesheet" href="css/expansion.css?v=20261104shop1">
 <link rel="stylesheet" href="css/shop.css?v=20261124hunt1">
+<link rel="stylesheet" href="css/expedition.css?v=20261207longwatch">
 </head>
 <body>
 
@@ -46,14 +47,35 @@
       <div class="stat gold"><span class="k">波次</span><span class="v" id="wave">1</span></div>
       <div class="stat"><span class="k">击杀</span><span class="v" id="kills">0</span></div>
       <div class="stat cyan"><span class="k">等级</span><span class="v" id="level">1</span></div>
-      <button type="button" class="shop-hud" id="shopBtn" title="打开强化商店 (B)"><span>金币 <b id="coins">30</b></span><span>商店 <kbd>B</kbd></span></button>
+      <button type="button" class="shop-hud" id="shopBtn" title="打开强化商店 (B)"><span>金币 <b id="coins">44</b></span><span>商店 <kbd>B</kbd></span></button>
       <button class="icon-btn" id="muteBtn" title="静音 (M)">♪</button>
       <button class="icon-btn" id="pauseBtn" title="暂停 (Esc)">❚❚</button>
     </div>
     <div class="weapon-strip" id="weaponStrip"></div>
     <div class="chapter-mechanic" id="chapterMechanic" hidden aria-live="off"></div>
     <div class="chapter-mechanic" id="huntObjective" hidden></div>
+
+    <!-- ======== 远征行动 HUD：路线 / 剩余时间 / 里程 / 两项事件选择 ======== -->
+    <div id="expeditionHud" class="expedition-hud" hidden aria-live="off" aria-label="远征路线与事件选择">
+      <div class="eh-head">
+        <span class="eh-caption" id="expeditionCaption"></span>
+        <span class="eh-clock" id="expeditionClock"></span>
+      </div>
+      <p class="eh-detail" id="expeditionDetail" hidden></p>
+      <p class="eh-side" id="expeditionSide" hidden></p>
+      <div class="eh-mileage" id="expeditionProgressRow" hidden>
+        <span class="eh-mileage-track" id="expeditionProgressTrack"><i id="expeditionProgressFill"></i></span>
+        <span class="eh-mileage-text" id="expeditionProgressText"></span>
+        <span class="eh-target" id="expeditionTarget"></span>
+      </div>
+      <div class="eh-choices" id="expeditionChoices">
+        <button type="button" class="eh-choice" id="expeditionChoice0" data-choice="0"><kbd>G</kbd><span class="eh-choice-label"></span><small class="eh-choice-hint"></small></button>
+        <button type="button" class="eh-choice" id="expeditionChoice1" data-choice="1"><kbd>H</kbd><span class="eh-choice-label"></span><small class="eh-choice-hint"></small></button>
+      </div>
+    </div>
+
     <div class="touch-actions" id="touchActions" aria-label="触屏战斗操作">
+      <button type="button" id="flareBtn" class="touch-action" aria-label="引灯驱散"><span>引灯</span><small id="flareStatus">就绪</small></button>
       <button type="button" id="dashBtn" class="touch-action" aria-label="闪避"><span>闪避</span><small id="dashStatus">就绪</small></button>
       <button type="button" id="orbitBtn" class="touch-action" hidden><span>骨刃</span><small id="orbitStatus">切换范围</small></button>
     </div>
@@ -78,49 +100,81 @@
   <div id="overlays">
 
     <section class="panel" id="panel-start">
-      <h1>吸血鬼幸存者</h1>
-      <p class="sub">拾取金币 · 购买强化 · 四关远征</p>
-      <div class="mode-choice"><label for="startMode">狩猎模式</label><select id="startMode"><option value="campaign">战役 · 四关远征</option><option value="endless">无尽 · 坚持到最后</option></select></div>
-      <p class="mode-desc" id="modeDesc">共 <b id="startLevels">4</b> 关，征服荒野、深渊、霜钟回廊与余烬熔庭。</p>
-      <div class="best">最高存活时间：<b id="startBest">--:--</b></div>
+      <div class="camp-main">
+        <div class="camp-map">
+          <div class="camp-title"><h1>吸血鬼幸存者</h1><p>夜幕远征</p></div>
+          <ol class="camp-route" aria-label="战役行程">
+            <li><span>血色荒野</span><b>00–06 分</b></li>
+            <li><span>柠檬深渊</span><b>06–12 分</b></li>
+            <li><span>霜钟回廊</span><b>12–19 分</b></li>
+            <li><span>余烬熔庭</span><b>运芯破闸</b></li>
+            <li><span>雾渡驿道</span><b>择道护送</b></li>
+            <li><span>裂星观测台</span><b>借星破盾</b></li>
+          </ol>
+        </div>
+        <div class="camp-loadout">
+          <h2>整装出发</h2>
+          <div class="mode-choice"><label for="startMode">行程</label><select id="startMode"><option value="campaign">六章战役</option><option value="endless">无尽狩猎</option></select></div>
+          <p class="mode-desc" id="modeDesc">穿过熔闸，护送灯车到站，再把落星引向镜台。后三章完成目标后即可撤离。</p>
+          <div class="starter-choice"><label for="startHunter">猎人</label><select id="startHunter" aria-describedby="hunterDesc"></select></div>
+          <p class="starter-desc" id="hunterDesc"></p>
+          <div class="starter-choice"><label for="startWeapon">武器</label><select id="startWeapon" aria-describedby="starterDesc"></select></div>
+          <p class="starter-desc" id="starterDesc"></p>
+          <div class="start-actions"><button class="btn primary" id="startBtn">进入远征</button></div>
+          <p class="camp-keys"><span class="camp-keyboard">WASD 移动 · Shift 闪避 · F 引灯 · B 商店</span><span class="camp-touch">拖动空地移动 · 点右下角闪避或引灯</span></p>
+          <p class="camp-best">最长存活 <b id="startBest">--:--</b></p>
+        </div>
+      </div>
+      <details class="camp-options"><summary>路线种子、难度与外观</summary>
+      <div class="expedition-setup" aria-label="远征路线设置">
+        <div class="ex-field">
+          <label for="expeditionSeed">路线种子</label>
+          <input id="expeditionSeed" type="number" min="0" max="4294967295" step="1" inputmode="numeric" placeholder="留空随机" autocomplete="off">
+          <small>0–4294967295 · 控制路线选项与裂隙方位</small>
+        </div>
+        <div class="ex-field">
+          <label for="expeditionChallenge">挑战</label>
+          <select id="expeditionChallenge">
+            <option value="standard">标准</option>
+            <option value="surge">疾潮 · 完成 2 种委托后开放</option>
+          </select>
+          <small id="expeditionChallengeHint">疾潮需完成 2 种委托后解锁。</small>
+        </div>
+      </div>
+
+      <div class="skins" id="skinRow">
+        <span class="skins-label">主角皮肤</span>
+        <div class="skins-list" id="skinList"></div>
+      </div>
+      </details>
+      <div class="camp-archive">
+      <details class="camp-account"><summary>站点账号</summary>
       <div class="site-account" id="siteAccount" aria-label="站点账号">
         <div class="account-heading"><b id="accountName">站点账号</b><span id="accountStatus" role="status" aria-live="polite">正在检查登录状态…</span></div>
         <div class="account-actions"><button type="button" id="accountLogin">站点账号登录</button><button type="button" id="accountPageLogin" hidden>整页登录</button><button type="button" id="accountLogout" hidden>退出本游戏账号</button><a href="/account/" target="_blank" rel="noopener">账号中心 ↗</a></div>
         <p>登录可提交战役排行榜；无尽纪录与游戏设置只保存在当前浏览器。</p>
       </div>
-      <details class="field-guide"><summary>猎人手册 · 操作与关卡规则</summary><ul class="keys">
-        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 · 武器<b>自动攻击</b> · <kbd>Shift</kbd> <b>闪避</b> · <kbd>E</kbd> <b>切骨刃范围</b> · <kbd>B</kbd> 商店 · <kbd>Esc</kbd> 暂停 · <kbd>M</kbd> 静音</li>
-        <li>拾取经验球同时获得金币，每升一级额外获得 <b>12 金币</b>。通常带 <b>30 金币</b> 出发，行商带 48 金币。按 <kbd>B</kbd> 或点击金币按钮可暂停战斗，购买强化、搭配装备。</li>
-        <li>商店每存活 <b>60 秒</b>免费补货，也可付费刷新。锁定的商品与价格保留，购买后的空位要等补货；关闭商店不会免费刷新。</li>
-        <li>满 <b>3 分钟</b>起击杀有 <b>5%</b> 掉<b>金色经验球</b>（顶 100 颗）；打完 5 分钟的 Boss 升到 <b>20%</b></li>
-        <li><b>5 分钟</b>的 Boss 送<b>等级 +1、金币和宠物</b>；<b>10 分钟</b>柠檬猪登场（扇形 / 环形 / 酸液池三种轮换）</li>
-        <li><b>15 分钟</b>过关进<b>第二关</b>：继承构筑、等级、宠物与金币，怪血 ×1.3、<b>没有喘息</b>、地上冒<b>柠檬酸池</b>，另有新武器与增益。</li>
-        <li>第二关 <b>12:00</b> 刷章节首领，<b>15:00 前必须打死</b>它；四关都保留构筑、等级、宠物、遗物和金币。</li>
-        <li>第三、四关各 <b>12 分钟</b>；10 分钟刷新必须击杀的章节首领。暖灯能驱散寒意，卸压阀能取消地火并打断熔心巨像。</li>
-        <li><b>无尽模式</b>每 3 分钟提升波次，每 5 分钟安排首领。10 分钟开启循环委托与无尽锻炉，提前练满常规强化也能开启。清剿、行军、讨伐轮番发放金币和炉芯，头顶带「赏」的敌人是讨伐目标。花金币可升一层或五层，一枚炉芯可直接升任意一层。20 分钟进入霜钟回廊、30 分钟进入余烬熔庭，此后交替。可在暂停菜单结束并结算。</li>
+
+      </details>
+      <details class="field-guide"><summary>猎人手册 · 操作与远征规则</summary><ul class="keys">
+        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 · 武器<b>自动攻击</b> · <kbd>Shift</kbd> <b>闪避</b> · <kbd>F</kbd> 引灯驱散近敌（被围时自动释放） · <kbd>E</kbd> <b>切骨刃范围</b> · <kbd>B</kbd> 商店 · <kbd>Esc</kbd> 暂停 · <kbd>M</kbd> 静音</li>
+        <li>远征共 <b>6 章</b>。前三章合计 19 分钟。后三章跟随场上信标，击退守关者后踩亮撤离点。章间继承构筑、等级、宠物与金币。</li>
+        <li>出发携带 <b>44 金币</b>，行商出身额外 <b>18 金币</b>；升级额外获得 <b>5 金币</b>；炉芯按半价购买。</li>
+        <li>路线由数字种子决定，留空随机；事件出现时按 <kbd>G</kbd> / <kbd>H</kbd> 或点击行动 HUD 的两项选择。</li>
+        <li>第二章起按种子轮换交锋、悬红与巡守。无尽从 20 分钟起循环出现熔闸、灯车、星镜与合潮。防线有一次补救机会，暂停和购物会停止目标倒计时。</li>
         <li>八把扩展武器各有 <b>3 条互斥流派</b>，每条 3 级；本局选定后沿该分支升级。</li>
       </ul>
-      <div class="phases">
-        <div><b>0–2 分</b><span>正常</span></div>
-        <div class="ph-horde"><b>2–4 分</b><span>尸潮 · 僵尸暴增</span></div>
-        <div class="ph-rest"><b>4–5 分</b><span>第一关歇口气</span></div>
-        <div class="ph-boss"><b>5 分</b><span>尸潮之王 · 送宠物</span></div>
-        <div class="ph-boss"><b>10 分</b><span>柠檬猪 · 三种酸液</span></div>
-      </div>
       </details>
-      <div class="skins" id="skinRow">
-        <span class="skins-label">主角皮肤</span>
-        <div class="skins-list" id="skinList"></div>
-      </div>
-      <div class="starter-choice"><label for="startWeapon">初始武器</label><select id="startWeapon"></select></div>
-      <p class="starter-desc" id="starterDesc"></p>
-      <div class="starter-choice"><label for="startHunter">猎人出身</label><select id="startHunter" aria-describedby="hunterDesc"></select></div>
-      <p class="starter-desc" id="hunterDesc"></p>
+
+      <details class="expedition-journal-box">
+        <summary>远征手记 · 已完成行动与难度解锁</summary>
+        <div id="expeditionJournal">完成两种不同的行动后解锁疾潮。</div>
+      </details>
+
       <details class="arsenal-guide"><summary>装备图鉴 · 4 个装备位 / 4 系套装</summary><p>每系有 3 件装备。穿戴同系 2 件或 3 件可激活套装效果。可在商店免费换装。</p><div id="gearGuide"></div></details>
       <details class="arsenal-guide" id="arsenalGuide"><summary>武器图鉴 · 16 把武器 / 24 条新增流派 / 4 条进化</summary><div id="arsenalContent"></div></details>
-      <details class="arsenal-guide chapter-guide"><summary>远征手册 · 新关卡、敌人与 6 件遗物</summary><div id="chapterGuide"></div></details>
-      <button class="btn primary" id="startBtn">开始游戏</button>
-      <p class="tip">手机端：拖动画面移动，点击顶部金币按钮购买强化，右下角可闪避。战役从第一关依次推进；新关卡的遗物祭坛靠近即可使用。</p>
+      <details class="arsenal-guide chapter-guide"><summary>敌人与章节遗物</summary><div id="chapterGuide"></div></details>
+      </div>
     </section>
 
     <section class="panel" id="panel-levelup" hidden>
@@ -134,9 +188,17 @@
     <section class="panel" id="panel-shop" hidden aria-labelledby="shopTitle">
       <div class="shop-heading"><div><span class="levelup-eyebrow">猎人补给站 / 强化交易</span><h2 id="shopTitle">夜行商店</h2></div><button type="button" class="shop-close" id="shopCloseBtn">继续狩猎 · B / Esc</button></div>
       <div class="shop-layout">
-        <aside class="shop-ledger"><span><b id="shopHunter"></b> · 可用金币</span><b id="shopCoins">30</b><p id="shopIncome"></p><p id="shopRestock"></p><button type="button" id="shopRefreshBtn" class="shop-refresh"></button><small id="shopKeys"></small></aside>
+        <aside class="shop-ledger"><span><b id="shopHunter"></b> · 可用金币</span><b id="shopCoins">44</b><p id="shopIncome"></p><p id="shopRestock"></p><button type="button" id="shopRefreshBtn" class="shop-refresh"></button><small id="shopKeys"></small></aside>
         <div class="shop-catalog">
-          <nav id="shopViews" aria-label="商店柜台"><button type="button" data-view="stock">强化货架</button><button type="button" data-view="gear">装备箱</button><button type="button" data-view="forge" hidden>无尽锻炉</button></nav>
+          <nav id="shopViews" aria-label="商店柜台"><button type="button" data-view="stock">强化货架</button><button type="button" data-view="supplies">战术补给</button><button type="button" data-view="gear">装备箱</button><button type="button" data-view="forge" hidden>无尽锻炉</button></nav>
+          <div id="expeditionSupplies" class="expedition-supplies" hidden aria-label="远征补给">
+            <div class="es-head"><b>远征补给</b><span class="es-coins" id="expeditionSupplyCoins">0 金币</span></div>
+            <div class="es-grid">
+              <button type="button" class="es-item" id="expeditionSupply0" disabled><span class="es-name"></span><span class="es-note"></span><span class="es-price"></span><span class="es-state"></span></button>
+              <button type="button" class="es-item" id="expeditionSupply1" disabled><span class="es-name"></span><span class="es-note"></span><span class="es-price"></span><span class="es-state"></span></button>
+              <button type="button" class="es-item" id="expeditionSupply2" disabled><span class="es-name"></span><span class="es-note"></span><span class="es-price"></span><span class="es-state"></span></button>
+            </div>
+          </div>
           <div id="shopStatus" class="shop-status" role="status" aria-live="polite"></div>
           <div id="shopCards" class="shop-grid"></div><div id="shopGear" hidden></div><div id="shopForge" hidden></div>
         </div>
@@ -190,6 +252,10 @@
           <div><span>关卡</span><b id="goStage">1</b></div>
         </div>
       </div>
+      <div class="expedition-result" id="expeditionResult" hidden>
+        <p class="er-seed" id="expeditionResultSeed"></p>
+        <pre class="er-summary" id="expeditionResultText"></pre>
+      </div>
       <button class="btn primary" id="retryBtn">再来一局</button>
       <button class="btn" id="goMenuBtn">返回菜单 · 更换模式与武器</button>
     </section>
@@ -212,14 +278,14 @@
 <script defer src="/games/account.js?v=20261021res1"></script>
 <script defer src="js/core/namespace.js?v=20261104shop1"></script>
 <script defer src="js/core/utils.js?v=20261104shop1"></script>
-<script defer src="js/game/config.js?v=20261124hunt1"></script>
-<script defer src="js/game/chapters-config.js?v=20261104shop1"></script>
+<script defer src="js/game/config.js?v=20261207longwatch"></script>
+<script defer src="js/game/chapters-config.js?v=20261207longwatch"></script>
 <script defer src="js/game/arsenal-config.js?v=20261104shop1"></script>
 <script defer src="js/game/phases.js?v=20261104shop1"></script>
 <script defer src="js/game/levels.js?v=20261104shop1"></script>
-<script defer src="js/core/save.js?v=20261104shop1"></script>
-<script defer src="js/core/scores.js?v=20261104shop1"></script>
-<script defer src="js/core/leaderboard.js?v=20261104shop1"></script>
+<script defer src="js/core/save.js?v=20261207expedition"></script>
+<script defer src="js/core/scores.js?v=20261207longwatch"></script>
+<script defer src="js/core/leaderboard.js?v=20261207expedition"></script>
 <!-- 留言板：两边各写各的分文件，notes.js 只做聚合（谁都不用改对方那一段，git 合并不再打架） -->
 <script defer src="js/data/notes/bobbychina.js?v=20261104shop1"></script>
 <script defer src="js/data/notes/alan.js?v=20261104shop1"></script>
@@ -229,31 +295,34 @@
 <script defer src="js/game/world.js?v=20261104shop1"></script>
 <script defer src="js/game/effects.js?v=20261104shop1"></script>
 <script defer src="js/game/gear.js?v=20261124hunt1"></script>
-<script defer src="js/game/endless-forge.js?v=20261124hunt1"></script>
-<script defer src="js/game/player.js?v=20261124hunt1"></script>
-<script defer src="js/game/weapons.js?v=20261124hunt1"></script>
+<script defer src="js/game/endless-forge.js?v=20261207expedition"></script>
+<script defer src="js/game/player.js?v=20261207expedition"></script>
+<script defer src="js/game/weapons.js?v=20261207expedition"></script>
 <script defer src="js/game/arsenal.js?v=20261104shop1"></script>
-<script defer src="js/game/enemies.js?v=20261124hunt1"></script>
+<script defer src="js/game/enemies.js?v=20261207longwatch"></script>
 <script defer src="js/game/bosskit.js?v=20261104shop1"></script>
 <script defer src="js/game/encounters.js?v=20261104shop1"></script>
 <script defer src="js/game/stages.js?v=20261104shop1"></script>
-<script defer src="js/game/pickups.js?v=20261104shop1"></script>
-<script defer src="js/game/pets.js?v=20261104shop1"></script>
-<script defer src="js/game/shop.js?v=20261124hunt1"></script>
-<script defer src="js/render/sprites.js?v=20261104shop1"></script>
-<script defer src="js/render/assets.js?v=20261104shop1"></script>
-<script defer src="js/render/renderer.js?v=20261124hunt1"></script>
-<script defer src="js/render/chapter-art.js?v=20261104shop1"></script>
-<script defer src="js/ui/hud.js?v=20261124hunt1"></script>
-<script defer src="js/ui/workshop.js?v=20261124hunt1"></script>
-<script defer src="js/ui/panels.js?v=20261124hunt1"></script>
+<script defer src="js/game/pickups.js?v=20261207expedition"></script>
+<script defer src="js/game/pets.js?v=20261207expedition"></script>
+<script defer src="js/game/shop.js?v=20261207expedition"></script>
+<script defer src="js/game/expedition.js?v=20261207longwatch"></script>
+<script defer src="js/game/field-objectives.js?v=20261207longwatch"></script>
+<script defer src="js/render/sprites.js?v=20261207expedition"></script>
+<script defer src="js/render/assets.js?v=20261207expedition"></script>
+<script defer src="js/render/renderer.js?v=20261207longwatch"></script>
+<script defer src="js/render/chapter-art.js?v=20261207expedition"></script>
+<script defer src="js/ui/hud.js?v=20261207longwatch"></script>
+<script defer src="js/ui/workshop.js?v=20261207expedition"></script>
+<script defer src="js/ui/panels.js?v=20261207longwatch"></script>
+<script defer src="js/ui/expedition-ui.js?v=20261207longwatch"></script>
 <script defer src="js/ui/account-ui.js?v=20261104shop1"></script>
 <script defer src="js/ui/scores-ui.js?v=20261104shop1"></script>
 <script defer src="js/ui/leaderboard-ui.js?v=20261104shop1"></script>
 <script defer src="js/ui/notes-ui.js?v=20261104shop1"></script>
-<script defer src="js/game/game.js?v=20261124hunt1"></script>
+<script defer src="js/game/game.js?v=20261207longwatch"></script>
 <script defer src="js/core/cheats.js?v=20261104shop1"></script>
-<script defer src="js/main.js?v=20261124hunt1"></script>
+<script defer src="js/main.js?v=20261207expedition"></script>
 
 <!-- 站点 BETA 声明条（与主页/游戏厅同一份）：失败不影响游戏本体 -->
 

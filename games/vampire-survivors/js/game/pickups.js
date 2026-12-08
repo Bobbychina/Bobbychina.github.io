@@ -5,7 +5,11 @@
    金色经验球：经验量 = 普通球的 100 倍；3 分钟后开始掉，
                初期 5%，打完第一只 Boss 后升到 20%，
                球体更大、吸附范围更广，用来解决 4 分钟后升级慢的问题
-   超级经验球：10 分钟后 0.3% 概率掉落，不加经验，直接等级 +1
+   超级经验球：10 分钟后 0.06% 概率掉落，不加经验，直接等级 +1
+
+   金币：拾取（含合并球）一律走 VS.Shop.collectCoins —— 面额在这里
+   算好（普通 ceil(xp)、金球 ceil(xp / GOLD_ORB_MULT) * 2、超级 20），
+   兑现时按金币预算储备付整数部分；经验值仍然完整加给玩家。
 
    数量设了上限：到上限时不再新建实体，而是把经验并进已有球体，
    避免怪物密集时实体数量失控。超级经验球不受该上限约束。
@@ -125,7 +129,7 @@
       state.stats.superSpawned++;
 
       /* 注意：超级经验球**不**受 MAX_GEMS 限制。
-         它掉率只有 0.3%，落在"等级 +1"这种不可替代的奖励上，
+         它掉率只有 0.06%，落在"等级 +1"这种不可替代的奖励上，
          被合并掉就等于白掉一颗 —— 宁可多一个实体也不吞掉它。 */
 
       var a = Math.random() * U.TAU;
@@ -149,14 +153,14 @@
     /** 当前时间下的金色经验球掉落率（0 = 还没解锁） */
     goldChance: function (t, firstBossDown) {
       if (t < C.DROP.GOLD_ORB_FROM) return 0;             // 3:00 之前不掉
-      if (firstBossDown) return C.DROP.GOLD_ORB_CHANCE_AFTER_BOSS;  // 打完第一只 Boss：20%
-      return C.DROP.GOLD_ORB_CHANCE_EARLY;                // 3:00–4:00（及之后未打完 Boss）：5%
+      if (firstBossDown) return C.DROP.GOLD_ORB_CHANCE_AFTER_BOSS;  // 击败首领后
+      return C.DROP.GOLD_ORB_CHANCE_EARLY;                // 已解锁，尚未击败首领
     },
 
     /** 超级经验球是否已解锁 */
     superUnlocked: function (t) { return t >= C.DROP.SUPER_ORB_FROM; },
 
-    /** 掷一次超级经验球（10 分钟后 0.3%） */
+    /** 掷一次超级经验球（10 分钟后 0.06%） */
     rollSuper: function (t) {
       if (t < C.DROP.SUPER_ORB_FROM) return false;
       return Math.random() < C.DROP.SUPER_ORB_CHANCE;
@@ -194,7 +198,7 @@
     update: function (state, dt, game) {
       var p = game.player;
 
-      var baseR = p.pickupRadius;
+      var baseR = p.pickupRadius * (VS.Expedition && VS.Expedition.has(game,'survey') ? 2.4 : 1);
       var baseR2 = baseR * baseR;
       var goldR = baseR * C.DROP.GOLD_MAGNET_MULT;
       var goldR2 = goldR * goldR;
@@ -250,7 +254,8 @@
 
         /* 吃掉 */
         if (p.alive && U.circleHit(p.x, p.y, baseR * 0.28 + p.radius, g.x, g.y, g.radius)) {
-          VS.Shop.earn(game, g.coins);
+          /* 金币与 pickupReward 同一条通路：预算储备、整数实付、小数留存 */
+          VS.Shop.collectCoins(game, g.coins);
           if (g.super) {
             /* 超级经验球：不加经验，直接升一级 */
             state.stats.superCollected++;

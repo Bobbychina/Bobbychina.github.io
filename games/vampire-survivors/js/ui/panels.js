@@ -32,26 +32,28 @@
     if (!dom) return;
     var endless = dom.startMode && dom.startMode.value === 'endless';
     if (dom.modeDesc) dom.modeDesc.textContent = endless
-      ? '每 3 分钟提升波次。10 分钟开启无尽锻炉与循环委托；提前练满常规强化也能开启。'
-      : '四关远征 · 全程继承构筑与金币 · 随时按 B 购买强化';
+      ? '每 3 分钟提升波次。10 分钟开放锻炉，20 分钟起轮换熔闸、护送、星镜与合潮。'
+      : '穿过熔闸，护送灯车到站，再把落星引向镜台。后三章完成目标后即可撤离。';
     var game = VS.Game && VS.Game.current;
     var data = game ? game.data : VS.Save.load();
     var best = VS.Save.profile(data, endless ? 'endless' : 'campaign').bestTime || 0;
     if (dom.startBest) dom.startBest.textContent = best > 0 ? U.formatTime(best) : '--:--';
-    if (dom.startBtn && !dom.startBtn.disabled) dom.startBtn.textContent = endless ? '开始无尽狩猎' : '开始战役';
+    if (dom.startBtn && !dom.startBtn.disabled) dom.startBtn.textContent = endless ? '开始无尽狩猎' : '进入远征';
     if (VS.ScoresUI) VS.ScoresUI.refresh(endless ? 'endless' : 'campaign');
   }
 
   function renderChapters() {
     if (!dom || !dom.chapterGuide) return;
-    var html = '<p>四关依次推进，全程保留等级、构筑、宠物、遗物和金币。按 B 暂停战斗并购买强化。</p>';
+    var html = '<p>六关依次推进，全程保留构筑与金币。后三章击退守关者后踩亮撤离点。按 B 可暂停并购买强化。</p>';
     VS.Levels.list().slice(2).forEach(function (level) {
-      html += '<div class="arsenal-entry"><p><b>' + level.name + ' · ' + level.subtitle + '</b> · 12 分钟</p><p>' +
-        (level.mechanic === 'frost' ? '寒潮会累积寒意，高寒意使普通移动变慢；满值会持续受伤。靠近金色暖灯回温，闪避速度不受影响。' :
-          '地火交替沿横向、纵向喷发，先预警再造成伤害。靠近青色卸压阀 1.2 秒能取消下轮喷发；熔心巨像在场时，还能打断招式并制造 2 秒增伤窗口。') + '</p>';
+      html += '<div class="arsenal-entry"><p><b>' + level.name + ' · ' + level.subtitle + '</b> · ' + (level.field?'时限 ':'') + U.formatTime(level.duration) + '</p><p>' +
+        (level.field === 'convoy' ? '踩道岔选路，在灯车光圈内护送。近道有伏击，绕行到站回血。遇到断桥时可贴身夺钥，也可绕绞盘一圈半。' :
+          level.field === 'prism' ? '选择赤镜或青镜，在三个光位内清敌。合潮来时守住赤阵或跟随青灯。终战时靠近镜台诱导落星，锁定后立刻离开。' :
+          level.mechanic === 'frost' ? '寒潮累积寒意，高寒意减速。靠近金色暖灯回温。' :
+          '将三枚冷却芯运到排口，再到鸣炉台立即召来巨像，也可留场整备。急排会引敌，缓排能回血。地火另有青色卸压阀。') + '</p>';
       level.bosses.forEach(function (boss) {
         var def = VS.Config.ENEMY_TYPES[boss.type];
-        html += '<p><b>' + U.formatTime(boss.at) + ' · ' + def.name + '</b> · ' + (def.encounter === 'bell' ? '有缺口的钟环、扇形冰针与冰裂落点。' :
+        html += '<p><b>' + (boss.fieldGoal ? '完成 '+boss.fieldGoal+' 处目标'+(boss.signal?'，鸣炉或等到 '+U.formatTime(boss.at):boss.at?'且到 '+U.formatTime(boss.at):'') : U.formatTime(boss.at)) + ' · ' + (boss.name||def.name) + '</b> · ' + (def.encounter === 'bell' ? '有缺口的钟环、扇形冰针与冰裂落点。' :
           def.encounter === 'queen' ? '冰晶交叉射线、交替钟环与延迟冰牢；半血后加快施法。' : '熔心扫射、延迟喷发与交错弹幕；利用卸压阀争取输出窗口。') +
           (boss.requireKill ? ' 本关结束前必须击败。' : '') + '</p>';
       });
@@ -522,7 +524,7 @@
       }
       if (dom.lcTip) dom.lcTip.textContent = info.last ? '查看本局结算。' : (info.nextFresh
         ? '下一关从 1 级开始，武器、被动与宠物会重置；保留本局累计时间和击杀。'
-        : '构筑、等级、宠物会带进下一关；血量回满并获得短暂无敌。');
+        : '构筑、等级、宠物会带进下一关；回复 45% 最大生命（至少 35 点），并获得短暂无敌。');
       if (dom.lcTime) dom.lcTime.textContent = U.formatTime(info.time || 0);
       if (dom.lcKills) dom.lcKills.textContent = U.group(info.kills || 0);
       if (dom.lcLevel) dom.lcLevel.textContent = String(info.playerLevel || 1);

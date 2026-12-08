@@ -2,9 +2,16 @@
    商店：金币经济 + 货架生成 + 锁定 / 刷新 / 购买
    只维护 game.shop 的数据和规则，不碰 DOM，也不实现 UI。
 
-   经济边界：
-     · 金币一律为整数，余额上限 COIN_CAP；加钱只加实际能放进去的部分。
-     · 商品价格随本局购买次数上涨；锁定商品保留生成时的 token 和价格，
+   经济边界（正式版金币预算）：
+     · 金币收入主要走"预算储备"：开局 reserve = 44，之后按全局时钟每秒积攒
+       1.45（0–300s）/ 1.95（300–900s）/ 2.25（900s 以后），储备上限 54；
+       跨段按分段积分，换章用整局时间（见 runTime），同一时钟不重复积攒。
+     · 经验球（含合并球）只通过 Shop.collectCoins(game, nominal) 兑现：
+       只认正有限面额，按整数实付扣储备，小数留在储备里。
+     · 升级奖励、首领赏金、委托赏金仍走 Shop.earn（不受预算储备限制）。
+     · 余额上限 COIN_CAP；加钱只加实际能放进去的部分。
+     · 商品价格随本局购买次数上涨：ceil(base * (1 + 1.4% * min(25, 次数)))，
+       基础价仍是 basePrice 的原值；锁定商品保留生成时的 token 和价格，
        因此涨价不会影响已经锁住的货架。
      · 拒绝操作（钱不够、token 过期、商品已售/失效等）统一返回 false，
        并且不扣钱、不改货架；不抛异常伪造成功。
@@ -22,7 +29,17 @@
   var SLOT_COUNT = 4;
   var COIN_CAP = 999999999;
   var FREE_REFRESH_SECONDS = 60;
-  var PRICE_GROWTH = 0.035;
+  var PRICE_GROWTH = 0.014;      // 每购买一件涨 1.4%
+  var PRICE_STEPS = 25;          // 涨价最多计 25 件（之后不再涨）
+  var RESERVE_START = 44;        // 开局预算储备：立刻可兑现 44 金
+  var RESERVE_CAP = 54;          // 预算储备上限
+  /* 全局时钟 → 每秒积攒的金币。按时间轴分段积分，跨段自动拆开算。 */
+  var RESERVE_SEGMENTS = [
+    { until: 300, rate: 1.45 },
+    { until: 900, rate: 1.95 },
+    { until: Infinity, rate: 2.25 }
+  ];
+  var LEVEL_REWARD = 5;          // 每升一级 5 金
 
   /* ---------------- 基础状态与数值工具 ---------------- */
 
@@ -49,6 +66,54 @@
     }
 
     return finiteOr(game.totalTime, 0) + finiteOr(game.time, 0);
+  }
+
+  /* ---------------- 金币预算储备（懒结算） ---------------- */
+
+  function segmentAt(t) {
+    for (var i = 0; i < RESERVE_SEGMENTS.length; i++) {
+      if (t < RESERVE_SEGMENTS[i].until) return RESERVE_SEGMENTS[i];
+    }
+    return RESERVE_SEGMENTS[RESERVE_SEGMENTS.length - 1];
+  }
+
+  /** 从 from 到 to 的储备增量：按段积分，段边界 300 / 900 秒各切一次 */
+  function reserveGain(from, to) {
+    var gain = 0, t = from, guard = 0;
+    while (t < to && guard++ <= RESERVE_SEGMENTS.length) {
+      var seg = segmentAt(t);
+      var next = seg.until < to ? seg.until : to;
+      if (!(next > t)) { next = to; }
+      gain += seg.rate * (next - t);
+      t = next;
+    }
+    return gain;
+  }
+
+  /**
+   * 把储备结算到 now。同一时钟只结算一次；时钟回拨（旧存档/异常）不回充，
+   * 只把游标对齐到当前时钟。
+   */
+  function settleReserve(shop, now) {
+    if (!shop) return;
+    if (typeof now !== 'number' || !isFinite(now)) return;
+
+    var last = shop.reserveClock;
+    var reserve = Math.max(0, finiteOr(shop.reserve, 0));
+
+    if (typeof last !== 'number' || !isFinite(last)) {
+      shop.reserve = Math.min(RESERVE_CAP, reserve);
+      shop.reserveClock = now;
+      return;
+    }
+    if (now <= last) {
+      /* 同钟（或时钟回拨）：不重充，只保证储备没超出上限 */
+      shop.reserve = Math.min(RESERVE_CAP, reserve);
+      return;
+    }
+
+    shop.reserve = Math.min(RESERVE_CAP, reserve + reserveGain(last, now));
+    shop.reserveClock = now;
   }
 
   function choiceKey(choice) {
@@ -323,7 +388,9 @@
     /** 新商店的初始状态；不在这里刷新货架 */
     create: function () {
       return {
-        coins: 30,
+        coins: 44,
+        reserve: RESERVE_START,
+        reserveClock: 0,
         earned: 0,
         spent: 0,
         purchases: 0,
@@ -335,7 +402,7 @@
     },
 
     /**
-     * 加金币。只接受正有限值，向下取整，余额不超过上限。
+     * 加金币（奖励类收入，不走预算储备）。只接受正有限值，向下取整，余额不超过上限。
      * @returns {number} 实际入账的金币数
      */
     earn: function (game, amount) {
@@ -358,26 +425,61 @@
       return add;
     },
 
-    /** 升级奖励：每级 12 金币；count 必须是非负整数 */
+    /**
+     * 拾取物兑现：先按全局时钟把预算储备懒结算到现在，再从储备里付
+     * 整数部分给玩家，小数保留在储备里等下次。
+     * 非法面额（非正 / 非有限 / 非数字）直接返回 0，不做结算。
+     * @returns {number} 实际入账的金币数
+     */
+    collectCoins: function (game, nominal) {
+      var shop = ensureShop(game);
+      if (!shop) return 0;
+      if (typeof nominal !== 'number' || !isFinite(nominal) || nominal <= 0) return 0;
+
+      var want = Math.floor(nominal);
+      if (want <= 0) return 0;
+
+      settleReserve(shop, runTime(game));
+
+      var reserve = Math.max(0, finiteOr(shop.reserve, 0));
+      if (reserve < 1) return 0;
+
+      var coins = Math.max(0, finiteOr(shop.coins, 0));
+      var room = Math.max(0, COIN_CAP - coins);
+      var pay = Math.min(want, Math.floor(reserve), room);
+      if (pay <= 0) return 0;
+
+      shop.reserve = reserve - pay;
+      shop.coins = coins + pay;
+      shop.earned = Math.max(0, finiteOr(shop.earned, 0)) + pay;
+      return pay;
+    },
+
+    /** 升级奖励：每级 5 金币；count 必须是非负整数 */
     levelReward: function (game, count) {
       if (!isInteger(count) || count < 0) return 0;
-      return Shop.earn(game, count * 12);
+      return Shop.earn(game, count * LEVEL_REWARD);
     },
 
     /**
-     * 经验球/拾取物掉钱。
-     * 普通经验按 ceil(xp)；金色经验球本身是 100 倍经验，所以按 xp/100 折算，
-     * 避免把经济也放大 100 倍；超级球固定 40 金币。
+     * 经验球/拾取物面额（正式版）。
+     * 普通经验按 ceil(xp)；金色球的经验量是普通球的 GOLD_ORB_MULT 倍，
+     * 所以金币按 ceil(xp / GOLD_ORB_MULT) * 2 折算；超级球固定 20 金币。
      */
     pickupValue: function (xp, kind) {
-      if (typeof xp !== 'number' || !isFinite(xp) || xp < 0 || xp === 0 && kind !== 'super') return 0;
-      if (kind === 'gold') return Math.ceil(xp / 100) * 3;
-      if (kind === 'super') return 40;
+      if (kind === 'super') return 20;
+      if (typeof xp !== 'number' || !isFinite(xp) || xp <= 0) return 0;
+      if (kind === 'gold') {
+        var mult = VS.Config && VS.Config.DROP && VS.Config.DROP.GOLD_ORB_MULT;
+        if (typeof mult !== 'number' || !isFinite(mult) || mult <= 0) mult = 100;
+        return Math.ceil(xp / mult) * 2;
+      }
       return Math.ceil(xp);
     },
 
+    /** 拾取奖励与经验球走同一条兑现通路（预算储备） */
     pickupReward: function (game, xp, kind) {
-      return Shop.earn(game, Shop.pickupValue(xp, kind));
+      return Shop.collectCoins(game, Shop.pickupValue(xp, kind));
     },
 
     /** 按当前购买次数计算售价；已锁定商品不会重新走这个函数 */
@@ -388,23 +490,43 @@
       var shop = game && game.shop;
       var purchases = shop ? Math.max(0, Math.floor(finiteOr(shop.purchases, 0))) : 0;
       var base = basePrice(game, choice);
-      return Math.ceil(base * (1 + PRICE_GROWTH * purchases));
+      return Math.ceil(base * (1 + PRICE_GROWTH * Math.min(purchases, PRICE_STEPS)));
     },
 
     forge: function (game, id, displayedPrice, count) {
       if (count === undefined) count = 1;
       if ((count !== 1 && count !== 5) || !atForge(game, id)) return false;
       var cost = VS.EndlessForge.price(game, id, count);
-      if (cost !== displayedPrice || game.shop.coins < cost || !VS.EndlessForge.buy(game, id, count)) return false;
+      if (!isInteger(cost) || cost < 0) return false;
+      if (cost !== displayedPrice || finiteOr(game.shop.coins, 0) < cost) return false;
+      if (!VS.EndlessForge.buy(game, id, count)) return false;
       game.shop.coins -= cost;
       game.shop.spent += cost;
       Shop.sync(game);
       return true;
     },
 
+    /**
+     * 炉芯共付：消耗 1 枚炉芯，同时支付"下一层价格的一半"（向上取整）。
+     * 钱与芯都校验通过才动手，任何一项不足都不改层数、不扣钱。
+     */
     useCore: function (game, id) {
-      if (!atForge(game, id) || game.forge.cores < 1 || !VS.EndlessForge.buy(game, id, 1)) return false;
-      game.forge.cores--;
+      if (!atForge(game, id)) return false;
+
+      var shop = ensureShop(game);
+      var forge = game && game.forge;
+      if (!shop || !forge) return false;
+      if (finiteOr(forge.cores, 0) < 1) return false;
+
+      var cost = VS.EndlessForge.corePrice(game, id);
+      if (!isInteger(cost) || cost < 0) return false;
+      if (finiteOr(shop.coins, 0) < cost) return false;
+
+      if (!VS.EndlessForge.buy(game, id, 1)) return false;
+
+      game.shop.coins = finiteOr(game.shop.coins, 0) - cost;
+      game.shop.spent = finiteOr(game.shop.spent, 0) + cost;
+      game.forge.cores = Math.max(0, finiteOr(game.forge.cores, 0) - 1);
       Shop.sync(game);
       return true;
     },
