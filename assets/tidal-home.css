@@ -129,3 +129,60 @@
   .project-grid, .about-section, .home-ledger { grid-template-columns: 1fr; }
   .home-ledger { gap: 0; }
 }
+
+/* Home directory: the artwork sets the mood; the work itself leads the page. */
+.home-page > .wrap { max-width: 1280px; }
+.home-intro {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr);
+  padding-block: clamp(20px, 2vw, 30px);
+  gap: clamp(24px, 5vw, 80px);
+}
+.home-intro h1 { font-size: clamp(34px, 3.8vw, 54px); }
+.home-intro .lead { max-width: 54ch; }
+.home-intro .terminal-plate img { aspect-ratio: 2.05; }
+.home-intro .terminal-plate { align-self: center; }
+.quick-games {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  grid-template-rows: repeat(2, auto);
+  gap: 12px 18px;
+}
+.quick-game { flex-direction: row; align-items: center; }
+.quick-game > img { width: 42%; aspect-ratio: 1.65; object-fit: cover; }
+.quick-game > div { flex: 1; min-width: 0; padding: 10px 14px; }
+.quick-game-featured { grid-row: span 2; flex-direction: column; align-items: stretch; }
+.quick-game-featured > img { width: 100%; height: clamp(180px, 19vw, 250px); aspect-ratio: auto; flex: 0 0 auto; min-height: 0; }
+.quick-game-featured > div { order: -1; flex: 0 0 auto; padding: 12px 20px 14px; }
+.quick-game-featured h3 { font-size: clamp(24px, 2.4vw, 32px); }
+.home-directory {
+  display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: clamp(26px, 4vw, 58px); border-top: 1px solid var(--t-control);
+}
+.home-directory > .home-section, .home-directory .home-ledger > .home-section { border-top: 0; }
+.home-directory .home-ledger { display: flex; flex-direction: column; gap: 0; }
+.home-directory .home-ledger > .home-section + .home-section { border-top: 1px solid var(--t-control); }
+.home-directory .home-ledger > .home-section { padding-block: clamp(25px, 3vw, 42px); }
+.home-directory .section-heading { flex-wrap: wrap; gap: 8px; }
+.home-directory .project-grid { grid-template-columns: 1fr; gap: 0; }
+.home-directory .project-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 15px; align-items: baseline; }
+.home-directory .project-category { grid-column: 1 / -1; }
+.home-directory .project-card h3 { grid-column: 1; margin: 0; overflow-wrap: anywhere; }
+.home-directory .project-card > p { grid-column: 1 / -1; margin: 0; }
+.home-directory .project-bottom { grid-column: 1 / -1; justify-content: space-between; }
+.home-directory .writing-row { padding-bottom: 16px; }
+@media (max-width: 900px) {
+  .home-intro { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 20px; }
+  .quick-game:not(.quick-game-featured) > img { width: 34%; }
+  .quick-game > div { padding: 8px 9px; }
+  .home-directory { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+}
+@media (max-width: 650px) {
+  .home-intro { display: flex; }
+  .home-intro .terminal-plate { order: 0; align-self: stretch; }
+  .home-intro .terminal-plate img { aspect-ratio: 3.15; }
+  .quick-games { grid-template-columns: 1fr; grid-template-rows: auto; }
+  .quick-game-featured { grid-row: auto; }
+  .quick-game-featured > img { height: auto; aspect-ratio: 2.25; }
+  .quick-game-featured > div { padding: 12px 13px; }
+  .home-directory { display: block; }
+  .home-directory .home-ledger { border-top: 1px solid var(--t-control); }
+}
