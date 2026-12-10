@@ -48,10 +48,11 @@
       shots: 0,         // 本次施放已经打了多少发
       phaseName: '',
 
-      /* 护盾阶段（M-VS 加强）：血量跌破阈值 → 无敌 + 召唤一波，清完才破盾 */
+      /* 只追踪本次护盾实际召出的护卫。 */
       shieldAt: (VS.Config.BOSS.SHIELD && VS.Config.BOSS.SHIELD.AT ? VS.Config.BOSS.SHIELD.AT.slice() : []),
-      shield: null,     // { need: 这一波还有几只没死 }
+      shield: null,
       invuln: 0,        // > 0 时 Boss 免疫伤害
+      weakT: 0,
       vulnBonus: 1,     // 虚弱期受伤倍率
       laser: null,      // { ang, t, dir } 激光横扫状态
       meteors: [],      // [{ x, y, t, dmg, radius }]
@@ -65,36 +66,35 @@
 
   function checkShield(boss, ai, game) {
     var cfgS = cfg().SHIELD;
-    if (!cfgS || !ai.shieldAt.length) return;
+    if (!cfgS || !ai.shieldAt.length || ai.shield || ai.weakT > 0) return;
     var frac = boss.maxHp > 0 ? boss.hp / boss.maxHp : 1;
     if (frac > ai.shieldAt[0]) return;
 
     var idx = (cfgS.AT.length - ai.shieldAt.length);           // 第几档
     ai.shieldAt.shift();
     var wave = cfgS.WAVE[idx] || cfgS.WAVE[0];
-    ai.shield = { need: wave };
-    ai.invuln = 999;                                           // 破盾前一直免疫
+    ai.shield = { guards: [], left: cfgS.MAX_TIME };
+    ai.invuln = cfgS.IMMUNE_TIME;
     ai.vulnBonus = 1;
     ai.state = 'idle';
     ai.cd = 0.6;
-    VS.Enemies.summonMinions(game.enemies, wave, game, boss.x, boss.y);
+    VS.Enemies.summonMinions(game.enemies, wave, game, boss.x, boss.y, ai.shield.guards);
     VS.Effects.burst(game.fx, boss.x, boss.y, '#9fd6ff', 40, { speed: 260, life: 0.8, size: 3.6 });
     game.shake = Math.max(game.shake || 0, 10);
     VS.Audio.play('over');
   }
 
-  function updateShield(boss, ai, game) {
-    if (!ai.shield) return;
-    var alive = 0;
-    var list = game.enemies.list;
-    for (var i = 0; i < list.length; i++) { var e = list[i]; if (!e.dead && !e.boss) alive++; }
-    if (alive > 0) return;
-    /* 破盾：给一段虚弱期（受伤加成），这是玩家的输出窗口 */
+  function updateShield(boss, ai, game, dt) {
+    var shield = ai.shield;
+    if (!shield) return;
+    shield.left = Math.max(0, shield.left - dt);
+    ai.invuln = Math.max(0, ai.invuln - dt);
+    if (shield.left > 1e-8 && shield.guards.some(function (guard) { return !guard.dead; })) return;
     var s = cfg().SHIELD;
     ai.shield = null;
     ai.invuln = 0;
-    ai.vulnBonus = s.VULN_BONUS || 1.3;
-    ai.weakT = s.IFRAME || 2.5;
+    ai.vulnBonus = s.VULN_BONUS;
+    ai.weakT = s.WEAK_TIME;
     ai.state = 'idle';
     ai.cd = 0;
     VS.Effects.explosion(game.fx, boss.x, boss.y, 2.6);
@@ -278,9 +278,9 @@
 
     /* 加强版 Boss 的三件事每帧都要看：狂暴 / 护盾触发 / 护盾是否被打破 */
     updateEnrage(boss, ai, game);
-    checkShield(boss, ai, game);
-    updateShield(boss, ai, game);
     if (ai.weakT > 0) { ai.weakT -= dt; if (ai.weakT <= 0) ai.vulnBonus = 1; }
+    checkShield(boss, ai, game);
+    updateShield(boss, ai, game, dt);
     if (ai.laser) updateLaser(boss, ai, game, dt);
     updateMeteors(boss, ai, game, dt);
 

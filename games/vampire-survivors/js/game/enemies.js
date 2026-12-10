@@ -185,7 +185,7 @@
 
   /** Boss 召唤小弟：在 Boss 周围撒一圈，位置不重叠、不越地图边界。
    *  上限由 BossKit 按 C.BOSS.MINION_MAX 把关（这里只负责生成）。 */
-  function summonMinions(state, n, game, ox, oy) {
+  function summonMinions(state, n, game, ox, oy, guards) {
     var made = 0;
     var world = game.world, pad = world.pad;
     for (var i = 0; i < n; i++) {
@@ -195,7 +195,11 @@
       var x = U.clamp(ox + Math.cos(a) * dist, pad + 30, world.w - pad - 30);
       var y = U.clamp(oy + Math.sin(a) * dist, pad + 30, world.h - pad - 30);
       var e = spawnEnemy(state, pickType(game.time, game.level), game, { x: x, y: y });
-      if (e) { made++; VS.Effects.burst(game.fx, x, y, '#ff9a6c', 8, { speed: 150, life: 0.4, size: 2.6 }); }
+      if (e) {
+        made++;
+        if (guards) guards.push(e);
+        VS.Effects.burst(game.fx, x, y, '#ff9a6c', 8, { speed: 150, life: 0.4, size: 2.6 });
+      }
     }
     return made;
   }
@@ -897,9 +901,6 @@
       if (e.dead) return;
       if (VS.Encounters) amount *= VS.Encounters.damageMul(e);
 
-      /* Boss 的护盾阶段：无敌（必须清掉它召唤的那一波才破盾）—— 这就是"配队思路"的落点：
-         纯单体构筑会在这一阶段干瞪眼，纯 AoE 构筑又清得慢、Boss 打得久。
-         虚弱期反过来给伤害加成，让"会打断"的玩家有正反馈。 */
       if (e.boss && e.ai) {
         if (e.ai.invuln > 0) {
           if (game.textBudget > 0) {
@@ -908,7 +909,7 @@
           }
           return 0;
         }
-        if (e.ai.vulnBonus > 1) amount *= e.ai.vulnBonus;
+        amount *= e.ai.shield ? C.BOSS.SHIELD.DAMAGE_MUL : e.ai.vulnBonus;
       }
 
       if (game.mode === 'endless' && game.forge && VS.EndlessForge && amount > 0) {

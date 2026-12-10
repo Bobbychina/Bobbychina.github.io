@@ -180,9 +180,9 @@
       }
       if (e.encounter) clearOwned(game, e.uid);
     },
-    staggerBoss: function (game, seconds) {
+    staggerBoss: function (game, seconds, encounter) {
       var boss = game.enemies.boss;
-      if (!boss || !boss.encounterAI || boss.encounter !== 'colossus') return false;
+      if (!boss || !boss.encounterAI || boss.encounter !== (encounter || 'colossus')) return false;
       clearOwned(game, boss.uid);
       boss.encounterAI.stun = seconds; boss.encounterAI.windup = 0; boss.encounterAI.cd = 2;
       return true;

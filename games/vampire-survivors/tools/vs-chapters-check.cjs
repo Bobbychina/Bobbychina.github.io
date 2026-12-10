@@ -212,6 +212,41 @@ function fieldSteps(g, seconds, move) {
   }
 }
 function stand(g,p){g.player.x=p.x;g.player.y=p.y;}
+test('尸潮之王只等本波护卫，普通增援存活时可破盾，满员时当帧破盾',()=>{
+  for(const full of [false,true]){
+    const g=game(0),e=V.Enemies.spawnBoss(g.enemies,g),dt=1/60;
+    const bystander=spawn(g,'zombie',720,120);
+    if(full)while(g.enemies.list.length<C.SPAWN.MAX_ENEMIES)spawn(g,'zombie',800,80);
+    e.hp=e.maxHp*.61;
+    V.BossKit.step(e,dt,g);
+    if(!full){
+      const guards=e.ai.shield.guards;
+      assert.equal(guards.length,8);assert.ok(!guards.includes(bystander));
+      for(const unit of guards)V.Enemies.kill(g,unit);
+      V.BossKit.step(e,dt,g);
+    }
+    assert.ok(!bystander.dead);assert.equal(e.ai.shield,null);assert.equal(e.ai.invuln,0);
+    const hp=e.hp;V.Enemies.hurt(g,e,100,false);assert.ok(Math.abs(hp-e.hp-135)<1e-6);
+  }
+});
+test('尸潮之王完整免伤限时，减伤时本体实际扣血，跨两档留出完整虚弱期',()=>{
+  const g=game(0),e=V.Enemies.spawnBoss(g.enemies,g),dt=1/60,rule=C.BOSS.SHIELD;
+  e.maxHp=10000;e.hp=6100;
+  V.BossKit.step(e,dt,g);
+  V.Enemies.hurt(g,e,100,false);assert.equal(e.hp,6100);
+  const left=e.ai.shield.left;
+  V.Game.pause(g);V.Game.step(g,5);assert.equal(e.ai.shield.left,left);V.Game.resume(g);
+  for(let i=1;i<Math.round(rule.IMMUNE_TIME/dt);i++)V.BossKit.step(e,dt,g);
+  assert.equal(e.ai.invuln,0);assert.ok(e.ai.shield);
+  V.Enemies.hurt(g,e,100,false);assert.equal(e.hp,6050);
+  V.Enemies.hurt(g,e,6200,false);assert.equal(e.hp,2950);
+  for(let i=Math.round(rule.IMMUNE_TIME/dt);i<Math.round(rule.MAX_TIME/dt);i++)V.BossKit.step(e,dt,g);
+  assert.equal(e.ai.shield,null);assert.equal(e.ai.shieldAt.length,1);
+  for(let i=0;i<Math.round(rule.WEAK_TIME/dt)-1;i++)V.BossKit.step(e,dt,g);
+  assert.equal(e.ai.vulnBonus,1.35);assert.equal(e.ai.shield,null);
+  for(let i=0;i<2;i++)V.BossKit.step(e,dt,g);
+  assert.equal(e.ai.shield.guards.length,10);assert.equal(e.ai.shieldAt.length,0);
+});
 test('熔庭首次失守可补救，暂停和购物冻结目标，三枚冷却芯才能放出首领',()=>{
   const g=game(3),f=V.FieldObjectives,boss=V.Levels.bosses(3)[0];
   g.time=33;f.update(g,1/60);assert.equal(g.field.phase,'cell');
@@ -280,6 +315,55 @@ test('终战大额伤害受两次护盾限制，击杀后仍须撤离',()=>{
   assert.equal(s.wardBreaks,2);assert.equal(f.limitDamage(g,e,1e9),1e9);
   g.enemies.requiredKilled=1;fieldSteps(g,.02);assert.equal(s.phase,'exit');assert.equal(s.finished,false);
   g.time=g.levelDef.duration;V.Game.clearLevel(g);assert.equal(g.failedClear,true);
+});
+test('不选镜也会定时锁定脚下，慢速猎人可从角落走出，投影破盾不发选镜奖励',()=>{
+  const g=game(5),s=g.field,p=g.player,f=V.FieldObjectives,rule=C.STAR_MIRROR,dt=1/60;
+  const e=V.Enemies.spawnBoss(g.enemies,g,V.Levels.bosses(5).find(b=>b.mirrors));
+  s.phase='boss';s.completed=4;
+  stand(g,{x:g.world.pad+p.radius,y:g.world.pad+p.radius});
+  p.hp=p.maxHp/2;p.stageSpeedMul=.7;
+  V.Enemies.hurt(g,e,e.maxHp,false);
+  fieldSteps(g,rule.projectAfter-dt);assert.equal(s.phase,'bait');
+  fieldSteps(g,dt);assert.equal(s.phase,'impact');assert.equal(s.branch,-1);
+  assert.equal(s.impactCenter.x,p.x);assert.equal(s.impactCenter.y,p.y);
+  const start=g.time,landing=s.impactAt,hp=p.hp,goal=s.targets[0];
+  assert.ok(Math.hypot(goal.x-p.x,goal.y-p.y)>rule.radius+p.radius+goal.radius);
+  fieldSteps(g,.4);
+  fieldSteps(g,landing-g.time,()=>{
+    const dx=goal.x-p.x,dy=goal.y-p.y,d=Math.hypot(dx,dy);
+    if(d>2)V.Player.update(p,dt,g.world,{x:dx/d,y:dy/d});
+  });
+  assert.ok(g.time<=start+rule.windup+dt);assert.equal(s.wardBreaks,1);assert.equal(p.hp,hp);
+  assert.equal(s.integrity,2);assert.equal(f.limitDamage(g,e,100),100);
+});
+test('终章原地等两次落星会失守，冻结在暂停或商店时不会吃掉躲避时间',()=>{
+  const g=game(5),s=g.field,r=C.STAR_MIRROR,dt=1/60;
+  s.phase='boss';s.completed=4;
+  V.FieldObjectives.limitDamage(g,{hp:100,maxHp:100,bossEntry:{mirrors:true}},50);
+  fieldSteps(g,r.projectAfter);assert.equal(s.phase,'impact');
+  const left=s.impactAt-g.time;
+  V.Game.pause(g);V.Game.step(g,20);V.Game.resume(g);
+  V.Game.openShop(g);V.Game.step(g,20);V.Game.closeShop(g);
+  assert.equal(s.impactAt-g.time,left);
+  fieldSteps(g,r.windup);assert.equal(s.integrity,1);assert.equal(s.wardBreaks,0);
+  fieldSteps(g,r.projectAfter+r.windup+dt);
+  assert.equal(s.phase,'lost');assert.ok(s.failed);assert.equal(s.wardBreaks,0);
+});
+test('赤镜能实际打断落星司钟并增伤，青镜只给守镜人回复',()=>{
+  for(const branch of [0,1]){
+    const g=game(5),s=g.field,r=C.STAR_MIRROR,p=g.player;
+    const e=V.Enemies.spawnBoss(g.enemies,g,V.Levels.bosses(5).find(b=>b.mirrors));
+    s.phase='boss';s.completed=4;p.hp=p.maxHp/2;
+    const hp=p.hp;
+    V.Enemies.hurt(g,e,e.maxHp,false);
+    stand(g,s.targets[branch]);fieldSteps(g,1/60);assert.equal(s.phase,'impact');
+    assert.equal(V.Encounters.staggerBoss(g,2),false);
+    stand(g,s.targets[0]);fieldSteps(g,r.windup);
+    assert.equal(s.wardBreaks,1);
+    assert.equal(e.encounterAI.stun,branch===0?r.redStun:0);
+    assert.equal(p.hp-hp,branch===1?Math.ceil(p.maxHp*r.blueHeal):0);
+    const before=e.hp;V.Enemies.hurt(g,e,100,false);assert.equal(before-e.hp,branch===0?135:100);
+  }
 });
 test('战役个人榜通关优先、快者在前；无尽按生存时长排名',()=>{
   const stored=V.Save.load();stored.top=[];stored.endless.top=[];V.Save.persist(stored);

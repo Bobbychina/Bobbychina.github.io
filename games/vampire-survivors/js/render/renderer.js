@@ -305,6 +305,15 @@
         ctx.strokeStyle='#acdbff';ctx.lineWidth=4;ctx.setLineDash([10,5]);ctx.beginPath();
         ctx.arc(boss.x,boss.y,boss.radius+15,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
       }
+      if(s.phase==='impact') {
+        // The warning and the dodge check use the same fixed point and radius.
+        var center=s.impactCenter, rule=VS.Config.STAR_MIRROR;
+        var progress=U.clamp(1-(s.impactAt-g.totalTime-g.time)/rule.windup,0,1);
+        ctx.fillStyle='#ff675d40';ctx.strokeStyle='#ff897d';ctx.lineWidth=3;
+        ctx.beginPath();ctx.arc(center.x,center.y,rule.radius,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.strokeStyle='#ffe0b4';ctx.beginPath();
+        ctx.arc(center.x,center.y,rule.radius*progress,0,Math.PI*2);ctx.stroke();
+      }
       if(s.phase==='travel' && s.goal) {
         ctx.beginPath();ctx.moveTo(s.cart.x,s.cart.y);ctx.lineTo(s.goal.x,s.goal.y);
         ctx.strokeStyle='#bfdfb67a';ctx.lineWidth=3;ctx.setLineDash([12,10]);ctx.stroke();ctx.setLineDash([]);
@@ -671,6 +680,17 @@
         ctx.beginPath();
         ctx.arc(boss.x, boss.y, boss.radius + 12, 0, U.TAU);
         ctx.fill();
+        ctx.globalAlpha = 0.9;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (var gi = 0; gi < ai.shield.guards.length; gi++) {
+          var guard = ai.shield.guards[gi];
+          if (guard.dead) continue;
+          var radius = guard.radius + 5;
+          ctx.moveTo(guard.x + radius, guard.y);
+          ctx.arc(guard.x, guard.y, radius, 0, U.TAU);
+        }
+        ctx.stroke();
         ctx.restore();
       } else if (ai.enraged) {
         ctx.save();

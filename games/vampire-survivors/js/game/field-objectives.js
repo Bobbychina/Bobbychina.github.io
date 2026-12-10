@@ -98,11 +98,11 @@
     s.integrity--;s.clean=0;g.fieldStats.missed++;mark(g,'miss',old);
     if(!s.integrity) {
       s.failed={exit:'撤离信标熄灭',travel:'灯车失去护送',switch:'灯车道岔失守',
-        bait:'星镜未能击破首领护层',impact:'落星击中了守镜人，首领护层未破',focus:'裂隙吞没了星镜',
+        impact:'落星击中了守镜人，首领护层未破',focus:'裂隙吞没了星镜',
         tide:'合潮冲破防线',bridge:'灯车未能通过断桥'}[old] || (names[s.kind]+'防线失守');
       phase(g,'lost');return;
     }
-    if(old==='exit'||old==='bait'||old==='travel') {
+    if(old==='exit'||old==='travel') {
       s.until=clock(g)+(old==='travel'?Math.max(45,(s.legLength-s.meters)/s.escortSpeed+35):45);
       if(old==='travel')s.leash=42;
       return;
@@ -255,7 +255,22 @@
     return !!g.field && g.field.completed>=entry.fieldGoal;
   }
   function offerMirrors(g,s) {
-    phase(g,'bait',choiceSites(g,s,g.player,'赤镜 · 反照','青镜 · 回护',315),58);
+    s.projectAt=clock(g)+C.STAR_MIRROR.projectAfter;
+    phase(g,'bait',choiceSites(g,s,g.player,'赤镜 · 反照','青镜 · 回护',C.STAR_MIRROR.distance),0);
+  }
+  function lockMeteor(g,s,i) {
+    var p=g.player, rule=C.STAR_MIRROR;
+    s.branch=i;
+    s.impactCenter={x:p.x,y:p.y};
+    s.mirror=i<0?s.impactCenter:s.targets[i];
+    s.impactAt=clock(g)+rule.windup;
+    var inward=Math.atan2(g.world.h/2-p.y,g.world.w/2-p.x);
+    var angle=p.moving?Math.atan2(p.facing.y,p.facing.x):inward;
+    var exit=inWorld(g,p,angle,155,'离开红圈',TEAL,40);
+    if(distance(p,exit)<rule.radius+p.radius+exit.radius)
+      exit=inWorld(g,p,inward,155,'离开红圈',TEAL,40);
+    phase(g,'impact',[exit],0);
+    mark(g,'meteor_lock',i<0?'projected':i===0?'red':'blue');
   }
   function limitDamage(g,e,damage) {
     var s=g.field;
@@ -329,20 +344,19 @@
         break;
       case 'bait':
         i=s.targets.findIndex(function(p){return near(g.player,p,p.radius);});
-        if(i>=0){
-          s.branch=i;s.impactAt=t+1.85;s.mirror=s.targets[i];
-          s.impactCenter={x:g.player.x,y:g.player.y};
-          strike(g,s.impactCenter,85,1.85);
-          var out=inWorld(g,g.player,Math.atan2(g.player.y-s.mirror.y,g.player.x-s.mirror.x),185,'离开落点',TEAL,40);
-          phase(g,'impact',[out],0);mark(g,'meteor_lock');
-        }
+        if(i>=0 || t+1e-8>=s.projectAt)lockMeteor(g,s,i);
         break;
       case 'impact':
-        if(t>=s.impactAt){
-          if(near(g.player,s.impactCenter,85+g.player.radius)){missed(g);return;}
+        if(t+1e-8>=s.impactAt){
+          var center=s.impactCenter;
+          bloom(g,center,GOLD);
+          if(near(g.player,center,C.STAR_MIRROR.radius+g.player.radius)){
+            VS.Player.takeDamage(g.player,stagedDamage(g),g,center.x,center.y,{source:'落星'});
+            missed(g);return;
+          }
           s.wardBreaks++;
-          if(s.branch)heal(g,.12);
-          else if(g.enemies.boss)VS.Encounters.staggerBoss(g,2.8);
+          if(s.branch===1)heal(g,C.STAR_MIRROR.blueHeal);
+          if(s.branch===0)VS.Encounters.staggerBoss(g,C.STAR_MIRROR.redStun,'queen');
           bloom(g,s.mirror,ICE);phase(g,'boss');mark(g,'shield_broken');
         }
         break;
@@ -383,8 +397,8 @@
         text='进入亮圈击杀 '+s.charge+'/'+s.quota+' · 光位 '+(s.sector+1)+'/3';
         frac=s.charge/s.quota;break;
       case 'boss': title='迎击守关者';text='击破首领后前往撤离信标';break;
-      case 'bait': title='引星破盾 '+(s.wardBreaks+1)+'/2';text='靠近一面镜诱导落星。赤镜震晕首领，青镜回血';break;
-      case 'impact': title='落星已锁定';text='离开红圈才能反照破盾，向任意方向躲开';break;
+      case 'bait': title='引星破盾 '+(s.wardBreaks+1)+'/2';text='赤镜震晕，青镜回血。未选镜时，落星会锁定脚下';break;
+      case 'impact': title='落星已锁定';text='走出红圈即可破盾，任意方向都能躲';break;
       case 'exit': title='撤离';text='到达青色信标即可结束本章';break;
       case 'lost': text=s.failed;break;
     }
@@ -395,6 +409,8 @@
     if(holds[s.phase] && s.held>=0)frac=Math.min(1,s.hold/holds[s.phase]);
     return {title:title,text:text,targets:s.targets,progress:frac,integrity:s.integrity,
       left:s.phase==='summon'?Math.max(0,Math.ceil(s.arrival-g.time)):
+        s.phase==='bait'?Math.max(0,Math.ceil(s.projectAt-t)):
+        s.phase==='impact'?Math.max(0,Math.ceil(s.impactAt-t)):
         s.phase==='tide'?Math.max(0,Math.ceil(s.pulseAt-t)):s.until?Math.max(0,Math.ceil(s.until-t)):null};
   }
   VS.register('FieldObjectives',{reset:reset,enter:enter,update:update,killed:killed,

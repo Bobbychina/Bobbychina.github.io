@@ -233,8 +233,10 @@
     bosses:[{at:0,fieldGoal:2,type:'emberColossus',hpTarget:43000,name:'偏轨镜卫',
       tip:'偏 轨 镜 卫',sub:'镜卫已出场，后续镜阵仍可推进',reward:'levelUp',kit:false},
       {at:0,fieldGoal:4,type:'rimeQueen',hpTarget:89000,name:'落星司钟',mirrors:true,
-        tip:'落 星 司 钟',sub:'两层星镜护盾 · 将落星引到镜台，再离开红圈',reward:'levelUp',requireKill:true,kit:false}]
+        tip:'落 星 司 钟',sub:'两次落星，走出红圈破盾。抢赤镜可震晕，抢青镜可回血。',reward:'levelUp',requireKill:true,kit:false}]
   });
+
+  C.STAR_MIRROR = { distance: 170, projectAfter: 2.25, windup: 1.45, radius: 66, redStun: 2.8, blueHeal: 0.12 };
 
   /* ---------------- 章节主题（地表 / 网格 / 装饰线的配色） ---------------- */
 

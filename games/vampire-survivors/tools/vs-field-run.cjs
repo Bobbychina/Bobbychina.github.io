@@ -8,7 +8,7 @@ const {createHash} = require('node:crypto');
 const args = Object.fromEntries(process.argv.slice(2).map(v=>v.split('=')));
 const local = path.resolve(__dirname,'..'), source = path.resolve(args.source || local);
 const policy = {idleAt:Number(args.idleAt || 1e9), idleChapter:Number(args.idleChapter || 0),
-  idleShield:args.idleShield==='1',branch:args.branch || 'mixed', cap:Number(args.cap || (args.mode==='endless'?2700:3400))};
+  idleShield:args.idleShield==='1',traceBoss:args.traceBoss==='1',branch:args.branch || 'mixed', cap:Number(args.cap || (args.mode==='endless'?2700:3400))};
 if (!args.out || !Number.isFinite(policy.idleAt) || !Number.isFinite(policy.cap) || policy.cap<=0) throw Error('Provide out=... and valid game time limits');
 function one(text, from, to) {
   if (text.split(from).length!==2) throw Error('Review adapter no longer matches '+from);
@@ -16,7 +16,41 @@ function one(text, from, to) {
 }
 function install(policy) {
   let stopped=false, seen=0;
+  let lastBoss=null, lastState='', wave=null;
+  if(policy.traceBoss){
+    const summon=VS.Enemies.summonMinions;
+    VS.Enemies.summonMinions=function(state,...args){
+      const start=state.list.length, made=summon.call(this,state,...args);
+      if(state.boss?.ai?.shield){
+        wave={boss:state.boss,guards:state.list.slice(start,start+made)};
+      }
+      return made;
+    };
+  }
+  function recordBoss(g,event){
+    const boss=g.enemies.boss;
+    if(wave && wave.guards.every(e=>e.dead)){
+      event('boss_guards_clear',{boss:wave.boss.name,guards:wave.guards.length,
+        otherAlive:g.enemies.list.filter(e=>!e.dead&&!e.boss).length});
+      wave=null;
+    }
+    if(boss!==lastBoss && lastBoss){
+      event('boss_protection',{boss:lastBoss.name,state:'gone',dead:!!lastBoss.dead});
+      lastState='';wave=null;
+    }
+    lastBoss=boss;
+    if(!boss)return;
+    const mirror=boss.bossEntry?.mirrors && ['bait','impact'].includes(g.field?.phase);
+    const state=boss.dead || g.field?.failed ? 'ended' :
+      mirror || boss.ai?.invuln>0 ? 'immune' : boss.ai?.shield ? 'reduced' : 'open';
+    if(state!==lastState){
+      event('boss_protection',{boss:boss.name,state,chapter:g.level+1,hp:boss.hp});
+      lastState=state;
+    }
+    if(!boss.ai?.shield)wave=null;
+  }
   function record(g,event) {
+    if(policy.traceBoss)recordBoss(g,event);
     if (g.fieldStats) {
       for (const e of g.fieldStats.recent) {
         if(e.seq>seen){event('field_action',e);seen=e.seq;}

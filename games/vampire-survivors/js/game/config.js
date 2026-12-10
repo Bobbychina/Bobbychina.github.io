@@ -294,7 +294,7 @@
 
   C.BOSS = {
     SCHEDULE: [
-      {at:220,type:'boss',name:'尸潮之王',tip:'尸潮之王',sub:'击碎护盾召唤物，再对本体集中输出。',reward:'firstBoss',hpTarget:2450}
+      {at:220,type:'boss',name:'尸潮之王',tip:'尸潮之王',sub:'击倒蓝环护卫可提前破盾，趁虚弱集中攻击。',reward:'firstBoss',hpTarget:2450}
     ],
     ENTRY_SHAKE: 16,      // 登场时的镜头震动
     MINION_BATCH: 0,      // 登场不带小怪（Boss 战期间常规刷怪仍然停）
@@ -313,14 +313,14 @@
          暴怒（33%~0%）  ：再解锁螺旋弹幕与冲撞，出手更快、冷却更短 */
     SHOT_MAX: 320,        // 场上敌方弹幕上限（到顶就不再发射，保性能）
     MINION_MAX: 24,       // Boss 小弟的同时存在上限（打 Boss 时常规刷怪是停的，多放点才够压力）
-    /* 护盾阶段（"配队思路"的核心）：血量跌破阈值时 Boss 无敌 + 召唤一波小弟，
-       必须把这一波清掉才破盾、才能继续输出 —— 逼玩家在"清小怪"和"打 Boss"之间做取舍，
-       也顺手惩罚纯单体 / 纯 AoE 的极端构筑。 */
     SHIELD: {
       AT: [0.62, 0.30],   // 这两档血量触发（按 maxHp 比例，从高到低只触发一次）
-      WAVE: [8, 10],      // 每档召唤几只
-      IFRAME: 2.5,        // 破盾后 Boss 会有一段"虚弱期"（其实是给玩家的输出窗口）
-      VULN_BONUS: 1.35    // 虚弱期受伤倍率（打得好 → 收益大）
+      WAVE: [8, 10],
+      IMMUNE_TIME: 0.65,  // 起盾后完全免伤的最长时间（游戏秒）
+      MAX_TIME: 3,        // 含起盾时间；本波护卫全灭可提前结束
+      DAMAGE_MUL: 0.5,    // 起盾之后的剩余护盾期可对本体造成一半伤害
+      WEAK_TIME: 2.5,
+      VULN_BONUS: 1.35
     },
     ENRAGE: { AT: 0.18, CD_MUL: 0.55, SPEED_MUL: 1.35, SHOT_DMG_MUL: 1.25 },
     PHASES: [

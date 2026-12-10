@@ -191,7 +191,18 @@
             var cur = Math.min(Math.round(boss.hp), Math.round(boss.maxHp));
             dom.bossHpText.textContent = U.group(cur) + ' / ' + U.group(Math.round(boss.maxHp));
           }
-          if (dom.bossName) dom.bossName.textContent = boss.name || '尸潮之王';
+          if (dom.bossName) {
+            var name = boss.name || '尸潮之王', ai = boss.ai;
+            if (ai && ai.shield) {
+              name += ai.invuln > 0 ? ' · 起盾' : ' · 减伤' + Math.round((1-VS.Config.BOSS.SHIELD.DAMAGE_MUL)*100) + '%';
+              name += ' ' + (Math.ceil((ai.invuln || ai.shield.left)*10)/10).toFixed(1) + '秒';
+            } else if (ai && ai.weakT > 0) name += ' · 虚弱';
+            else if (boss.bossEntry && boss.bossEntry.mirrors && game.field) {
+              if (game.field.phase === 'bait') name += ' · 选镜';
+              if (game.field.phase === 'impact') name += ' · 躲落星';
+            }
+            if (dom.bossName.textContent !== name) dom.bossName.textContent = name;
+          }
         } else {
           dom.bossBar.hidden = true;
         }

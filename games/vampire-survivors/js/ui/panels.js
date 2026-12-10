@@ -48,7 +48,7 @@
     VS.Levels.list().slice(2).forEach(function (level) {
       html += '<div class="arsenal-entry"><p><b>' + level.name + ' · ' + level.subtitle + '</b> · ' + (level.field?'时限 ':'') + U.formatTime(level.duration) + '</p><p>' +
         (level.field === 'convoy' ? '踩道岔选路，在灯车光圈内护送。近道有伏击，绕行到站回血。遇到断桥时可贴身夺钥，也可绕绞盘一圈半。' :
-          level.field === 'prism' ? '选择赤镜或青镜，在三个光位内清敌。合潮来时守住赤阵或跟随青灯。终战时靠近镜台诱导落星，锁定后立刻离开。' :
+          level.field === 'prism' ? '选择赤镜或青镜，在三个光位内清敌。合潮来时守住赤阵或跟随青灯。终战时走出落星红圈可破盾，提前抢镜另有震晕或回血。' :
           level.mechanic === 'frost' ? '寒潮累积寒意，高寒意减速。靠近金色暖灯回温。' :
           '将三枚冷却芯运到排口，再到鸣炉台立即召来巨像，也可留场整备。急排会引敌，缓排能回血。地火另有青色卸压阀。') + '</p>';
       level.bosses.forEach(function (boss) {
