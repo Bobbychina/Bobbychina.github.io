@@ -228,3 +228,58 @@
   .tidal-journal :is(.journal-cover-art, .side, .journal-arrow, .post-return, .journal-back) { display: none; }
   .tidal-journal .articlewrap, .tidal-journal .journal-cover { display: block; }
 }
+
+
+/* Legacy production writing console: keep its existing controls and routes,
+   but give the writing surface priority. The newer console has its own layout. */
+.tidal-editor #editView:not(:has(#editorSurface)) > .main { min-width: 0; }
+.tidal-editor #editView:not(:has(#editorSurface)) #fBody {
+  min-height: clamp(420px, 68dvh, 1100px);
+  font-family: var(--mono);
+}
+@media (min-width: 1040px) {
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 290px);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+    gap: 12px 24px;
+    align-content: start;
+    align-items: start;
+    padding: 20px clamp(18px, 2.5vw, 40px);
+  }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row { margin: 0; }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row:has(#fTitle) { display: contents; }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row > div:has(#fTitle) { grid-area: 1 / 1; min-width: 0; }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row > div:has(#fSlug) { grid-area: 1 / 2; min-width: 0; }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row:has(#fDate) {
+    grid-column: 2; grid-row: 2 / 4; display: grid; grid-template-columns: minmax(0,1fr); gap: 12px;
+  }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row:has(#fSummary) { grid-area: 4 / 2; }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row:has(#btnSave) {
+    grid-area: 2 / 1; position: sticky; top: 0; z-index: 3;
+    background: var(--journal-panel); padding: 8px 0; border-bottom: 1px solid var(--journal-edge);
+  }
+  .tidal-editor #editView:not(:has(#editorSurface)) :is(#editPane,#prevPane) {
+    grid-column: 1; grid-row: 3 / 6; min-width: 0; align-self: stretch;
+  }
+  .tidal-editor #editView:not(:has(#editorSurface)) #pubHint { grid-column: 1; grid-row: 6; }
+  .tidal-editor #editView:not(:has(#editorSurface)) #fTitle {
+    font-size: clamp(23px,2.1vw,32px); line-height: 1.35;
+  }
+  .tidal-editor #editView:not(:has(#editorSurface)) #prevPane {
+    max-height: none; min-height: 420px; overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 760px) {
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main { display: flex; flex-direction: column; gap: 12px; }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row { margin: 0; }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row:has(#fTitle) { display: contents; }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row > div:has(#fTitle) { order: 0; width: 100%; }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row:has(#btnSave) { order: 1; }
+  .tidal-editor #editView:not(:has(#editorSurface)) :is(#editPane,#prevPane) { order: 2; min-width: 0; }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row > div:has(#fSlug) { order: 3; width: 100%; }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row:has(#fDate) { order: 4; }
+  .tidal-editor #editView:not(:has(#editorSurface)) > .main > .row:has(#fSummary) { order: 5; }
+  .tidal-editor #editView:not(:has(#editorSurface)) #pubHint { order: 6; }
+}
