@@ -1,0 +1,153 @@
+{
+  "units": "metres and seconds unless explicitly labelled; negative signed gap indicates penetration",
+  "method": "120 Hz game simulation, 60 Hz WebGL samples. Ball-to-hand gap is the distance to the nearest skinned triangle surface minus the 121 mm ball radius. Rigid planted position and gravity checks are independent of the solver.",
+  "skin": {
+    "outsoleVertices": 1162,
+    "handTrianglesLeftRight": [
+      3155,
+      3155
+    ]
+  },
+  "sprint": {
+    "sole": "left shoe, mesh vertex 382",
+    "timeSeconds": [
+      0.45,
+      0.5666666666666667
+    ],
+    "fixedCameraBefore": [
+      {
+        "world": [
+          0.0005146344568356526,
+          0.006008647915002108,
+          6.408579694633242
+        ],
+        "xy": [
+          519.6893806670017,
+          531.6383515447035
+        ],
+        "time": 0.45
+      },
+      {
+        "world": [
+          0.05036314558445344,
+          0.004873312716673545,
+          5.872872653014625
+        ],
+        "xy": [
+          292.50683669175135,
+          536.2664990609699
+        ],
+        "time": 0.5666666666666667
+      }
+    ],
+    "fixedCameraAfter": [
+      {
+        "world": [
+          -0.06155221565470162,
+          0.00954909096068754,
+          6.300299156621101
+        ],
+        "xy": [
+          481.420712874824,
+          538.897164388803
+        ],
+        "time": 0.45
+      },
+      {
+        "world": [
+          -0.06155218053311182,
+          0.009549085985524272,
+          6.300299263845778
+        ],
+        "xy": [
+          481.420754598192,
+          538.8971605759106
+        ],
+        "time": 0.5666666666666667
+      }
+    ],
+    "endpointTravelBeforeCm": 53.80212900075715,
+    "endpointTravelAfterMm": 0.00011283021517959985,
+    "peakTravelFromFirstPointAfterMm": 0.00026071197571309024,
+    "playerHorizontalTravelAfterCm": 72.32347005089034,
+    "pointHeightAfterMm": [
+      9.549085985524272,
+      9.549548899009372
+    ]
+  },
+  "dribble": {
+    "run": {
+      "before": {
+        "detachedDownAccel": [
+          -61.108,
+          -36.639,
+          -11.832
+        ],
+        "handSurfaceCm": [
+          -11.375,
+          -3.374,
+          52.215
+        ],
+        "samples": 14
+      },
+      "after": {
+        "detachedDownAccel": [
+          -9.81,
+          -9.81,
+          -9.81
+        ],
+        "handSurfaceCm": [
+          0.08,
+          17.124,
+          69.591
+        ],
+        "samples": 34
+      },
+      "series": "minimum / median / maximum; acceleration samples are at least 3 cm from either hand and clear of floor impacts"
+    },
+    "dribble": {
+      "before": {
+        "detachedDownAccel": [
+          -20.375,
+          -20.375,
+          -20.375
+        ],
+        "handSurfaceCm": [
+          -7.548,
+          -3.446,
+          46.785
+        ],
+        "samples": 11
+      },
+      "after": {
+        "detachedDownAccel": [
+          -9.81,
+          -9.81,
+          -9.81
+        ],
+        "handSurfaceCm": [
+          0.08,
+          8.446,
+          69.579
+        ],
+        "samples": 34
+      },
+      "series": "minimum / median / maximum; acceleration samples are at least 3 cm from either hand and clear of floor impacts"
+    }
+  },
+  "fakeGuideMinimumCm": {
+    "fake-left": 60.04505366403659,
+    "fake-right": 59.29283898006086
+  },
+  "minimumGapDuringEntireShotSequenceMm": -0.15382745560511835,
+  "freeThrowSettledGripMm": {
+    "l": [
+      0.6343779007596806,
+      0.634541212229292
+    ],
+    "r": [
+      0.8000123265192033,
+      0.8000291393745335
+    ]
+  }
+}

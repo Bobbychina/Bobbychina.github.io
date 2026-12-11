@@ -1,0 +1,146 @@
+{
+  "browser": "160.0.8195.19",
+  "executable": "chrome-headless-shell.exe",
+  "view": [
+    1920,
+    1080
+  ],
+  "latency": [
+    20.19999998807907,
+    22.299999982118607,
+    21.80000001192093,
+    31.5,
+    32.70000001788139,
+    22,
+    21.099999994039536,
+    21.19999998807907,
+    23.099999994039536,
+    23.5,
+    23.099999994039536,
+    22.5
+  ],
+  "quality": {
+    "高": {
+      "samples": 300,
+      "drawn": 300,
+      "renderedFps": 60,
+      "p50": 16.69999999999891,
+      "p95": 16.700000000000728,
+      "callsPerFrame": 463
+    },
+    "中": {
+      "samples": 300,
+      "drawn": 300,
+      "renderedFps": 60,
+      "p50": 16.69999999999891,
+      "p95": 16.799999999999272,
+      "callsPerFrame": 228
+    },
+    "低": {
+      "samples": 300,
+      "drawn": 300,
+      "renderedFps": 60,
+      "p50": 16.69999999999709,
+      "p95": 16.799999999999272,
+      "callsPerFrame": 118
+    }
+  },
+  "errors": [],
+  "missing": [],
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5070 Laptop GPU (0x00002D58) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "audio": [
+    {
+      "length": 240000,
+      "rate": 48000,
+      "peak": 0.541,
+      "rms": 0.1322,
+      "loop": true
+    },
+    {
+      "length": 27841,
+      "rate": 48000,
+      "peak": 0.88,
+      "rms": 0.1641,
+      "loop": false
+    },
+    {
+      "length": 20160,
+      "rate": 48000,
+      "peak": 0.517,
+      "rms": 0.1095,
+      "loop": false
+    },
+    {
+      "length": 48000,
+      "rate": 48000,
+      "peak": 0.82,
+      "rms": 0.1265,
+      "loop": false
+    },
+    {
+      "length": 57600,
+      "rate": 48000,
+      "peak": 0.785,
+      "rms": 0.116,
+      "loop": false
+    },
+    {
+      "length": 28800,
+      "rate": 48000,
+      "peak": 0.856,
+      "rms": 0.1671,
+      "loop": false
+    },
+    {
+      "length": 24000,
+      "rate": 48000,
+      "peak": 0.798,
+      "rms": 0.1486,
+      "loop": false
+    },
+    {
+      "length": 33600,
+      "rate": 48000,
+      "peak": 0.693,
+      "rms": 0.2713,
+      "loop": false
+    },
+    {
+      "length": 124800,
+      "rate": 48000,
+      "peak": 0.754,
+      "rms": 0.1343,
+      "loop": false
+    }
+  ],
+  "productionSmoke": {
+    "resources": [
+      "/",
+      "/assets/BarlowCondensed-BoldItalic.ttf",
+      "/assets/BarlowCondensed-SemiBold.ttf",
+      "/assets/asphalt-normal.jpg",
+      "/assets/asphalt.jpg",
+      "/assets/athlete.glb",
+      "/assets/block.glb",
+      "/assets/brick-normal.jpg",
+      "/assets/brick.jpg",
+      "/assets/court-motion.glb",
+      "/assets/index-B7_Hmjnl.js",
+      "/assets/index-DPH-eYGF.css",
+      "/assets/skin-away.jpg",
+      "/assets/skin-home.jpg",
+      "/assets/street-light.hdr"
+    ],
+    "failed": [],
+    "errors": [],
+    "external": [],
+    "interfaceScreens": 16,
+    "webgl2": true
+  },
+  "latencyMedianMs": 22.4,
+  "method": {
+    "frame": "300 requestAnimationFrame intervals per quality, counting intervals with actual WebGL2 draws. 1920x1080, devicePixelRatio 1.",
+    "latency": "12 fresh possessions, from browser keydown to a visible shot meter plus one animation frame. Physical keyboard and display latency are excluded.",
+    "audio": "PCM sampled at Web Audio source buffers. Loudspeaker output and listener perception were not measured."
+  }
+}

@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- 应用入口。资源全部从当前站点读取，WebGL2 画面与键鼠 HUD 共用一个视口。 -->
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#211f1b"><title>BLACKTOP 21 · 半场街球</title>
+<link rel="icon" href="data:,"><link rel="preload" href="/games/blacktop-21/assets/BarlowCondensed-BoldItalic.ttf" as="font" type="font/ttf" crossorigin>
+  <script type="module" crossorigin src="/games/blacktop-21/assets/index-k-uvKMHf.js"></script>
+  <link rel="stylesheet" crossorigin href="/games/blacktop-21/assets/index-DgD3HZ3B.css">
+</head><body>
+<main id="arena" data-screen="loading">
+  <canvas id="court" aria-label="实时三维篮球场" tabindex="-1"></canvas>
+  <div class="scrim"></div>
+  <header class="mast">
+    <div class="brand" aria-label="Blacktop Basketball"><span class="ball-mark" aria-hidden="true"><i></i></span><span>BLACKTOP<small>BASKETBALL</small></span></div>
+    <div class="tools">
+      <button id="sound" class="utility" aria-label="切换音效" aria-pressed="true"><span aria-hidden="true">◖))</span><span class="sound-label">音效开</span></button>
+      <button id="settings" class="utility"><span class="sliders" aria-hidden="true"></span>设置</button>
+      <button id="pause" class="utility" hidden>Ⅱ　暂停</button>
+    </div>
+  </header>
+  <section class="intro" id="intro" hidden>
+    <div class="eyebrow"><i></i> 半场街球 <span>/</span> 1 ON 1</div>
+    <h1>BLACKTOP<span>21<span class="period">.</span></span></h1>
+    <p class="rules">一块半场，两名球员。先得 <b>21</b> 分获胜。</p>
+    <div class="actions"><button id="start" class="primary">进入球场 <span aria-hidden="true">↗</span></button><button id="help" class="textbtn">操作说明 <span aria-hidden="true">＋</span></button></div>
+  </section>
+  <div class="venue" id="venue" hidden><i></i><span>FRANKLIN PARK<small>室外沥青球场</small></span></div>
+  <section id="hud" hidden aria-label="比赛信息">
+    <div class="scorebug"><div><span class="scoretag">HOME</span><span>你</span><b id="homeScore">00</b></div><div><span class="scoretag">AWAY</span><span>对手</span><b id="awayScore">00</b></div>
+    <footer><i></i><span id="poss">你的球权</span><span>先到 21</span></footer></div>
+    <div class="feedback" id="feedback" aria-live="polite"><strong></strong><small></small></div>
+    <div class="playerbar"><span class="jersey">21</span><div><b>主场球员</b><small>体力 <span id="energyText">100</span></small><div class="energy"><i id="energy"></i></div></div></div>
+    <div class="shotmeter" id="shotmeter" hidden><div class="meter-caption"><b>出手时机</b><span id="power">0%</span></div><div class="meter"><i class="sweet" id="sweet"></i><i id="needle"></i></div></div>
+    <div class="hint" id="hint"></div>
+  </section>
+  <div class="load" id="load" role="status"><span class="loader"></span><b>正在打开球场</b><small id="loadDetail">载入球员、扫描材质和物理世界</small></div>
+  <section id="dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" hidden><div class="panel">
+   <div class="panelhead"><h2 id="dialogTitle"></h2><button id="close" class="close" aria-label="关闭">×</button></div><div id="dialogBody"></div>
+  </div></section>
+  <div id="replayHud" class="replay-hud" hidden><b>末球轨迹回放</b><button class="utility" id="skip">结束回放</button></div>
+</main></body></html>

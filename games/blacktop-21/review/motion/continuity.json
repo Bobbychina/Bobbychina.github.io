@@ -1,0 +1,596 @@
+{
+  "units": "120 Hz steps; horizontal displacement is measured at both player roots, including all dead-ball transitions. 6.2 m/s permits 0.051667 m per step.",
+  "method": "Full game, seed 42, identical player input policy; corrections change the course and duration of each game. Explicit starts and editorial replay seeks are separate timelines.",
+  "before": {
+    "ticks": 12012,
+    "score": [
+      17,
+      22
+    ],
+    "maxHorizontalMetresPerTick": 9.267436341062377,
+    "maxLiveMetresPerTick": 0.2281929800044773,
+    "movementsOver10cm": 50,
+    "deadBallToPlayOver10cm": 40,
+    "liveToLiveOver10cm": 10,
+    "returnedPossessions": 20,
+    "longestCheckSeconds": 1.1083333333342154
+  },
+  "after": {
+    "ticks": 16076,
+    "score": [
+      6,
+      22
+    ],
+    "maxHorizontalMetresPerTick": 0.05166689561353608,
+    "maxLiveMetresPerTick": 0.05166689561353608,
+    "movementsOver10cm": 0,
+    "deadBallToPlayOver10cm": 0,
+    "liveToLiveOver10cm": 0,
+    "returnedPossessions": 20,
+    "longestCheckSeconds": 4.016666666666438
+  },
+  "renderedCheckPass": {
+    "frames": 231,
+    "ticks": 506,
+    "maxSpeed": 4.600003937156169,
+    "maxCameraStep": 0.14831164386710247,
+    "received": true,
+    "score": [
+      3,
+      0
+    ],
+    "stallMs": 180
+  },
+  "largeBefore": [
+    {
+      "idx": 0,
+      "h": 4.713081196686332,
+      "before": "check",
+      "after": "play",
+      "score": [
+        2,
+        0
+      ],
+      "t": 3.083333333333325
+    },
+    {
+      "idx": 1,
+      "h": 6.407959102340313,
+      "before": "check",
+      "after": "play",
+      "score": [
+        2,
+        0
+      ],
+      "t": 3.083333333333325
+    },
+    {
+      "idx": 0,
+      "h": 2.706016031449467,
+      "before": "check",
+      "after": "play",
+      "score": [
+        2,
+        2
+      ],
+      "t": 7.875000000000181
+    },
+    {
+      "idx": 1,
+      "h": 4.515747509739053,
+      "before": "check",
+      "after": "play",
+      "score": [
+        2,
+        2
+      ],
+      "t": 7.875000000000181
+    },
+    {
+      "idx": 0,
+      "h": 1.571164986934813,
+      "before": "check",
+      "after": "play",
+      "score": [
+        2,
+        2
+      ],
+      "t": 11.533333333333319
+    },
+    {
+      "idx": 1,
+      "h": 8.5236977025239,
+      "before": "check",
+      "after": "play",
+      "score": [
+        2,
+        2
+      ],
+      "t": 11.533333333333319
+    },
+    {
+      "idx": 0,
+      "h": 2.9113401228888005,
+      "before": "check",
+      "after": "play",
+      "score": [
+        2,
+        4
+      ],
+      "t": 17.99999999999962
+    },
+    {
+      "idx": 1,
+      "h": 4.694755207484665,
+      "before": "check",
+      "after": "play",
+      "score": [
+        2,
+        4
+      ],
+      "t": 17.99999999999962
+    },
+    {
+      "idx": 0,
+      "h": 4.71923415079635,
+      "before": "check",
+      "after": "play",
+      "score": [
+        4,
+        4
+      ],
+      "t": 21.083333333332778
+    },
+    {
+      "idx": 1,
+      "h": 4.967653271805482,
+      "before": "check",
+      "after": "play",
+      "score": [
+        4,
+        4
+      ],
+      "t": 21.083333333332778
+    },
+    {
+      "idx": 0,
+      "h": 2.89203676005604,
+      "before": "check",
+      "after": "play",
+      "score": [
+        4,
+        6
+      ],
+      "t": 26.458333333332472
+    },
+    {
+      "idx": 1,
+      "h": 4.539098593871795,
+      "before": "check",
+      "after": "play",
+      "score": [
+        4,
+        6
+      ],
+      "t": 26.458333333332472
+    },
+    {
+      "idx": 0,
+      "h": 2.1041264181252064,
+      "before": "check",
+      "after": "play",
+      "score": [
+        4,
+        6
+      ],
+      "t": 30.349999999998918
+    },
+    {
+      "idx": 1,
+      "h": 9.267436341062377,
+      "before": "check",
+      "after": "play",
+      "score": [
+        4,
+        6
+      ],
+      "t": 30.349999999998918
+    },
+    {
+      "idx": 0,
+      "h": 2.916753942294426,
+      "before": "check",
+      "after": "play",
+      "score": [
+        4,
+        8
+      ],
+      "t": 39.25833333333175
+    },
+    {
+      "idx": 1,
+      "h": 4.978413564983568,
+      "before": "check",
+      "after": "play",
+      "score": [
+        4,
+        8
+      ],
+      "t": 39.25833333333175
+    },
+    {
+      "idx": 0,
+      "h": 4.717725670189774,
+      "before": "check",
+      "after": "play",
+      "score": [
+        6,
+        8
+      ],
+      "t": 42.341666666664906
+    },
+    {
+      "idx": 1,
+      "h": 6.398228569454025,
+      "before": "check",
+      "after": "play",
+      "score": [
+        6,
+        8
+      ],
+      "t": 42.341666666664906
+    },
+    {
+      "idx": 0,
+      "h": 2.7060183768331183,
+      "before": "check",
+      "after": "play",
+      "score": [
+        6,
+        10
+      ],
+      "t": 47.07499999999797
+    },
+    {
+      "idx": 1,
+      "h": 4.522181294079192,
+      "before": "check",
+      "after": "play",
+      "score": [
+        6,
+        10
+      ],
+      "t": 47.07499999999797
+    },
+    {
+      "idx": 0,
+      "h": 2.7060172833266316,
+      "before": "check",
+      "after": "play",
+      "score": [
+        9,
+        10
+      ],
+      "t": 50.208333333331126
+    },
+    {
+      "idx": 1,
+      "h": 6.302073427886227,
+      "before": "check",
+      "after": "play",
+      "score": [
+        9,
+        10
+      ],
+      "t": 50.208333333331126
+    },
+    {
+      "idx": 0,
+      "h": 2.7060132754422965,
+      "before": "check",
+      "after": "play",
+      "score": [
+        9,
+        12
+      ],
+      "t": 54.7916666666642
+    },
+    {
+      "idx": 1,
+      "h": 4.461013295526739,
+      "before": "check",
+      "after": "play",
+      "score": [
+        9,
+        12
+      ],
+      "t": 54.7916666666642
+    },
+    {
+      "idx": 0,
+      "h": 4.711564265345184,
+      "before": "check",
+      "after": "play",
+      "score": [
+        11,
+        12
+      ],
+      "t": 57.866666666664024
+    },
+    {
+      "idx": 1,
+      "h": 6.371041656236521,
+      "before": "check",
+      "after": "play",
+      "score": [
+        11,
+        12
+      ],
+      "t": 57.866666666664024
+    },
+    {
+      "idx": 0,
+      "h": 2.705999958974441,
+      "before": "check",
+      "after": "play",
+      "score": [
+        11,
+        14
+      ],
+      "t": 62.57499999999709
+    },
+    {
+      "idx": 1,
+      "h": 4.526724648770626,
+      "before": "check",
+      "after": "play",
+      "score": [
+        11,
+        14
+      ],
+      "t": 62.57499999999709
+    },
+    {
+      "idx": 0,
+      "h": 0.2110976926835724,
+      "before": "check",
+      "after": "play",
+      "score": [
+        11,
+        16
+      ],
+      "t": 70.95833333333587
+    },
+    {
+      "idx": 1,
+      "h": 4.409149193129743,
+      "before": "check",
+      "after": "play",
+      "score": [
+        11,
+        16
+      ],
+      "t": 70.95833333333587
+    },
+    {
+      "idx": 0,
+      "h": 4.719505697108112,
+      "before": "check",
+      "after": "play",
+      "score": [
+        13,
+        16
+      ],
+      "t": 74.04166666667166
+    },
+    {
+      "idx": 1,
+      "h": 6.3992265778493875,
+      "before": "check",
+      "after": "play",
+      "score": [
+        13,
+        16
+      ],
+      "t": 74.04166666667166
+    },
+    {
+      "idx": 0,
+      "h": 2.706017430593233,
+      "before": "check",
+      "after": "play",
+      "score": [
+        13,
+        18
+      ],
+      "t": 78.94166666667556
+    },
+    {
+      "idx": 1,
+      "h": 4.520017878333344,
+      "before": "check",
+      "after": "play",
+      "score": [
+        13,
+        18
+      ],
+      "t": 78.94166666667556
+    },
+    {
+      "idx": 0,
+      "h": 4.740114623484126,
+      "before": "check",
+      "after": "play",
+      "score": [
+        15,
+        18
+      ],
+      "t": 84.5583333333467
+    },
+    {
+      "idx": 1,
+      "h": 6.748786224391552,
+      "before": "check",
+      "after": "play",
+      "score": [
+        15,
+        18
+      ],
+      "t": 84.5583333333467
+    },
+    {
+      "idx": 0,
+      "h": 2.706017430593233,
+      "before": "check",
+      "after": "play",
+      "score": [
+        15,
+        20
+      ],
+      "t": 88.90833333335016
+    },
+    {
+      "idx": 1,
+      "h": 4.439320994180876,
+      "before": "check",
+      "after": "play",
+      "score": [
+        15,
+        20
+      ],
+      "t": 88.90833333335016
+    },
+    {
+      "idx": 0,
+      "h": 0.12982457171095943,
+      "before": "play",
+      "after": "play",
+      "score": [
+        15,
+        20
+      ],
+      "t": 92.6500000000198
+    },
+    {
+      "idx": 0,
+      "h": 0.1311647007483009,
+      "before": "play",
+      "after": "play",
+      "score": [
+        15,
+        20
+      ],
+      "t": 92.65833333335314
+    },
+    {
+      "idx": 1,
+      "h": 0.1265386097968501,
+      "before": "play",
+      "after": "play",
+      "score": [
+        15,
+        20
+      ],
+      "t": 92.65833333335314
+    },
+    {
+      "idx": 0,
+      "h": 0.1764779174030543,
+      "before": "play",
+      "after": "play",
+      "score": [
+        15,
+        20
+      ],
+      "t": 92.66666666668648
+    },
+    {
+      "idx": 1,
+      "h": 0.12845551325510293,
+      "before": "play",
+      "after": "play",
+      "score": [
+        15,
+        20
+      ],
+      "t": 92.66666666668648
+    },
+    {
+      "idx": 0,
+      "h": 0.17892728525400822,
+      "before": "play",
+      "after": "play",
+      "score": [
+        15,
+        20
+      ],
+      "t": 92.67500000001982
+    },
+    {
+      "idx": 1,
+      "h": 0.174764301481847,
+      "before": "play",
+      "after": "play",
+      "score": [
+        15,
+        20
+      ],
+      "t": 92.67500000001982
+    },
+    {
+      "idx": 0,
+      "h": 0.22531451374419054,
+      "before": "play",
+      "after": "play",
+      "score": [
+        15,
+        20
+      ],
+      "t": 92.68333333335316
+    },
+    {
+      "idx": 1,
+      "h": 0.17706581992162088,
+      "before": "play",
+      "after": "play",
+      "score": [
+        15,
+        20
+      ],
+      "t": 92.68333333335316
+    },
+    {
+      "idx": 0,
+      "h": 0.2281929800044773,
+      "before": "play",
+      "after": "play",
+      "score": [
+        15,
+        20
+      ],
+      "t": 92.6916666666865
+    },
+    {
+      "idx": 0,
+      "h": 4.594513228253485,
+      "before": "check",
+      "after": "play",
+      "score": [
+        17,
+        20
+      ],
+      "t": 96.00000000002247
+    },
+    {
+      "idx": 1,
+      "h": 8.12793128893914,
+      "before": "check",
+      "after": "play",
+      "score": [
+        17,
+        20
+      ],
+      "t": 96.00000000002247
+    }
+  ]
+}

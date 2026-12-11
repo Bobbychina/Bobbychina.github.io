@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!-- Continuous editorial review, exported from the live game at 30 fps. Chapters seek the locally stored comparison video. -->
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLACKTOP 21 · 动作回看</title><style>
+*{box-sizing:border-box}body{max-width:1200px;width:92%;margin:3vw auto 5vw;color:#eee9dc;background:#23241f;font:16px/1.6 system-ui,sans-serif}a{color:#e6bf94}h1{font-size:clamp(28px,5vw,52px);margin:.32em 0}video{display:block;width:100%;background:#171815}nav{display:flex;flex-wrap:wrap;align-items:center;gap:.6em;margin:1em 0 2em}button,select{cursor:pointer;color:#f5f0e5;background:#33352e;border:1px solid #746d60;padding:.45em .75em;font:inherit}figure{margin:0}img{width:100%}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:1em}figcaption{font-size:14px;color:#d0c7b6}label{margin-left:auto}
+</style></head><body><a href="../index.html">返回动作图册</a><h1>动作回看</h1>
+<p>左右画面使用相同输入、模拟步长和机位。左侧为上一版，右侧为本次修改。视频以每秒 30 帧播放。</p>
+<video id="film" controls playsinline preload="metadata" poster="run-comparison.jpg" src="comparison.mp4"></video>
+<nav aria-label="动作段落">
+<button data-frame="0">原地运球</button><button data-frame="48">持球加速</button><button data-frame="92">换手突破</button><button data-frame="143">收球跳投</button><button data-frame="197">贴防横移</button><button data-frame="247">无球跑动</button>
+<label>播放速度 <select id="rate"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select></label></nav>
+<h2>Blender 时间轴</h2><section><figure><a href="blender-curves.png"><img src="blender-curves.png" alt="步态控制骨的原始关键帧及贝塞尔曲线"></a><figcaption>步态动作的骨盆与护球手曲线，关键帧可在工程内继续编辑。</figcaption></figure>
+<figure><a href="blender-playback.png"><img src="blender-playback.png" alt="把游戏输出的逐帧骨骼与篮球带回 Blender 播放"></a><figcaption>实际游戏输出的 287 帧骨骼与篮球回放。时间轴标记对应上方六段动作。</figcaption></figure></section>
+<h2>进球后的跑位</h2><figure><a href="check-return.jpg"><img src="check-return.jpg" alt="一次进球后双方跑位和接回传的三个连续时刻"></a><figcaption>同一回合、固定场边机位。持球队员和防守者跑到各自的位置，接回传后开球。</figcaption></figure>
+<h2>冲刺时的支撑脚</h2><figure><a href="foot-comparison.jpg"><img src="foot-comparison.jpg" alt="前后两版在同一时间、同一机位追踪左鞋底顶点"></a><figcaption>黄圈标记同一个鞋底顶点，蓝线保留其起始位置。上下两行使用相同的时间、机位和裁切。</figcaption></figure>
+<h2>单手虚晃</h2><figure><a href="pump-comparison.jpg"><img src="pump-comparison.jpg" alt="同一次取消操作后，旧版双手接球，新版辅助手留在体侧"></a><figcaption>在起始位置按住投篮，再用 Q 取消。右侧能看到球继续向地面运动，辅助手留在体侧。</figcaption></figure>
+<p><a href="continuity.json">两名球员的逐步位移检查</a>　<a href="realism.json">鞋底和手球实测</a>　<a href="motion.json">关节测量</a>　<a href="comparison.mp4">打开原始视频</a></p>
+<script>const film=document.getElementById('film');document.querySelectorAll('button[data-frame]').forEach(b=>b.onclick=()=>{film.currentTime=Number(b.dataset.frame)/30;film.play().catch(()=>{});});document.getElementById('rate').onchange=e=>film.playbackRate=Number(e.target.value);</script>
+</body></html>

@@ -1,0 +1,116 @@
+{
+  "fps": 30,
+  "frames": 287,
+  "duration": 9.566666666666666,
+  "measurement": "Player-local joint coordinates, after the first 0.32 s of each take. Off-ball run ends at 1.05 s for measurement.",
+  "clips": [
+    {
+      "name": "dribble",
+      "label": "原地运球",
+      "firstFrame": 0,
+      "frames": 48,
+      "before": {
+        "balanceHandForeAftCm": 3.304,
+        "shoulderYawDegrees": 18.795,
+        "pelvisSideToSideCm": 6.087,
+        "smallestSoleYMetres": 0.005711564935813568
+      },
+      "after": {
+        "balanceHandForeAftCm": 3.304,
+        "shoulderYawDegrees": 18.795,
+        "pelvisSideToSideCm": 6.087,
+        "smallestSoleYMetres": 0.004000391723776808
+      }
+    },
+    {
+      "name": "run",
+      "label": "持球加速",
+      "firstFrame": 48,
+      "frames": 44,
+      "before": {
+        "balanceHandForeAftCm": 53.562,
+        "shoulderYawDegrees": 50.379,
+        "pelvisSideToSideCm": 8.154,
+        "smallestSoleYMetres": 0.0025151470546627003
+      },
+      "after": {
+        "balanceHandForeAftCm": 53.749,
+        "shoulderYawDegrees": 41.291,
+        "pelvisSideToSideCm": 9.492,
+        "smallestSoleYMetres": 0.003999845492751314
+      }
+    },
+    {
+      "name": "cross",
+      "label": "换手突破",
+      "firstFrame": 92,
+      "frames": 51,
+      "before": {
+        "balanceHandForeAftCm": 73.739,
+        "shoulderYawDegrees": 49.248,
+        "pelvisSideToSideCm": 15.77,
+        "smallestSoleYMetres": 0.0020000000003306817
+      },
+      "after": {
+        "balanceHandForeAftCm": 80.49,
+        "shoulderYawDegrees": 53.993,
+        "pelvisSideToSideCm": 16.612,
+        "smallestSoleYMetres": 0.003999821669894335
+      }
+    },
+    {
+      "name": "shoot",
+      "label": "收球跳投",
+      "firstFrame": 143,
+      "frames": 54,
+      "before": {
+        "balanceHandForeAftCm": 19.096,
+        "shoulderYawDegrees": 14.736,
+        "pelvisSideToSideCm": 1.192,
+        "smallestSoleYMetres": 0.003659852708166711
+      },
+      "after": {
+        "balanceHandForeAftCm": 19.095,
+        "shoulderYawDegrees": 16.905,
+        "pelvisSideToSideCm": 6.295,
+        "smallestSoleYMetres": -0.14007487509300154
+      }
+    },
+    {
+      "name": "slide",
+      "label": "贴防横移",
+      "firstFrame": 197,
+      "frames": 50,
+      "before": {
+        "balanceHandForeAftCm": 26.106,
+        "shoulderYawDegrees": 27.543,
+        "pelvisSideToSideCm": 8.964,
+        "smallestSoleYMetres": 0.002000000004522773
+      },
+      "after": {
+        "balanceHandForeAftCm": 33.791,
+        "shoulderYawDegrees": 32.415,
+        "pelvisSideToSideCm": 8.982,
+        "smallestSoleYMetres": 0.00399994627575373
+      }
+    },
+    {
+      "name": "offball",
+      "label": "无球跑动",
+      "firstFrame": 247,
+      "frames": 40,
+      "before": {
+        "balanceHandForeAftCm": 44.273,
+        "shoulderYawDegrees": 41.414,
+        "pelvisSideToSideCm": 5.696,
+        "smallestSoleYMetres": 0.0030437194408159535
+      },
+      "after": {
+        "balanceHandForeAftCm": 45.069,
+        "shoulderYawDegrees": 41.95,
+        "pelvisSideToSideCm": 5.753,
+        "smallestSoleYMetres": 0.003999635363831938
+      }
+    }
+  ]
+}
