@@ -268,12 +268,14 @@ def apply(root, state, filename, expected=None):
               'active': digest(previous_data) if previous_data is not None else None}
     atomic(state / TRANSITION, json_bytes(record), 0o600)
     try:
-        install(root, data, retire)
+        # Keep bind-mounted inodes when a workflow-only release changes the version.
+        changed = {name: value for name, value in data.items() if value != old.get(name)}
+        install(root, changed, retire)
         verify(root, hashes, retire)
         atomic(active, json_bytes({'version': version, 'files': hashes, 'transaction': stamp}), 0o600)
     finally:
         recover(root, state)
-    print(f'VERIFIED commit={version} files={len(data)} retired={len(retire)}')
+    print(f'VERIFIED commit={version} files={len(data)} updated={len(changed)} retired={len(retire)}')
 
 
 def main():

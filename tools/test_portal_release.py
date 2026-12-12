@@ -126,6 +126,24 @@ release.apply(root, state, archive, sys.argv[4])
         release.apply(self.root, self.state, redo)
         self.assertEqual((self.root / 'games/new/index.html').read_bytes(), b'new')
 
+    def test_workflow_only_release_keeps_mounted_pages_and_checks_every_hash(self):
+        files = {name: b"unchanged" for name in release.RELEASE_REQUIRED}
+        files["resources/index.html"] = files["sponsor/index.html"] = b"same content"
+        self.deploy("a", files)
+        mounted = ("index.html", "games/index.html", "resources/index.html", "sponsor/index.html")
+        before = {name: (self.root / name).stat().st_ino for name in mounted}
+        with patch.object(release, "atomic", wraps=release.atomic) as writes:
+            self.deploy("b", files)
+        self.assertEqual(before, {name: (self.root / name).stat().st_ino for name in mounted})
+        targets = [call.args[0] for call in writes.call_args_list if self.root in call.args[0].parents]
+        self.assertEqual(targets, [self.root / release.VERSION])
+        active = json.loads((self.state / release.ACTIVE).read_bytes())
+        self.assertEqual(active["version"], "b" * 40)
+        self.assertEqual(set(active["files"]), set(files) | {release.VERSION})
+        (self.root / "games/index.html").write_bytes(b"outdated")
+        self.deploy("c", files)
+        self.assertEqual((self.root / "games/index.html").read_bytes(), files["games/index.html"])
+
     def test_stale_manual_changes_are_retained(self):
         self.deploy('a', {'assets/old.css': b'a'})
         (self.root / 'assets/old.css').write_bytes(b'manual')

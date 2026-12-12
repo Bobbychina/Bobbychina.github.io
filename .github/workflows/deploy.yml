@@ -31,6 +31,7 @@ jobs:
           node tools/sync-auth-shell.mjs
           node --test tools/site-sdk.test.mjs tools/i18n.test.mjs tools/mac-access.test.mjs tools/catalog.test.mjs tools/save-flow.test.mjs tools/legacy-sync.test.mjs tools/account-session.test.mjs tools/sync-account.test.mjs
           python3 tools/test_portal_release.py
+          python3 tools/test_verify_public.py
 
       - name: i18n 自检
         run: node tools/i18n-check.mjs
@@ -58,6 +59,8 @@ jobs:
 
   deploy:
     name: 同步到东京服务器
+    outputs:
+      verified_commit: ${{ steps.public_edge.outputs.verified_commit }}
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -76,7 +79,7 @@ jobs:
           # 私钥经环境变量传入，不落进仓库、也不会回显到日志
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          # 只信任扫描到的这把主机公钥；ssh-keyscan 失败即中止（避免 TOFU 盲连）
+          # 连接使用本次采集的主机公钥。
           ssh-keyscan -T 10 -H "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null
           test -s ~/.ssh/known_hosts
 
@@ -88,48 +91,58 @@ jobs:
           set -euo pipefail
           remote="$DEPLOY_USER@$DEPLOY_HOST"
           archive="/tmp/portal-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tar.gz"
-          opts=(-i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o BatchMode=yes)
+          opts=(-i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20)
+          mounted_html() {
+            ssh "${opts[@]}" "$remote" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          service=bobbycn-agent-directory
+          if [[ "$(sudo docker inspect --format '{{.State.Running}}' "$service" 2>/dev/null || true)" == true ]]; then
+            sudo docker inspect --format '{{range .Mounts}}{{println .Source}}{{end}}' "$service" |
+              while IFS= read -r path; do
+                case "$path" in
+                  /var/www/portal/*.html) stat -c '%d:%i' -- "$path" ;;
+                esac
+              done | sort
+          fi
+          REMOTE
+          }
           scp "${opts[@]}" /tmp/portal.tar.gz "$remote:$archive"
+          before=$(mounted_html)
           ssh "${opts[@]}" "$remote" "sudo python3 -I - deploy '$archive' '$GITHUB_SHA'" < tools/portal_release.py
           echo "源站文件已逐项核验，提交 $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           ssh "${opts[@]}" "$remote" "rm -f -- '$archive'"
-          ssh "${opts[@]}" "$remote" 'bash -s' <<'REMOTE'
-          set -euo pipefail
-          # The Markdown service mounts individual public HTML files read-only.
-          # Rebind them after tar replaces their inodes during a portal update.
-          if sudo docker container inspect bobbycn-agent-directory >/dev/null 2>&1; then
-            sudo docker restart bobbycn-agent-directory >/dev/null
+          # Rebind individual HTML mounts only when a mounted inode changed.
+          after=$(mounted_html)
+          if [[ -n "$before" && -n "$after" && "$before" != "$after" ]]; then
+            ssh "${opts[@]}" "$remote" 'sudo docker restart bobbycn-agent-directory >/dev/null'
           fi
-          REMOTE
+
+      - name: 通过公网域名验证版本和页面内容
+        id: public_edge
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          set -euo pipefail
+          opts=(-i "$HOME/.ssh/deploy_key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20)
+          echo "通过公网 DNS 和 HTTPS 核对版本、三个 HTML 页面与 CSS" >> "$GITHUB_STEP_SUMMARY"
+          ssh "${opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" "python3 -I -B - '$GITHUB_SHA'" \
+            < tools/verify_public.py | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "verified_commit=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
   public_check:
     name: 公网访问与版本检查
     needs: deploy
     runs-on: ubuntu-latest
     steps:
-      - name: 检查公开版本和各入口
-        shell: bash
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 从 GitHub 运行器复查同一版本
+        env:
+          PUBLIC_VERIFIED_COMMIT: ${{ needs.deploy.outputs.verified_commit }}
         run: |
           set -euo pipefail
-          failed=0
-          echo "源站文件已核验。以下为 GitHub 运行器访问公网的结果。" >> "$GITHUB_STEP_SUMMARY"
-          for route in "/portal-version.json?v=$GITHUB_SHA" / /assets/site.css /games/ /login/; do
-            ok=0
-            for attempt in 1 2 3; do
-              code=$(curl -sS -o "$RUNNER_TEMP/page" -w '%{http_code}' --max-time 20 "https://bobbycn.cc$route" || true)
-              if [ "$code" = "200" ]; then
-                if [[ "$route" != /portal-version* ]] || python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["commit"] != sys.argv[2])' "$RUNNER_TEMP/page" "$GITHUB_SHA"; then
-                  ok=1
-                  break
-                fi
-                code="200 版本不符"
-              fi
-              if [ "$attempt" != "3" ]; then sleep 5; fi
-            done
-            echo "$route → $code" | tee -a "$GITHUB_STEP_SUMMARY"
-            if [ "$ok" != 1 ]; then
-              echo "::error::公网未验证 $route ($code)，请查看独立的源站校验结果。"
-              failed=1
-            fi
-          done
-          exit "$failed"
+          echo "GitHub 运行器的访问结果，Cloudflare 验证页单独标记" >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/verify_public.py "$GITHUB_SHA" --runner \
+            --verified-commit "$PUBLIC_VERIFIED_COMMIT" | tee -a "$GITHUB_STEP_SUMMARY"
