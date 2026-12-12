@@ -54,12 +54,9 @@
   border: 1px solid var(--t-control);
   border-radius: 3px;
 }
-/* Tiny previews keep the illustration in place during its first download. */
-.hall-print[href="#racing3d"] { --cover-preview: url("data:image/webp;base64,UklGRiYBAABXRUJQVlA4IBoBAABQBwCdASowABgAPslYpk2npKOiJWzI8BkJZgCdMwN9espQ/qjJxtmdSxZ6dwhjw0+KwjLeYYRpOiitaBFx5JaL67OAAPFtG85LmXcQvFuD9/LUQo6YXo2zZsN/wc8fgjMe6ZUQwjhkJTwbzzXhHfD613A3zRj1f2lt4lphISSPhTdzftL2Ukq0wmU+JSg+tqFeCDWUQNZyhOfzga9pnGkij7QhjtSgj3BcMlOMaAf5u8wxJM81BnBqFrvS4/zmxFSz/lvc73ydXsW6qSqb7iYvw3JqDU1DLq4rIF8s0tEKiFiE+RSb8BhR7scQCLvnXPyKFysWRljckAk7aa/5e9wkpxsTYusOkwbO4dE22xs5mln0daxiTWIAAAA="); }
-.hall-print[href="#zombie-survival"] { --cover-preview: url("data:image/webp;base64,UklGRiABAABXRUJQVlA4IBQBAACQBwCdASowABgAPq1Im0smJKKhurzIAMAViWYAtRsktV5/1MTHQnOclqdIh5Oymx6rCPB4KBlW8HmNm5oD5bq7lpoPagAA/tNi7mm2374Tosr1D2ThGYAI3w7F8g/H2GIPr65cgdKg7/V3vo2bGvl3SB4e08adMn6aCCgSuOWK5Wl1Sa9wg5lP4J37EoICwjwPk2hNBZ7l73y44si+nAuUbU9FQT0xUxR6lRHAG6Hl28xDOfET4h8qjymqYVisqR5TSyg3h4fXbD7eaK0ECeuNin8aymsjsIOPuOUkyU2MK8dCR4p3RruxUA4/Kbe07CfEPBxLt/Ska5vUIsLINv/UuUpEV49FEQ9DBPhGB4YCQKoWIAA="); }
-.hall-print[href="#vampire-survivors"] { --cover-preview: url("data:image/webp;base64,UklGRkwBAABXRUJQVlA4IEABAACwBgCdASowABgAPslUpEwnpKOiMBqoAPAZCUAYHDbcpQkpmZ++jVZk3ge5LRiP59y52Jwf6UAa2ntcm3B14AD+40Q3a0TmOM5fKLLF6KcIDmPrit0iTKuuizAUYs5HiVgp70m9/a6wij5i+OAOOvLvDpFeKyhbe94dMS8M4Yw1n72NGI0v0LVQtWWvsrefDH5cZxmDXWdQeTyl1pjH69EFmo/9r51vtBMjyjhLU70rJvxtsBss382f2GwveKMM8XQ9rz43dWdTNpjp6JPDDdY+f3zOSUhVInj+x/VVsdg1hoOAvdriD0Wuhxz2qCuJVEuUm4aeYtBY/gMeNkqlrcVdM/Kl0Gt+NXsUUizfoo3xmJaII+DnhUWANjerNaXSBKLOZPWZpH9ibnJk8O8/Uz8yL9hSKqYnSUO47kxhIeHgAA=="); }
+/* The resource catalogue keeps its own preview. Hall covers use game frames. */
 .res-window img { --cover-preview: url("data:image/webp;base64,UklGRlQBAABXRUJQVlA4IEgBAABwBwCdASowACAAPr1OoUsnJCMhtVgMAOAXiWQArDMy9lhMYFw0nipfNoa61nUatgj2G23VVA+nzp/mkzNBCvDsG+zYwAD+89knlZF0S+Rs5etlRv5oinNHrjzdlMV1rhiQBEBTZJREVoEfvnq6+4Ch6PvMrsOthuBeVmaTU98EmDAcXDzebK3xlZE/pKgtBPRoiMr+92pwMPntaIKg6xcSUdkXbv5fhYhMyOgiPXKfes+hkO4H79DWavKT91oGProUUEQscASjJUfIcHwi0+gHkHnOViZD4FU1hfDpbdRtwe0c5GB+5K9OjsscgifQfzadYFXJhBbyagP1V7aAg7R8ni4JookWXJzFJB4Wle6VhHx8LyZk7KS717kaQWS7Aa7uc9jGXGnffFUyDs4L5ioxBi7Vg8hXuRgMU5OlgRlP/Vw+9GM9d4AA"); }
-.hall-print, .res-window img {
+.res-window img {
   background-image: var(--cover-preview);
   background-size: cover;
   background-position: center;

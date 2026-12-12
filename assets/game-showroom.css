@@ -61,3 +61,74 @@ html:not(.store-ready) .game:target .store-detail, .game-catalog dialog .store-d
   .shot-choice { flex-direction:column; align-items:stretch; gap:4px; }
   .shot-choice img { width:100%; max-height:48px; object-fit:contain; background:#171720; }
 }
+
+/* Every card links to both views of the same game. */
+#game-shelf .store-open { flex:1; height:auto; }
+.store-log-link {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-inline:13px;
+  min-height:42px;
+  padding-block:6px;
+  border-top:1px solid var(--t-edge);
+  color:var(--t-teal);
+  font:600 13px/1.45 var(--sans);
+}
+.store-log-link time, .store-history time {
+  color:var(--t-muted);
+  font:500 12px/1.5 var(--sans);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.035em;
+}
+.store-log-link:hover span { text-decoration:underline; text-underline-offset:3px; }
+.game-catalog .hall-print[href="#blacktop-21"] img { object-position:50% 24%; }
+.game-catalog .hall-print[href="#racing3d"] img { object-position:52% 54%; }
+.preview-views { display:flex; gap:clamp(16px,2vw,32px); }
+.preview-views a {
+  display:inline-flex;
+  align-items:center;
+  color:var(--t-muted);
+  min-height:40px;
+  font-size:14px;
+}
+.preview-views a[aria-current="page"] {
+  color:var(--t-ink);
+  box-shadow:inset 0 -3px var(--t-accent);
+}
+.preview-views a:hover { color:var(--t-teal); }
+.preview-tools { position:sticky; top:0; z-index:2; }
+.game-catalog .preview-views a:focus-visible,
+.game-catalog .store-log-link:focus-visible { outline:2px solid var(--t-teal); outline-offset:2px; }
+.store-history { margin:18px 0; }
+.store-history ol { margin:0; padding:0 0 0 6px; list-style:none; }
+.store-history li {
+  position:relative;
+  padding:0 0 18px 19px;
+  border-left:1px solid var(--t-edge);
+}
+.store-history li:last-child { padding-bottom:0; border-color:transparent; }
+.store-history li::before {
+  position:absolute;
+  top:6px;
+  left:-5px;
+  content:"";
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:var(--t-teal);
+}
+.store-history li:first-child::before { background:var(--t-accent); }
+.store-history time { display:block; }
+.store-history h3 { color:var(--t-ink); font:700 18px/1.45 var(--serif); margin:3px 0; }
+.store-history p { margin:0; font-size:14px; line-height:1.72; color:var(--t-muted); }
+#game-preview:not(.show-history) .store-history,
+#game-preview.show-history .store-info > :not(h2,.store-history,.acts) { display:none; }
+html:not(.store-ready) .game:has(.store-history:target) { grid-column:1/-1; }
+html:not(.store-ready) .game:has(.store-history:target) .store-detail { display:block; padding:12px; }
+@media (max-width:750px) {
+  #game-preview.show-history .store-info { grid-row:1; }
+  .preview-views a { font-size:13px; }
+  .store-log-link { min-height:46px; }
+}
