@@ -147,14 +147,8 @@
     try { document.dispatchEvent(new CustomEvent('i18n:change', { detail: { lang: cur } })); } catch (e) { /* ignore */ }
   }
 
-  /* 词典版本号（2026-09-28 加）：
-     CF 按扩展名缓存静态文件（实测 .js 被 HIT 4 小时），词典改了线上不生效。
-     ⚠️ 改词典（zh-CN.js / en.js）时**把下面的 VER 改一下**（与页面里 site.css/site.js 的 ?v= 同步跳）。
-     一开始想从 document.currentScript 的 ?v= 里取，但词典是在 loadAsync 里异步加载的，
-     那时 currentScript 已经是 null，取不到 —— 静态站不搞聪明，写死常量最稳。
-     2026-10-09：站点授权上线时漏跳了这个号，线上词典被缓存成 9/29 那份，
-     新词条全部显示成 key（表现为"i18n 没生效"）。改词典**必须**同时跳这里。 */
-  var VER = '20261212-hall2';
+  // The static page builder hashes all dictionaries and updates this version.
+  var VER = '82c3c664b9fe';
 
   function loadAsync(code, cb) {
     var s = document.createElement('script');

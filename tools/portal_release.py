@@ -1,0 +1,321 @@
+"""Build, verify and roll back the static files owned by the portal.
+
+A snapshot is captured from the live paths we are about to touch. Each bundle
+carries its own file hashes. Independent mounts never enter the bundle.
+"""
+import argparse
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+import tarfile
+import tempfile
+from datetime import datetime, timezone
+
+
+STATE = Path('/opt/stockgame/snapshots')
+PORTAL = Path('/var/www/portal')
+META = '.portal-package.json'
+VERSION = 'portal-version.json'
+TRANSITION = 'portal-transition.json'
+ACTIVE = 'portal-active.json'
+PUBLIC_DIRS = set((
+    '.well-known account assets chat games hosted i18n login mail og p2p register '
+    'reset-password resources secret sponsor verify-email'
+).split())
+PUBLIC_FILES = set((
+    'index.html index.next.html portal.index.html apple-touch-icon.png beta-notice.js '
+    'easter-egg.js favicon.ico favicon.svg icon-192.png icon-32.png icon-512.png '
+    'mac-block.js robots.txt auth.md LICENSE'
+).split()) | {VERSION}
+REQUIRED = {'index.html', 'games/index.html', 'assets/site.js', 'assets/site.css'}
+RELEASE_REQUIRED = REQUIRED | {
+    'games/hall-account.js', 'games/account.js', 'games/site-auth.js', 'games/auth-config.js',
+    'games/site-saves.js', 'games/showroom.js', 'i18n/i18n.js', 'i18n/zh-CN.js', 'i18n/zh-TW.js', 'i18n/en.js',
+}
+
+
+def public(name):
+    parts = PurePosixPath(name).parts
+    if not parts or '/'.join(parts) != name or '\\' in name or ':' in name or '..' in parts:
+        return False
+    if any(part.startswith('.') and part != '.well-known' for part in parts):
+        return False
+    if any(part in {'node_modules', 'tools', 'test', 'tests', '__pycache__'} for part in parts):
+        return False
+    if 'review' in parts and not name.startswith('games/blacktop-21/review/'):
+        return False  # The motion gallery and film are linked public features.
+    if re.search(r'(partner-kit|id_ed25519|relay-token|prod\.env|\.(pem|key|sqlite|db|zip|tar|tgz|log|bak)$)', name, re.I):
+        return False
+    return name in PUBLIC_FILES or (parts[0] in PUBLIC_DIRS and len(parts) > 1)
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def json_bytes(obj):
+    return (json.dumps(obj, sort_keys=True, ensure_ascii=False) + '\n').encode()
+
+
+def add(archive, name, data):
+    entry = tarfile.TarInfo(name)
+    entry.size = len(data)
+    entry.mode = 0o644
+    archive.addfile(entry, io.BytesIO(data))
+
+
+def bundle(filename, data, version):
+    hashes = {name: digest(content) for name, content in data.items()}
+    with tarfile.open(filename, 'x:gz') as output:
+        for name in sorted(data):
+            if not public(name):
+                raise ValueError(f'Not a portal file: {name}')
+            add(output, name, data[name])
+        add(output, META, json_bytes({'version': version, 'files': hashes}))
+    return hashes
+
+
+def pack(root, filename, version):
+    if not re.fullmatch('[0-9a-f]{40}', version):
+        raise ValueError('A full commit SHA is required')
+    files = subprocess.check_output(['git', 'ls-files', '-z'], cwd=root).decode().split('\0')
+    data = {}
+    for name in files:
+        if not public(name):
+            continue
+        path = checked_path(root, name)
+        data[name] = path.read_bytes()
+    missing = RELEASE_REQUIRED - data.keys()
+    if missing:
+        raise ValueError('Missing tracked site files: ' + ', '.join(sorted(missing)))
+    data[VERSION] = json_bytes({'commit': version})
+    bundle(filename, data, version)
+    print(f'Packed {len(data)} static files, {sum(map(len, data.values()))} bytes, commit {version}')
+
+
+def read_bundle(filename, legacy=False):
+    data, manifest = {}, None
+    with tarfile.open(filename, 'r:gz') as archive:
+        for member in archive:
+            name = member.name.removeprefix('./')
+            if member.isdir():
+                continue
+            if not member.isfile():
+                raise ValueError(f'Unexpected archive entry: {name}')
+            if name == META and manifest is None:
+                manifest = json.load(archive.extractfile(member))
+                continue
+            if not public(name):
+                if legacy and '..' not in PurePosixPath(name).parts and not name.startswith('/'):
+                    continue
+                raise ValueError(f'Unexpected path: {name}')
+            if name in data:
+                raise ValueError(f'Duplicate file: {name}')
+            data[name] = archive.extractfile(member).read()
+    if manifest is None and legacy and REQUIRED <= data.keys():
+        data[VERSION] = json_bytes({'commit': 'legacy'})
+        return data, 'legacy'
+    if not manifest or manifest.get('files') != {key: digest(val) for key, val in data.items()}:
+        raise ValueError('Missing manifest or file digest mismatch')
+    return data, manifest['version']
+
+
+def checked_path(root, name):
+    if not public(name):
+        raise ValueError(f'Unmanaged path: {name}')
+    path = root
+    for part in name.split('/'):
+        path = path / part
+        if path.is_symlink():
+            raise ValueError(f'Refusing symlink: {name}')
+    if path.exists() and not path.is_file():
+        raise ValueError(f'Expected regular file: {name}')
+    return path
+
+
+def atomic(path, data, mode=0o644):
+    path.parent.mkdir(exist_ok=True, parents=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temp:
+        try:
+            temp.write(data)
+        except OSError:
+            temp.close()
+            Path(temp.name).unlink(missing_ok=True)
+            raise
+    try:
+        os.chmod(temp.name, mode)
+        os.replace(temp.name, path)
+    finally:
+        Path(temp.name).unlink(missing_ok=True)
+
+
+def install(root, data, retired):
+    # Load new assets before HTML. Only remove previously managed, unmodified
+    # files already captured in the snapshot. Never remove entire directories.
+    for name in sorted(data, key=lambda n: (n.endswith('.html'), n)):
+        if name != VERSION:
+            atomic(checked_path(root, name), data[name])
+    for name in sorted(retired):
+        if name != VERSION:
+            checked_path(root, name).unlink(missing_ok=True)
+    if VERSION in data:
+        atomic(checked_path(root, VERSION), data[VERSION])
+    elif VERSION in retired:
+        checked_path(root, VERSION).unlink(missing_ok=True)
+
+
+def verify(root, hashes, absent):
+    for name, sha in hashes.items():
+        if digest(checked_path(root, name).read_bytes()) != sha:
+            raise ValueError(f'Installed file does not match: {name}')
+    for name in absent:
+        if checked_path(root, name).exists():
+            raise ValueError(f'Unexpected remaining file: {name}')
+
+
+def recover(root, state):
+    # The active manifest is the commit point. A process exit on either side
+    # of that rename must be distinguishable even for a redeploy of the same SHA.
+    journal = state / TRANSITION
+    if not journal.exists():
+        return False
+    record = json.loads(journal.read_bytes())
+    stamp = record['stamp']
+    if not re.fullmatch(r'\d{8}-\d{6}-\d{6}', stamp):
+        raise ValueError('Invalid transition identifier')
+    active = state / ACTIVE
+    current = active.read_bytes() if active.exists() else None
+    backup = state / f'portal-{stamp}.restore.gz'
+    if current and json.loads(current).get('transaction') == stamp:
+        # Installation already verified. Only snapshot promotion/cleanup remains.
+        if record['before']:
+            suffix = 'tar.gz' if REQUIRED <= record['before'].keys() else 'partial.gz'
+            final = state / f'portal-{stamp}.{suffix}'
+            if backup.exists():
+                backup.rename(final)
+            if not final.is_file():
+                raise ValueError('Previous portal snapshot missing')
+            print(f'Previous portal backed up: {final.name}')
+        journal.unlink()
+        if not record['before']:
+            backup.unlink(missing_ok=True)
+        return True
+
+    if (digest(current) if current is not None else None) != record['active']:
+        raise ValueError('Active portal version changed during recovery')
+    old, _ = read_bundle(backup)
+    before = record['before']
+    after = record['after']
+    if before != {name: digest(data) for name, data in old.items()}:
+        raise ValueError('Wrong recovery snapshot')
+
+    # Inspect every path before restoring any. A file edited outside this
+    # transaction must survive, even if its path belongs to a new release.
+    replace, remove = {}, set()
+    for name in sorted(before.keys() | after.keys()):
+        path = checked_path(root, name)
+        actual = digest(path.read_bytes()) if path.is_file() else None
+        if actual == before.get(name):
+            continue
+        if actual != after.get(name):
+            raise ValueError(f'Independent change during recovery: {name}')
+        if name in old:
+            replace[name] = old[name]
+        else:
+            remove.add(name)
+    install(root, replace, remove)
+    verify(root, before, after.keys() - before.keys())
+    journal.unlink()
+    backup.unlink(missing_ok=True)
+    print(f'Restored pre-install files for interrupted transition {stamp}')
+    return True
+
+
+def apply(root, state, filename, expected=None):
+    recover(root, state)
+    data, version = read_bundle(filename, legacy=expected is None)
+    if not REQUIRED <= data.keys():
+        raise ValueError('Incomplete portal. Cannot deploy or roll back to an empty or partial snapshot')
+    if expected is not None:
+        if not RELEASE_REQUIRED <= data.keys() or version != expected or VERSION not in data or json.loads(data[VERSION]) != {'commit': expected}:
+            raise ValueError('Incorrect release version or incomplete package')
+    active = state / ACTIVE
+    previous_data = active.read_bytes() if active.exists() else None
+    previous = json.loads(previous_data) if previous_data is not None else {'version': 'initial', 'files': {}}
+    tracked = previous['files']
+    old = {}
+    for name in sorted(data.keys() | tracked.keys()):
+        path = checked_path(root, name)
+        if path.is_file():
+            old[name] = path.read_bytes()
+    obsolete = tracked.keys() - data.keys()
+    retire = {n for n in obsolete if n in old and digest(old[n]) == tracked[n]}
+    for name in obsolete - retire:
+        if name in old:
+            print(f'Retaining independently changed file: {name}')
+            del old[name]
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S-%f')
+    backup = state / f'portal-{stamp}.restore.gz'
+    before = bundle(backup, old, previous['version'])
+    if read_bundle(backup)[0] != old:
+        raise ValueError('Snapshot did not verify')
+    hashes = {name: digest(content) for name, content in data.items()}
+    record = {'stamp': stamp, 'before': before, 'after': hashes,
+              'active': digest(previous_data) if previous_data is not None else None}
+    atomic(state / TRANSITION, json_bytes(record), 0o600)
+    try:
+        install(root, data, retire)
+        verify(root, hashes, retire)
+        atomic(active, json_bytes({'version': version, 'files': hashes, 'transaction': stamp}), 0o600)
+    finally:
+        recover(root, state)
+    print(f'VERIFIED commit={version} files={len(data)} retired={len(retire)}')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    tasks = parser.add_subparsers(dest='mode', required=True)
+    for name in ('pack', 'deploy'):
+        command = tasks.add_parser(name)
+        command.add_argument('archive', type=Path)
+        command.add_argument('commit')
+    tasks.add_parser('rollback').add_argument('target', nargs='?')
+    tasks.add_parser('recover')
+    args = parser.parse_args()
+    if args.mode == 'pack':
+        return pack(Path.cwd(), args.archive, args.commit)
+
+    import fcntl  # only needed on the Linux host
+    STATE.mkdir(parents=True, exist_ok=True)
+    with (STATE / 'portal.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if args.mode == 'recover':
+            if not recover(PORTAL, STATE):
+                print('No interrupted release')
+            return
+        if args.mode == 'deploy':
+            return apply(PORTAL, STATE, args.archive, args.commit)
+        if (STATE / TRANSITION).exists():
+            if not args.target:
+                print('Interrupted release. Run recovery before choosing a snapshot.')
+            else:
+                recover(PORTAL, STATE)
+        stamps = sorted((p for p in STATE.glob('portal-*.tar.gz')
+                         if re.fullmatch(r'portal-\d{8}-\d{4,6}(-\d{6})?\.tar\.gz', p.name)),
+                        key=lambda p: p.stat().st_mtime_ns, reverse=True)
+        if not args.target:
+            for snapshot in stamps[:20]:
+                print(snapshot.name[7:-7])
+            return
+        choices = [p for p in stamps if args.target in ('latest', p.name[7:-7])]
+        if not choices:
+            raise SystemExit('Requested snapshot was not found')
+        apply(PORTAL, STATE, choices[0])
+
+
+if __name__ == '__main__':
+    main()

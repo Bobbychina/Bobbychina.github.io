@@ -618,7 +618,8 @@
         }, 8000);
       } catch (e) { /* 网络失败也要清本地，避免"看着还登录着" */ }
     }
-    clearTokens(clientId);
+    if (opts.global) removeKey(localStorage, STORE.known);
+    clearTokens(opts.global ? null : clientId);
     if (opts.global) {
       try {
         await fetchTimeout(endpoint('/api/auth/identity/logout'), { method: 'POST', credentials: 'include' }, 8000);
@@ -650,8 +651,8 @@
     return resolved;
   }
 
-  function status() {
-    var clientId = activeClientId();
+  function status(clientId) {
+    clientId = clientId || activeClientId();
     var entry = tokenFor(clientId);
     var alive = !!entry && (entry.exp - REFRESH_SKEW_MS > nowMs() || !!entry.refresh);
     return {

@@ -1,0 +1,44 @@
+{
+  "id": "blacktop-21",
+  "order": 70,
+  "title": "games.blacktop.title",
+  "summary": "games.blacktop.summary",
+  "description": "games.blacktop.desc",
+  "note": "games.blacktop.note",
+  "feature": {
+    "position": 2,
+    "image": "/games/blacktop-21/review/frames/dunk-extend.jpg"
+  },
+  "shots": [
+    {
+      "image": "/assets/games/screens/blacktop-21-1.webp",
+      "caption": "games.blacktop.shot"
+    }
+  ],
+  "badges": [
+    {
+      "label": "games.zombie.badge1",
+      "style": "g"
+    },
+    {
+      "label": "games.blacktop.genre",
+      "style": "b"
+    },
+    {
+      "label": "games.blacktop.device"
+    }
+  ],
+  "updates": [
+    "2026-12-11"
+  ],
+  "actions": [
+    {
+      "label": "games.zombie.start",
+      "href": "/games/blacktop-21/"
+    },
+    {
+      "label": "games.blacktop.review",
+      "href": "/games/blacktop-21/review/motion/"
+    }
+  ]
+}

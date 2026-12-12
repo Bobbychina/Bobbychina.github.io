@@ -1,0 +1,189 @@
+"""Exercise a self-contained fake portal. No host service or network required."""
+from pathlib import Path
+import json
+import subprocess
+import sys
+import tarfile
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import portal_release as release
+
+
+class PortalReleaseTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.base = Path(folder.name)
+        self.root = self.base / 'portal'
+        self.state = self.base / 'state'
+        self.state.mkdir()
+        self.root.mkdir()
+
+    def package(self, letter, extra):
+        commit = letter * 40
+        files = {key: letter.encode() for key in release.RELEASE_REQUIRED}
+        files.update(extra)
+        files[release.VERSION] = release.json_bytes({'commit': commit})
+        archive = self.base / (letter + '.tar.gz')
+        release.bundle(archive, files, commit)
+        return archive, commit
+
+    def deploy(self, letter, extra):
+        release.apply(self.root, self.state, *self.package(letter, extra))
+
+    def interrupt(self, target, letter='b'):
+        archive, commit = self.package(letter, {'assets/added.js': b'new'})
+        # Hard exit a separate Python process so no finally handler can help.
+        script = '''
+import os, sys
+from pathlib import Path
+import portal_release as release
+root, state, archive = map(Path, sys.argv[1:4])
+target = sys.argv[5]
+original = release.atomic
+def terminate_after_write(path, data, *args):
+    original(path, data, *args)
+    if path.name == target:
+        os._exit(42)
+release.atomic = terminate_after_write
+release.apply(root, state, archive, sys.argv[4])
+'''
+        run = subprocess.run([sys.executable, '-B', '-c', script, self.root, self.state, archive, commit, target],
+                             cwd=Path(__file__).resolve().parent, capture_output=True)
+        self.assertEqual(run.returncode, 42, run.stderr.decode(errors='replace'))
+        self.assertTrue((self.state / release.TRANSITION).exists())
+
+    def test_kill_before_commit_recovers_on_next_invocation(self):
+        self.deploy('a', {'assets/retired.js': b'original'})
+        self.interrupt(release.VERSION)
+        self.assertFalse((self.root / 'assets/retired.js').exists())
+        self.assertTrue((self.root / 'assets/added.js').exists())
+        self.assertTrue(release.recover(self.root, self.state))
+        self.assertFalse(release.recover(self.root, self.state))
+        self.assertEqual((self.root / 'assets/retired.js').read_bytes(), b'original')
+        self.assertFalse((self.root / 'assets/added.js').exists())
+        self.assertEqual(json.loads((self.root / release.VERSION).read_bytes())['commit'], 'a' * 40)
+        self.assertFalse(list(self.state.glob('portal-*.tar.gz')))
+
+    def test_next_deploy_restores_before_capturing_the_new_backup(self):
+        self.deploy('a', {})
+        self.interrupt('added.js')
+        self.deploy('c', {})
+        previous, version = release.read_bundle(next(self.state.glob('portal-*.tar.gz')))
+        self.assertEqual(version, 'a' * 40)
+        self.assertEqual(previous['index.html'], b'a')
+        self.assertNotIn('assets/added.js', previous)
+
+    def test_kill_after_commit_only_finishes_the_backup(self):
+        self.deploy('a', {})
+        self.interrupt(release.ACTIVE)
+        self.assertTrue(release.recover(self.root, self.state))
+        self.assertEqual((self.root / 'index.html').read_bytes(), b'b')
+        previous = next(self.state.glob('portal-*.tar.gz'))
+        self.assertEqual(release.read_bundle(previous)[0]['index.html'], b'a')
+        self.assertFalse(release.recover(self.root, self.state))
+
+    def test_kill_on_first_install_and_independent_edit(self):
+        self.interrupt(release.VERSION)
+        edited = self.root / 'index.html'
+        edited.write_bytes(b'outside edit')
+        with self.assertRaisesRegex(ValueError, 'Independent change'):
+            release.recover(self.root, self.state)
+        self.assertEqual(edited.read_bytes(), b'outside edit')
+        self.assertEqual((self.root / 'assets/added.js').read_bytes(), b'new')
+        self.assertTrue((self.state / release.TRANSITION).exists())
+        edited.write_bytes(b'b')
+        release.recover(self.root, self.state)
+        self.assertFalse(any(file.is_file() for file in self.root.rglob('*')))
+
+    def test_incomplete_restore_can_itself_be_retried(self):
+        self.deploy('a', {})
+        self.interrupt(release.VERSION)
+        with patch.object(release, 'atomic', side_effect=OSError('write failed')), self.assertRaises(OSError):
+            release.recover(self.root, self.state)
+        self.assertTrue((self.state / release.TRANSITION).exists())
+        self.assertTrue(release.recover(self.root, self.state))
+        self.assertEqual((self.root / 'index.html').read_bytes(), b'a')
+
+
+    def test_actual_snapshot_and_round_trip(self):
+        for key in ('admin/index.html', 'posts/news/index.html', 'media/logo', '.deny/index.html', 'games/other/unmanaged.js'):
+            release.atomic(self.root / key, b'untouched')
+        self.deploy('a', {'games/old/index.html': b'old'})
+        (self.root / 'index.html').write_bytes(b'actual current content')
+        self.deploy('b', {'games/new/index.html': b'new'})
+        self.assertFalse((self.root / 'games/old/index.html').exists())
+        before = sorted(self.state.glob('portal-*.tar.gz'))[-1]
+        release.apply(self.root, self.state, before)
+        self.assertEqual((self.root / 'index.html').read_bytes(), b'actual current content')
+        self.assertEqual((self.root / 'games/old/index.html').read_bytes(), b'old')
+        self.assertFalse((self.root / 'games/new/index.html').exists())
+        self.assertEqual(json.loads((self.root / release.VERSION).read_bytes())['commit'], 'a' * 40)
+        self.assertEqual(len([p for p in self.root.rglob('*') if p.is_file() and p.read_bytes() == b'untouched']), 5)
+        redo = sorted(self.state.glob('portal-*.tar.gz'))[-1]
+        release.apply(self.root, self.state, redo)
+        self.assertEqual((self.root / 'games/new/index.html').read_bytes(), b'new')
+
+    def test_stale_manual_changes_are_retained(self):
+        self.deploy('a', {'assets/old.css': b'a'})
+        (self.root / 'assets/old.css').write_bytes(b'manual')
+        self.deploy('b', {})
+        self.assertEqual((self.root / 'assets/old.css').read_bytes(), b'manual')
+
+    def test_recover_after_partial_install(self):
+        self.deploy('a', {})
+        atomic = release.atomic
+        def fail_once(path, data, *args):
+            if data == b'b' and path.name == 'index.html':
+                raise OSError('simulated write failure')
+            atomic(path, data, *args)
+        with patch.object(release, 'atomic', fail_once), self.assertRaises(OSError):
+            self.deploy('b', {'assets/added.css': b'added'})
+        self.assertTrue(all((self.root / p).read_bytes() == b'a' for p in release.REQUIRED))
+        self.assertFalse((self.root / 'assets/added.css').exists())
+        self.assertEqual(json.loads((self.state / 'portal-active.json').read_bytes())['version'], 'a' * 40)
+
+    def test_invalid_package_is_rejected_before_writes(self):
+        archive = self.base / 'incomplete.tar.gz'
+        with tarfile.open(archive, 'w:gz') as output:
+            release.add(output, 'index.html', b'partial')
+            release.add(output, release.META, b'{"version":"x","files":{}}')
+        with self.assertRaises(ValueError):
+            release.apply(self.root, self.state, archive, 'x')
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_rollback_to_incomplete_snapshot_does_not_erase_site(self):
+        self.deploy('a', {})
+        self.assertFalse(list(self.state.glob('portal-*.tar.gz')))
+        archive = self.base / 'empty.tar.gz'
+        release.bundle(archive, {}, 'initial')
+        with self.assertRaisesRegex(ValueError, 'Incomplete portal'):
+            release.apply(self.root, self.state, archive)
+        self.assertEqual((self.root / 'index.html').read_bytes(), b'a')
+
+    def test_legacy_backup_restores_public_paths_only(self):
+        self.deploy('a', {})
+        protected = self.root / 'admin/index.html'
+        release.atomic(protected, b'independent')
+        backup = self.base / 'legacy.tar.gz'
+        with tarfile.open(backup, 'w:gz') as output:
+            for name in release.REQUIRED:
+                release.add(output, './' + name, b'legacy')
+            release.add(output, './admin/index.html', b'ignore')
+        release.apply(self.root, self.state, backup)
+        self.assertEqual(protected.read_bytes(), b'independent')
+        self.assertEqual((self.root / 'index.html').read_bytes(), b'legacy')
+        self.assertEqual(json.loads((self.root / release.VERSION).read_bytes())['commit'], 'legacy')
+
+    def test_protected_and_development_files_stay_out(self):
+        for name in ['../index.html', '/etc/config', 'admin/index.html', 'posts/index.html',
+                     'assets/.env', 'tools/script.js', 'games/x/tools/check.cjs',
+                     'games/vampire-survivors/review/check.png', 'assets/../admin/index.html']:
+            self.assertFalse(release.public(name))
+        self.assertTrue(release.public('games/blacktop-21/review/motion/comparison.mp4'))
+
+
+if __name__ == '__main__':
+    unittest.main()

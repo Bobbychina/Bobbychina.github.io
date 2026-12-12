@@ -1,0 +1,63 @@
+{
+  "id": "racing3d",
+  "order": 40,
+  "title": "games.racing.title",
+  "summary": "games.store.racing3d.summary",
+  "description": "games.racing.desc",
+  "note": "games.store.racing3d.note",
+  "richDescription": true,
+  "feature": {
+    "position": 1,
+    "image": "/assets/games/screens/oval-feature.webp"
+  },
+  "shell": {
+    "saves": true,
+    "leaderboard": true
+  },
+  "shots": [
+    {
+      "image": "/assets/games/screens/racing3d-1.webp?v=20261212-hall2",
+      "caption": "games.store.racing3d.one"
+    },
+    {
+      "image": "/assets/games/screens/racing3d-2.webp?v=20261212-hall2",
+      "caption": "games.store.racing3d.two"
+    },
+    {
+      "image": "/assets/games/screens/racing3d-3.webp?v=20261212-hall2",
+      "caption": "games.store.racing3d.three"
+    }
+  ],
+  "badges": [
+    {
+      "label": "games.racing.badge1",
+      "style": "g"
+    },
+    {
+      "label": "Three.js",
+      "style": "b"
+    },
+    {
+      "label": "games.racing.badge3"
+    },
+    {
+      "label": "games.racing.badge4",
+      "style": "y"
+    }
+  ],
+  "updates": [
+    "2026-12-12",
+    "2026-11-27",
+    "2026-09-26"
+  ],
+  "actions": [
+    {
+      "label": "games.racing.start",
+      "href": "/games/racing3d/"
+    },
+    {
+      "label": "games.racing.board",
+      "href": "/games/racing3d/#board"
+    }
+  ]
+}

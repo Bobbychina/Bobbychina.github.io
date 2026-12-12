@@ -12,7 +12,8 @@
      SiteSaves.put(game, slot, obj, meta)  Promise<{ok, bytes, updatedAt}>
      SiteSaves.get(game, slot)             Promise<{data, meta, updatedAt}|null>
      SiteSaves.list(game)                  Promise<[{slot, bytes, updatedAt, meta, migrated}]>
-     SiteSaves.remove(game, slot)          Promise<{ok}>
+     SiteSaves.snapshot(game)              取得带账号、游戏和槽位摘要的列表供迁移或删除使用
+     SiteSaves.remove(game, slot, view?)   传入 snapshot 的返回值时只删除列表里的版本
      SiteSaves.summary()                   Promise<{games, totalSlots, needsMigration, hint}>
      SiteSaves.importLegacy(game, slot, obj, meta)
                                            把「用旧办法解出来的明文」用新钥匙重新加密上传（标记 migrated）
@@ -170,12 +171,16 @@
     return data;
   }
 
-  async function put(game, slot, obj, meta, migrated) {
+  async function put(game, slot, obj, meta, migrated, view) {
+    // Older embedded game builds flag imports without supplying a snapshot.
+    if (migrated && !view) return importLegacy(game, slot, obj, meta);
     if (!identity() && auth() && auth().refreshProfile) await auth().refreshProfile();
     var owner = identity();
+    if (view) checkView(view, game);
     var env = await seal(obj);
     assertIdentity(owner);
     var qs = '?game=' + encodeURIComponent(game) + '&slot=' + encodeURIComponent(slot);
+    if (view) qs += condition(view, game, slot, true);
     var out = await call(SAVES_PATH + qs, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -208,13 +213,45 @@
     return { data: data, meta: row.meta || null, updatedAt: row.updatedAt, migrated: !!row.migrated, raw: row.data };
   }
 
-  async function list(game) {
-    var out = await call(SAVES_PATH + '?game=' + encodeURIComponent(game), { method: 'GET' });
-    return (out && out.slots) || [];
+  // A failed or malformed read must never look like an empty cloud account.
+  async function snapshot(game) {
+    if (!identity() && auth() && auth().refreshProfile) await auth().refreshProfile();
+    var owner = identity();
+    assertIdentity(owner);
+    var client = auth().status().clientId;
+    var name = String(game).trim().toLowerCase();
+    var out = await call(SAVES_PATH + '?game=' + encodeURIComponent(name), { method: 'GET', clientId: client });
+    assertIdentity(owner);
+    if (!out || out.game !== name || !Array.isArray(out.slots) || out.slots.some(function (s) {
+      return !s || typeof s.slot !== 'string' || !s.slot || !/^[0-9a-f]{64}$/.test(s.sha256);
+    })) throw new Error('Invalid save list');
+    var view = { game: name, owner: owner, client: client, slots: out.slots, conditionalWrites: out.conditionalWrites === true };
+    checkView(view, name);
+    return view;
   }
 
-  async function remove(game, slot) {
+  function checkView(view, game) {
+    assertIdentity(view.owner);
+    if (auth().status().clientId !== view.client || view.game !== String(game).trim().toLowerCase()) {
+      throw new Error('Save context changed');
+    }
+  }
+
+  function condition(view, game, slot, allowCreate) {
+    checkView(view, game);
+    if (!view.conditionalWrites) throw new Error('Save version check unavailable');
+    var row = view.slots.find(function (s) { return s.slot === slot; });
+    if (!row && !allowCreate) throw new Error('Save slot not listed');
+    return '&expectedSha256=' + (row ? row.sha256 : 'missing');
+  }
+
+  async function list(game) {
+    return (await snapshot(game)).slots;
+  }
+
+  async function remove(game, slot, view) {
     var qs = '?game=' + encodeURIComponent(game) + '&slot=' + encodeURIComponent(slot);
+    if (view) qs += condition(view, game, slot, false);
     var out = await call(SAVES_PATH + qs, { method: 'DELETE' });
     return { ok: !!(out && out.ok), removed: (out && out.removed) || 0 };
   }
@@ -227,8 +264,13 @@
    * 迁移一份老存档：调用方负责用**老办法**解出明文（老口令派生的钥匙或旧 Gist），
    * 这里用新钥匙重新加密上传，并打上 migrated 标记（引导据此收敛）。
    */
-  async function importLegacy(game, slot, obj, meta) {
-    return put(game, slot, obj, meta || null, true);
+  async function importLegacy(game, slot, obj, meta, view) {
+    // Without a caller-reviewed version allow creation only.
+    if (!view) {
+      view = await snapshot(game);
+      if (view.slots.some(function (r) { return r.slot === slot; })) throw new Error('Save slot already exists');
+    }
+    return put(game, slot, obj, meta || null, true, view);
   }
 
   /**
@@ -237,10 +279,14 @@
    */
   async function importMany(game, localSlots) {
     var out = { ok: 0, failed: [] };
+    if (!localSlots || !localSlots.length) return out;
+    var view = await snapshot(game);
     for (var i = 0; i < (localSlots || []).length; i++) {
       var row = localSlots[i];
       try {
-        await importLegacy(game, row.slot, row.data, row.meta || null);
+        if (view.slots.some(function (r) { return r.slot === row.slot; })) throw new Error('Save slot already exists');
+        var result = await importLegacy(game, row.slot, row.data, row.meta || null, view);
+        if (!result.ok) throw new Error('Save failed');
         out.ok++;
       } catch (e) {
         out.failed.push({ slot: row.slot, err: (e && e.message) || String(e) });
@@ -260,6 +306,7 @@
     plain: open,
     put: put,
     get: get,
+    snapshot: snapshot,
     list: list,
     remove: remove,
     summary: summary,

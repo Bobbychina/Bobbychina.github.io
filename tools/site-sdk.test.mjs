@@ -80,21 +80,15 @@ test('switching accounts invalidates the cached encryption key', async () => {
   assert.equal(requests, 2);
 });
 
-test('record synchronization reads the cloud before stamping a new local save', async () => {
-  let local = { bestTime: 10, runs: 1, muted: true }, slot;
-  let remote = { bestTime: 100, runs: 5, muted: false };
-  const c = browser(async () => response({}));
-  c.VS = { register(name, value) { this[name] = value; }, Save: { load: () => local, persist: value => { local = value; } } };
-  c.DSHAccount = { currentUid: () => 'A', backend: () => 'server', savePut: (game, name, value) => { slot = { ...value }; return { ok: true }; },
-    saveGet: () => slot, cloudPull: async () => { slot = { ...remote }; return { ok: true }; },
-    cloudPush: async () => { remote = { ...slot }; return { ok: true }; },
-    syncNow: async () => { remote = { ...slot }; return { ok: true }; } };
-  vm.runInContext(source('vampire-survivors/js/core/cloud.js'), c);
-  const out = await c.VS.Cloud.sync();
-  assert.equal(out.ok, true);
-  assert.equal(remote.bestTime, 100);
-  assert.equal(local.runs, 5);
-  assert.equal(local.muted, true);
+test('the local-records game keeps login and leaderboards without re-enabling cloud saves', () => {
+  const html = source('vampire-survivors/index.html');
+  assert.match(html, /src="\/games\/site-auth\.js/);
+  assert.match(html, /src="\/games\/account\.js/);
+  assert.match(html, /core\/leaderboard\.js/);
+  assert.doesNotMatch(html, /src="[^"]*(site-saves|core\/cloud|ui\/cloud-ui)\.js/);
+  const updated = injectSiteAuth(html, { saves: false });
+  assert.doesNotMatch(updated, /src="[^"]*site-saves\.js/);
+  assert.equal(injectSiteAuth(updated, { saves: false }), updated);
 });
 
 test('mirror API routing is explicit and callback stays on the mirror', async () => {

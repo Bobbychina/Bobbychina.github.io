@@ -1,0 +1,40 @@
+{
+  "id": "math-inspiration",
+  "order": 80,
+  "title": "games.math.title",
+  "summary": "games.store.math-inspiration.summary",
+  "description": "games.math.desc",
+  "note": "games.store.math-inspiration.note",
+  "shots": [
+    {
+      "image": "/assets/games/screens/math-inspiration-1.webp?v=20261125-spaceport1",
+      "caption": "games.store.math-inspiration.one"
+    },
+    {
+      "image": "/assets/games/screens/math-inspiration-2.webp?v=20261125-spaceport1",
+      "caption": "games.store.math-inspiration.two"
+    }
+  ],
+  "badges": [
+    {
+      "label": "games.zombie.badge1",
+      "style": "g"
+    },
+    {
+      "label": "games.math.genre",
+      "style": "b"
+    },
+    {
+      "label": "games.math.save"
+    }
+  ],
+  "updates": [
+    "2026-11-01"
+  ],
+  "actions": [
+    {
+      "label": "games.zombie.start",
+      "href": "/games/math-inspiration/"
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+// Generate the shared navigation and the arcade's static, no-JS fallback.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { root, readCatalog, translations, validateCatalog, thumbnail, version, text } from './catalog.mjs';
+
+const check = process.argv.includes('--check');
+const blog = process.argv.find(s => s.startsWith('--blog='))?.slice(7);
+const games = readCatalog();
+const { dictionaries, hash } = translations();
+validateCatalog(games, dictionaries);
+const zh = dictionaries['zh-CN'];
+const esc = str => str.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function label(tag, key, attrs = '', rich = false) {
+  const translated = Object.hasOwn(zh, key);
+  const content = translated ? zh[key] : key;
+  const bind = translated ? ` data-i18n${rich ? '-html' : ''}="${esc(key)}"` : '';
+  return `<${tag}${attrs}${bind}>${rich ? content : esc(content)}</${tag}>`;
+}
+function preview(g, index) {
+  return `      <a class="hall-print" href="#${g.id}">
+        <img src="${esc(g.feature.image)}" alt=""${index === 0 ? ' fetchpriority="high"' : ''}>
+        ${label('span', g.title)}
+      </a>`;
+}
+function card(g) {
+  const id = g.id;
+  const name = id + '-title';
+  const cover = g.shots[0];
+  const choices = g.shots.map(shot => `            <a class="shot-choice" href="${esc(shot.image)}"><img loading="lazy" width="560" height="315" src="${esc(thumbnail(shot.image))}" alt="">${label('span',shot.caption)}</a>`);
+  const badges = g.badges.map(({label:key, style}) => label('span',key,` class="badge${style ? ' ' + style : ''}"`));
+  const actions = g.actions.map(({label:key, href, external}, i) => label('a',key,
+    ` class="btn${i ? '' : ' ok'}" href="${esc(href)}"${external ? ' target="_blank" rel="noopener"' : ''}`));
+  const updates = g.updates.map(date => `              <li>
+                <time datetime="${date}">${date}</time>
+                ${label('h3',`games.changes.${id}.${date}.title`)}
+                ${label('p',`games.changes.${id}.${date}.text`)}
+              </li>`);
+  return `    <div class="game" id="${id}" tabindex="-1">
+      <a class="store-open" href="#${id}" aria-haspopup="dialog">
+        <img src="${esc(thumbnail(cover.image))}" alt="" width="560" height="315" loading="lazy">
+        <div class="store-list-copy">${label('h3',g.title)}${label('p',g.summary)}${label('span','games.store.preview',' class="store-link-label"')}</div>
+      </a>
+      <a class="store-log-link" href="#${id}-changelog" aria-haspopup="dialog" aria-describedby="${name}">${label('span','games.store.changelog')}<time datetime="${g.updates[0]}">${g.updates[0]}</time></a>
+      <section class="store-detail" aria-labelledby="${name}">
+        <figure class="shot-gallery">
+          <a class="shot-full" href="${esc(cover.image)}" target="_blank" rel="noopener"><img src="${esc(cover.image)}" alt="${esc(zh[cover.caption] ?? cover.caption)}" data-i18n-attr="alt:${esc(cover.caption)}" width="1280" height="720" loading="lazy"></a>
+          <div class="shot-strip">
+${choices.join('\n')}
+          </div>
+        </figure>
+        <div class="store-info">
+          ${label('h2',g.title,` id="${name}"`)}
+          ${label('p',g.description,' class="desc"',g.richDescription)}
+          ${label('h4','games.store.play')}${label('p',g.note,' class="play-note"')}${badges.length ? '\n          <div class="meta">'+badges.join('')+'</div>' : ''}
+          <section class="store-history" id="${id}-changelog" aria-label="更新日志" data-i18n-attr="aria-label:games.store.changelog">
+            <ol>
+${updates.join('\n')}
+            </ol>
+          </section>
+          <div class="acts">${actions.join('')}</div>
+        </div>
+      </section>
+    </div>`;
+}
+
+function replaceOne(source, regex, replacement) {
+  if (!regex.test(source)) throw Error('Missing template anchor: ' + regex);
+  return source.replace(regex, replacement);
+}
+function hall(source) {
+  const featured = games.filter(g=>g.feature).sort((a,b)=>a.feature.position-b.feature.position);
+  const index = games.map(g => '      ' + label('a',g.title,` href="#${g.id}"`));
+  const migration = games.find(g => g.legacyMigration);
+  source = replaceOne(source, /(<div class="hall-prints">)[\s\S]*?(\n    <\/div>)/,
+    (_, start, end) => start + '\n' + featured.map(preview).join('\n') + end);
+  source = replaceOne(source, /(<nav id="game-index-links"[^>]*>)[\s\S]*?(\n    <\/nav>)/,
+    (_, start, end) => start + '\n' + index.join('\n') + end);
+  source = replaceOne(source, /(<div class="grid" id="game-shelf">)[\s\S]*?(\n    <div class="game soon">)/,
+    (_, start, end) => start + '\n' + games.map(card).join('\n') + end);
+  return replaceOne(source, /data-legacy-game="[^"]*"/, `data-legacy-game="${migration.id}"`);
+}
+
+const links = [
+  ['/', 'nav.projects'], ['/games/', 'nav.games'], ['/posts/', 'nav.posts'],
+  ['/resources/', 'nav.resources'], ['/#about', 'nav.about'], ['/sponsor/', 'sponsor.nav'],
+];
+function navigation(current) {
+  const items = links.map(([url, key]) => {
+    const active = current === url ? ' class="on" aria-current="page"' : '';
+    if (url === '/sponsor/' && current === '/') {
+      return '<a class="sponsor-link" href="/sponsor/"><span class="sponsor-zh">' +
+        label('span','site.copy.3005c53010ce') + '</span><span class="sponsor-en" lang="en">Support</span></a>';
+    }
+    return label('a', key, ` href="${url}"${active}`);
+  });
+  return '<nav class="tabs" aria-label="主导航" data-i18n-attr="aria-label:site.copy.9bae68040509">' + items.join('') + '</nav>';
+}
+
+const changes = [];
+function update(file, content) {
+  const before = readFileSync(file, 'utf8');
+  if (before.replace(/\r\n/g,'\n') === content) return;
+  changes.push(file);
+  if (!check) writeFileSync(file, before.includes('\r\n') ? content.replaceAll('\n','\r\n') : content);
+}
+const engine = replaceOne(text('i18n/i18n.js'), /var VER = '[^']+';/, `var VER = '${hash}';`);
+update(resolve(root,'i18n/i18n.js'), engine);
+const scripts = ['assets/site.js','assets/blog.js','games/auth-config.js','games/site-auth.js',
+  'games/site-saves.js','games/account.js','games/hall-account.js','games/showroom.js'];
+const versions = new Map(scripts.map(file=>[file, version(text(file))]));
+versions.set('i18n/i18n.js',version(engine));
+function stamp(source) {
+  const styles = source.replace(/(<link\b[^>]*\bhref="\/)(assets\/[^"?]+\.css)(?:\?v=[^"]*)?"/g,
+    (_, start, file) => start + file + '?v=' + version(text(file)) + '"');
+  return styles.replace(/(<script\b[^>]*\bsrc="\/)([^?"]+)(?:\?v=[^"]*)?"/g, (full, start, file) =>
+    versions.has(file) ? `${start}${file}?v=${versions.get(file)}"` : full);
+}
+for (const page of ['/', '/games/', '/resources/', '/sponsor/', '/account/', '/login/', '/register/', '/reset-password/', '/verify-email/', '/chat/']) {
+  const file = resolve(root, page.slice(1) + 'index.html');
+  const source = replaceOne(text(file), /<nav class="tabs"[^>]*>[\s\S]*?<\/nav>/, () => navigation(page));
+  update(file, stamp(page === '/games/' ? hall(source) : source));
+}
+if (blog) {
+  // The blog builder is separately mounted and must also work without a portal checkout.
+  const file = resolve(blog,'build.mjs');
+  const nav = navigation('/posts/').replace(' class="on" aria-current="page"',
+    ' $' + '{tab === \'posts\' ? \'class="on" aria-current="page"\' : \'\'}');
+  update(file, stamp(replaceOne(text(file), /<nav class="tabs"[^>]*>[\s\S]*?<\/nav>/, () => nav)));
+}
+for (const file of changes) console.log(check ? 'outdated' : 'updated', file);
+if (check && changes.length) process.exitCode = 1;
+console.log(`${games.length} games, ${games.reduce((n,g) => n + g.updates.length, 0)} updates, ${changes.length} page files changed`);

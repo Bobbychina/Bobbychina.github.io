@@ -204,8 +204,11 @@
     reload();
 
     // 登录态决定显示表单还是「登录后评论」
-    getJSON('/api/auth/identity/me')
-      .then(function () { buildForm(holder, reload); })
+    var session = window.SiteSession ? window.SiteSession.ready : getJSON('/api/auth/identity/me');
+    session.then(function (user) {
+        if (!user) throw Error('No site session');
+        buildForm(holder, reload);
+      })
       .catch(function () {
         holder.textContent = '';
         var p = el('p', 'cmt-login');

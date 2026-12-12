@@ -1,0 +1,46 @@
+{
+  "id": "lexicon-arena",
+  "order": 10,
+  "title": "games.lexicon.title",
+  "summary": "games.store.lexicon-arena.summary",
+  "description": "games.lexicon.desc",
+  "note": "games.store.lexicon-arena.note",
+  "shots": [
+    {
+      "image": "/assets/games/screens/lexicon-arena-1.webp?v=20261125-spaceport1",
+      "caption": "games.store.lexicon-arena.one"
+    },
+    {
+      "image": "/assets/games/screens/lexicon-arena-2.webp?v=20261125-spaceport1",
+      "caption": "games.store.lexicon-arena.two"
+    }
+  ],
+  "badges": [
+    {
+      "label": "games.zombie.badge1",
+      "style": "g"
+    },
+    {
+      "label": "games.lexicon.learning",
+      "style": "b"
+    },
+    {
+      "label": "games.lexicon.multiplayer"
+    },
+    {
+      "label": "games.lexicon.project",
+      "style": "y"
+    }
+  ],
+  "updates": [
+    "2026-11-01",
+    "2026-10-19",
+    "2026-10-18"
+  ],
+  "actions": [
+    {
+      "label": "games.zombie.start",
+      "href": "https://bobbycn.cc/lexicon-arena/"
+    }
+  ]
+}

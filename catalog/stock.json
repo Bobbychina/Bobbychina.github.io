@@ -1,0 +1,56 @@
+{
+  "id": "stock",
+  "order": 50,
+  "title": "StockGameOnlinePro",
+  "summary": "games.store.stock.summary",
+  "description": "games.stock.desc",
+  "note": "games.store.stock.note",
+  "shots": [
+    {
+      "image": "/assets/games/screens/stock-1.webp?v=20261125-spaceport1",
+      "caption": "games.store.stock.one"
+    },
+    {
+      "image": "/assets/games/screens/stock-2.webp?v=20261125-spaceport1",
+      "caption": "games.store.stock.two"
+    }
+  ],
+  "badges": [
+    {
+      "label": "games.stock.badge1",
+      "style": "g"
+    },
+    {
+      "label": "games.stock.badge2",
+      "style": "b"
+    },
+    {
+      "label": "games.stock.badge3"
+    },
+    {
+      "label": "games.stock.badge4",
+      "style": "y"
+    }
+  ],
+  "updates": [
+    "2026-12-01",
+    "2026-11-25",
+    "2026-11-03"
+  ],
+  "actions": [
+    {
+      "label": "games.stock.start",
+      "href": "https://bobbycn.cc/stock/"
+    },
+    {
+      "label": "games.stock.board",
+      "href": "https://game.bobbycn.cc/ranking",
+      "external": true
+    },
+    {
+      "label": "games.src",
+      "href": "https://github.com/bobbychina32747/StockGameOnlinePro",
+      "external": true
+    }
+  ]
+}

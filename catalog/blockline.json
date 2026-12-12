@@ -1,0 +1,28 @@
+{
+  "id": "blockline",
+  "order": 90,
+  "title": "games.blockline.title",
+  "summary": "games.store.blockline.summary",
+  "description": "games.blockline.desc",
+  "note": "games.store.blockline.note",
+  "shots": [
+    {
+      "image": "/assets/games/screens/blockline-1.webp?v=20261125-spaceport1",
+      "caption": "games.store.blockline.one"
+    },
+    {
+      "image": "/assets/games/screens/blockline-2.webp?v=20261125-spaceport1",
+      "caption": "games.store.blockline.two"
+    }
+  ],
+  "badges": [],
+  "updates": [
+    "2026-11-23"
+  ],
+  "actions": [
+    {
+      "label": "games.blockline.open",
+      "href": "/games/blockline/"
+    }
+  ]
+}

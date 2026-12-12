@@ -1,0 +1,60 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { text, version, readCatalog, translations, validateCatalog } from './catalog.mjs';
+import { injectSiteAuth } from './site-shell.mjs';
+
+const games = readCatalog();
+const { dictionaries } = translations();
+
+test('each game has a translated, directly linked static card and changelog', () => {
+  validateCatalog(games, dictionaries);
+  const html = text('games/index.html');
+  assert.deepEqual([...html.matchAll(/class="game" id="([^"]+)"/g)].map(match => match[1]), games.map(g => g.id));
+  for (const g of games) {
+    const changelog = g.id + '-changelog';
+    assert.ok(html.includes(`href="#${changelog}"`) && html.includes(`id="${changelog}"`));
+    const start = html.indexOf(`class="game" id="${g.id}"`);
+    const card = html.slice(start, html.indexOf('<div class="game', start + 1));
+    for (const action of g.actions) assert.ok(card.includes(`href="${action.href.replaceAll('&','&amp;')}"`), g.id);
+    for (const date of g.updates) assert.ok(card.includes(`games.changes.${g.id}.${date}.text`), g.id);
+    assert.equal((card.match(/class="shot-choice"/g) || []).length, g.shots.length);
+  }
+});
+
+test('invalid inputs fail before overwriting a generated page', () => {
+  const invalid = (mutate, expected) => {
+    const copy = structuredClone(games);
+    mutate(copy);
+    assert.throws(() => validateCatalog(copy, dictionaries), expected);
+  };
+  invalid(list => list.push(list[0]), /duplicate game/);
+  invalid(list => { list[0].title = 'games.missing.sentinel'; }, /missing games/);
+  invalid(list => { list[0].shots[0].image = '/missing.webp'; }, /Missing local asset/);
+  invalid(list => { list[0].updates.push(list[0].updates[0]); }, /Invalid update/);
+  invalid(list => { list.find(g => g.legacyMigration).shell.saves = false; }, /migration target/);
+});
+
+test('online games retain their specific save support and script order across re-generation', () => {
+  const byId = id => games.find(g => g.id === id);
+  assert.equal(byId('vampire-survivors').shell.saves, false);
+  assert.equal(byId('racing3d').shell.saves, true);
+  assert.equal(byId('zombie-survival').legacyMigration, true);
+  for (const { id, shell } of games.filter(game => game.shell)) {
+    const html = text('games/' + id + '/index.html');
+    for (const page of [html, html.replaceAll('\n','\r\n')]) {
+      assert.ok(injectSiteAuth(page, shell) === page, id + ' changed on a second pass');
+    }
+    assert.equal((html.match(/src="\/games\/site-saves\.js/g) || []).length, Number(shell.saves), id);
+    assert.equal((html.match(/src="\/games\/site-auth\.js/g) || []).length, 1, id);
+    assert.equal((html.match(/src="\/games\/account\.js/g) || []).length, 1, id);
+    assert.ok(html.includes('/games/account.js?v=' + version(text('games/account.js'))), id);
+    assert.ok(!html.includes('data-zsv-account') && !html.includes('serverSavePut:'), id);
+    assert.match(html, /id="site-language"[^>]+aria-label:common\.language/);
+    assert.ok(html.includes('/games/site-auth.js?v=' + version(text('games/site-auth.js'))), id);
+  }
+  const standalone = '<head></head><body><script defer src="/games/account.js"></script></body>';
+  const imported = injectSiteAuth(standalone);
+  assert.match(imported, /<script defer src="\/games\/site-saves\.js\?v=/);
+  assert.ok(imported.indexOf('site-auth.js') < imported.indexOf('account.js'));
+  assert.equal(injectSiteAuth(imported), imported);
+});

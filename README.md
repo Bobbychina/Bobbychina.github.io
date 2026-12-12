@@ -1,29 +1,24 @@
 # bobbychina.github.io
 
-我的个人主页 + 网页游戏厅，纯静态站点，托管在 GitHub Pages。
+这是 [bobbycn.cc](https://bobbycn.cc/) 主站和[游戏厅](https://bobbycn.cc/games/)的静态源码。`main` 分支的 [.github/workflows/deploy.yml](.github/workflows/deploy.yml) 构建主站发布包。独立写作台、博客产物、用户上传和站点 API 分别维护。
 
-> **2026-09-28 起主站迁到自建服务器：<https://bobbycn.cc>**（东京 · 宿主 nginx + NestJS 容器，前置 Cloudflare 橙云，源站只允许 CF 回源）。
-> 本仓库继续存在，角色是 **静态镜像 / 降级阅读端**：静态内容同源，云能力（云账号、云存档、全站榜、OAuth）走主站的 `/api` 中继 ——
-> 见 `games/auth-config.js` 里的 `relay`。仓库中的 `functions/` 只对 Cloudflare Pages 的那份部署生效，**对 GitHub Pages 不起作用**，
-> 其逻辑（`/api` 全路径中继、OAuth 两条端点、Origin 白名单）已在主站 nginx 复刻。
-
-- 主页：<https://bobbychina.github.io/>
-- 游戏厅：<https://bobbychina.github.io/games/>
-- 在线玩：<https://bobbychina.github.io/games/zombie-survival/>
+改游戏展示、公共导航、登录显示或发布流程前，请看[维护指南](docs/maintenance.md)。[GitHub Pages](https://bobbychina.github.io/) 可用作静态阅读入口。云功能依赖主站服务，具体连接方式见 `games/auth-config.js`。
 
 ## 结构
 
 | 路径 | 说明 |
 |---|---|
-| `index.html` | 主页（项目 / 游戏厅 / 关于），单文件、零依赖 |
-| `games/index.html` | 游戏厅入口，含账号面板说明 |
+| `index.html` | 主页（项目 / 游戏厅 / 关于），复用公共样式、导航与站点会话 |
+| `catalog/*.json` | 每款游戏的入口、截图、更新日期、翻译键和接入设置 |
+| `games/index.html` | 游戏厅静态入口，游戏目录和卡片由 `tools/build-pages.mjs` 生成 |
+| `games/hall-account.js` | 游戏厅授权、旧账号关联和历史存档面板 |
 | `games/alan/index.html` | 墨狂网页动作游戏，游戏厅入口为 `/games/alan/` |
 | `games/math-inspiration/index.html` | 数学灵感：公理纪元；从 `Games/afkGame/dist/index.html` 同步的自包含发布版本，本地存档，不接游戏厅云存档 |
 | `i18n/i18n.js` | 多语言引擎：按语言同步载入词典、替换 `data-i18n`、生成语言切换器 |
 | `i18n/zh-CN.js`、`i18n/zh-TW.js`、`i18n/en.js` | 简中、繁中、英文词典 |
 | `tools/i18n-check.mjs` | i18n 自检：词典键 ↔ 页面实际用键是否对齐 |
 | `games/zombie-survival/index.html` | 游戏本体，**由游戏仓库构建后同步过来**（`zombie-survival/tools/sync-site.mjs`），别手改 |
-| `games/account.js` | 账号/云存档客户端，同样是从游戏仓库同步来的 |
+| `games/account.js` | 共享账号与存档客户端。由游戏项目打包为经典脚本，按 [维护指南](docs/maintenance.md) 同步并校验摘要 |
 | `games/auth-config.js` | 云后端地址与 GitHub OAuth client_id |
 | `games/oauth-callback.html` | OAuth 回调页 |
 | `beta-notice.js` | 全站 BETA 声明条 + 手机端未适配提醒 + 第一方匿名访问计数 |
@@ -70,7 +65,7 @@
   已读回执、对方在线状态、时间分隔、历史分页。
 - 实时：上行全 REST，下行 SSE（`/api/chat/stream`，零第三方脚本）；SSE 断了自动退回 5 秒轮询。
 - 入口：登录后若你是站主或受邀账号，顶栏会多一个「对话」；账号页也会出现「私线」卡片。
-- 后端与部署：见 `stockGameOnlinePro/docs/PRIVATE-LINE-20261027.md`。
+- 私线由独立站点后端的 `src/modules/chat/` 提供，部署与版本核对见该后端的 README。
 - 文案三语齐全，改完跑 `node tools/i18n-check.mjs`。
 
 ## 反馈
@@ -94,7 +89,7 @@
 
 ## 本地预览
 
-账号、云存档和在线游戏注入的维护边界、本次 bug 修复与验证命令见 [架构说明](docs/architecture.md)。
+账号库的修改入口、游戏同步步骤、网站发布与恢复命令见[维护指南](docs/maintenance.md)。
 
 从本仓库根目录启动静态预览（不要用 `file://` 测试账号流程）：
 

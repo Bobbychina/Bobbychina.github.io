@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark"><style>html{color-scheme:light;background:#f7efdd}html[data-theme="dark"]{color-scheme:dark;background:#242233}</style><script>try{document.documentElement.dataset.theme=localStorage.getItem('site-theme')==='dark'?'dark':'light'}catch{}</script>
-<script src="/i18n/i18n.js?v=20261125-spaceport1"></script>
+<script src="/i18n/i18n.js?v=848ae0f98400"></script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
@@ -49,14 +49,14 @@
   .top{position:absolute;top:18px;right:22px;z-index:2}
   .iconbtn{font:inherit;font-size:12.5px;color:var(--dim);background:transparent;border:1px solid var(--line);border-radius:999px;padding:4px 11px;cursor:pointer;width:auto;margin:0}
 </style>
-<link rel="stylesheet" href="/assets/atelier.css?v=20261021res1">
-<link rel="stylesheet" href="/assets/tidal.css?v=20261125-spaceport1">
-<link rel="stylesheet" href="/assets/tidal-services.css?v=20261125-spaceport1">
+<link rel="stylesheet" href="/assets/atelier.css?v=738f63e3f996">
+<link rel="stylesheet" href="/assets/tidal.css?v=0e8b4e350d8b">
+<link rel="stylesheet" href="/assets/tidal-services.css?v=cf9983728d81">
 </head>
 <body class="tidal-service identity-edition">
 <header class="top site-header">
   <div class="toprow"><a class="name" href="/" aria-label="Bobbychina 首页" data-i18n-attr="aria-label:site.copy.25097b84dd1d">Bobbychina<span class="brand-dot">.</span></a>
-  <nav class="tabs" aria-label="主导航" data-i18n-attr="aria-label:site.copy.9bae68040509"><a href="/" data-i18n="nav.projects">作品</a><a href="/games/" data-i18n="nav.games">游戏厅</a><a href="/posts/" data-i18n="nav.posts">文章</a><a href="/resources/" data-i18n="nav.resources">资源</a><a href="/#about" data-i18n="nav.about">关于</a></nav>
+  <nav class="tabs" aria-label="主导航" data-i18n-attr="aria-label:site.copy.9bae68040509"><a href="/" data-i18n="nav.projects">项目</a><a href="/games/" data-i18n="nav.games">游戏厅</a><a href="/posts/" data-i18n="nav.posts">文章</a><a href="/resources/" data-i18n="nav.resources">资源</a><a href="/#about" data-i18n="nav.about">关于</a><a href="/sponsor/" data-i18n="sponsor.nav">赞助</a></nav>
   <div class="header-actions"><span data-i18n-switch></span><button class="iconbtn" id="btnTheme" type="button" aria-label="切换深浅色" title="切换深浅色" data-i18n-attr="aria-label:site.copy.9970c97a4fb5;title:site.copy.9970c97a4fb5"><span class="theme-label-light" data-i18n="site.copy.71bca47baab4">☀ 浅色</span><span class="theme-label-dark" data-i18n="site.copy.e2ff2b4b22e4">☾ 深色</span></button></div></div>
  </header>
 <main class="identity-layout">
@@ -95,17 +95,8 @@
 </div>
 </main>
 
+<script src="/assets/site.js?v=dde24ebd2ff5"></script>
 <script>
-(function(){
-  var KEY='site-theme', saved=null; try{saved=localStorage.getItem(KEY);}catch(e){}
-  var theme=(saved==='light'||saved==='dark')?saved:'light';
-  function apply(t){document.documentElement.setAttribute('data-theme',t);I18N.bind(document.getElementById('btnTheme'), "textContent", function(){return t==='dark'?I18N.t("site.copy.e2ff2b4b22e4"):I18N.t("site.copy.71bca47baab4");});}
-  apply(theme);
-  document.getElementById('btnTheme').addEventListener('click',function(){
-    theme=theme==='dark'?'light':'dark'; try{localStorage.setItem(KEY,theme);}catch(e){}; apply(theme);
-  });
-})();
-
 (function(){
   var msg=document.getElementById('msg'), btn=document.getElementById('btn');
   /* next：只允许**本站相对路径**。没有这道校验的话，/login/?next=https://evil.com 就成了

@@ -58,21 +58,30 @@
     var nameEl = document.getElementById('meName');
     var btnIn = document.getElementById('btnIn');
     var btnReg = document.getElementById('btnReg');
-    if (box || btnIn) {
-        var sessionReady = fetch('/api/auth/identity/me', { credentials: 'same-origin', cache: 'no-store' })
-            .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    var identityCard = document.getElementById('identity');
+    if (box || btnIn || identityCard) {
+        var session = { state: 'loading', ready: null, user: null };
+        window.SiteSession = session;
+        session.ready = fetch('/api/auth/identity/me', { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) {
+                if (r.status === 401) return null;
+                if (!r.ok) throw Error('Session unavailable');
+                return r.json();
+            })
             .then(function (d) {
-                if (!d || !d.email) throw 0;
-                if (nameEl) nameEl.textContent = d.username || String(d.email).split('@')[0];
+                if (d === null) { session.state = 'guest'; return null; }
+                if (!d || !(d.id || d.email || d.sub)) throw Error('Invalid session');
+                session.user = d;
+                session.state = 'signed-in';
+                if (nameEl) nameEl.textContent = d.username || d.name || String(d.email || '').split('@')[0];
                 if (box) box.hidden = false;
                 if (btnIn) btnIn.hidden = true;
-                if (btnReg) btnReg.hidden = true;   // 已登录就别再摆"注册"了
-                // 2026-10-27：站主与受邀账号（role=subadmin）在任意页面顶栏都能直接进私线
+                if (btnReg) btnReg.hidden = true;
                 if (d.isOwner || d.role === 'subadmin') injectChatLink();
                 return d;
             })
-            .catch(function () { return null; });
-        window.SiteSession = { ready: sessionReady };
+            .catch(function () { session.state = 'unavailable'; return null; });
+        if (!(box || btnIn)) return; // Account center owns its explicit global sign-out action.
         var out = document.getElementById('btnOut');
         if (out) out.addEventListener('click', function () {
             if (typeof window.siteLogout === 'function') { window.siteLogout(); return; }
