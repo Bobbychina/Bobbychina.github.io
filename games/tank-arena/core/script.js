@@ -208,7 +208,9 @@ export function compile(src) {
     loopCost += max * (1+expressions-costBefore);
     probes += (max-1) * (probes-probesBefore);
     if (loopCost > 1600 || probes > 12) issue(limit,'循环计算量太大，请缩短循环或减少探测次数。');
-    return {returns:false,run:c=>{
+    // Only a fixed positive bound guarantees entry. Keep the original
+    // unreachable-code check separate so existing fallbacks still compile.
+    return {returns:false,guaranteed:!count && body.guaranteed,run:c=>{
       const size = count ? Math.min(max,count(c)) : max;
       for (let n=0; n<size; n++) {
         c.vars[index]=n;
@@ -227,7 +229,9 @@ export function compile(src) {
       want(')');
       const yes = statement(depth+1);
       const no = take('else') ? statement(depth+1) : null;
-      return { run:c=>test(c) ? yes.run(c) : no?.run(c), returns:yes.returns && no?.returns };
+      return {run:c=>test(c) ? yes.run(c) : no?.run(c),
+        returns:yes.returns && no?.returns,
+        guaranteed:(yes.returns || yes.guaranteed) && (no?.returns || no?.guaranteed)};
     }
     if (take('return')) {
       want('{');
@@ -268,15 +272,16 @@ export function compile(src) {
   }
   function block(depth,braces) {
     const list = [];
-    let returns = false;
+    let returns = false, guaranteed = false;
     while (peek().v && !(braces && peek().v === '}')) {
       if (returns) issue(peek(),'return 之后的语句不会运行。');
       const stmt = statement(depth);
       returns = stmt.returns;
+      guaranteed ||= Boolean(returns || stmt.guaranteed);
       list.push(stmt.run);
     }
     if (braces) want('}');
-    return {returns,run:c=>{
+    return {returns,guaranteed,run:c=>{
       for (const run of list) {
         const result = run(c);
         if (result) return result;
@@ -288,7 +293,7 @@ export function compile(src) {
   const begin=pos;
   const program = block(0,wrapped);
   if (peek().v) issue(peek(),'脚本末尾有多余内容。');
-  if (!program.returns) issue(peek(),'请为所有分支返回 { drive, turn, fire }。');
+  if (!program.guaranteed) issue(peek(),'请为所有分支返回 { drive, turn, fire }。');
   return {
     canonical:tokens.slice(begin,wrapped ? -2 : -1).map(t=>t.v).join(' ').replace(/ ;$/,''),
     pilot() {
