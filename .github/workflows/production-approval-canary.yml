@@ -1,0 +1,15 @@
+# Temporary only: keep on the named test branch, never merge to main.
+name: Production approval canary (no writes)
+on:
+  push:
+    branches: ['chore/git-v03-approval-canary']
+    paths: ['.github/workflows/production-approval-canary.yml']
+permissions: {}
+jobs:
+  approval-only:
+    environment: production
+    runs-on: ubuntu-latest
+    if: github.repository == 'Bobbychina/Bobbychina.github.io' && github.ref == 'refs/heads/chore/git-v03-approval-canary'
+    steps:
+      - name: Record approval and exact commit (no checkout, no secrets)
+        run: printf 'Approved test run for %s\n' "$GITHUB_SHA"
