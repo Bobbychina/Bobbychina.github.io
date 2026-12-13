@@ -117,7 +117,7 @@
     <section id="lab" hidden>
       <div class="page-heading">
         <h1>脚本工坊</h1>
-        <button class="plain" type="button" id="manual"><span data-i="book"></span>接口说明</button>
+        <button class="plain" type="button" id="manual" aria-haspopup="dialog"><span data-i="book"></span>脚本 Docs</button>
       </div>
       <div class="columns">
         <div class="editor">
@@ -175,6 +175,72 @@
       </div>
     </section>
   </main>
+  <template id="script-docs">
+    <div class="script-docs">
+      <nav class="docs-index" aria-label="脚本文档目录">
+        <button class="outline" type="button" data-doc-section="docs-start">快速上手</button>
+        <button class="outline" type="button" data-doc-section="docs-reference">接口速查</button>
+        <button class="outline" type="button" data-doc-section="docs-examples">策略示例</button>
+        <button class="outline" type="button" data-doc-section="docs-debug">报错与限制</button>
+      </nav>
+      <section aria-labelledby="docs-start">
+        <h3 id="docs-start" tabindex="-1">快速上手</h3>
+        <p>脚本每秒决定 20 次：走不走、往哪转、开不开火。复制下面这段，关掉文档，粘贴到编辑器，再点「测试脚本」。想保留当前草稿，先导出 <code>.tank</code>。</p>
+        <div class="docs-example">
+          <div class="docs-example-head"><span>最小可运行脚本</span><span role="status"></span><button class="plain" type="button" data-doc-copy="docs-basic-code">复制起步代码</button></div>
+          <pre><code id="docs-basic-code">return { drive: 0, turn: steer(bearing), fire: shot == 1 };</code></pre>
+        </div>
+        <p>它原地转向对手，只在当前炮口预测能打中时开火。隔墙时可能一直不动，可以接着试下面使用 <code>route</code> 寻路的例子。点「测试脚本」可对战内置 AI、另一份脚本或你本人，不计排行。</p>
+      </section>
+      <section aria-labelledby="docs-reference">
+        <h3 id="docs-reference" tabindex="-1">接口速查</h3>
+        <dl>
+          <dt><code>return { drive, turn, fire }</code></dt>
+          <dd>三个字段各写一次，并让所有分支都有返回值。<code>drive</code> 正向前、负向后；<code>turn</code> 正右转、负左转。两者截在 −1 到 1，绝对值 × 3 四舍五入后是这 3 帧中执行几帧。<code>fire</code> 真值表示尝试开火，仍受弹药和冷却限制。</dd>
+          <dt>坐标、时间、比分</dt>
+          <dd>画布 880 × 560，左上为原点，x 向右、y 向下。距离用像素，速度用像素/帧，角度用弧度，向右为 0，顺时针为正；每转一帧是 π/64。<code>width</code>、<code>height</code> 是尺寸；<code>frame</code> 是本局已过帧数（60 帧/秒），<code>time</code> 是剩余秒数，<code>round</code> 是局号；<code>score</code> / <code>rivalScore</code> 是双方比分。</dd>
+          <dt><code>me</code> / <code>enemy</code></dt>
+          <dd>两者都能读取 <code>x</code>、<code>y</code>、<code>vx</code>、<code>vy</code>、<code>angle</code>、<code>id</code>、<code>ammo</code>、<code>cooldown</code>。<code>angle</code> 是绝对朝向，<code>id</code> 为 0 或 1，<code>ammo</code> 是剩余弹数，<code>cooldown</code> 是剩余冷却帧。</dd>
+          <dt>导航：<code>range bearing visible route rush centerDistance</code></dt>
+          <dd><code>range</code> 是敌我距离；<code>bearing</code> 是当前朝向到对手的角差；<code>visible</code> 表示中间无遮挡。<code>route</code> 是转向寻路下一个目标所需的角差，最后 8 秒 <code>rush</code> 为真、导航改去中心；<code>centerDistance</code> 是到中心的距离。</dd>
+          <dt>瞄准：<code>shot hasAim aim probe(a) ray(a)</code></dt>
+          <dd><code>shot</code> 预测沿当前炮口打出的结果：1 命中对手、−1 命中自己、0 未命中；预测不保证对手不移动。<code>hasAim</code> 表示左右各 90° 的范围内找到直射或最多两次反弹的方向，<code>aim</code> 是该方向的角差，没找到时等于 <code>bearing</code>。<code>probe(a)</code> 用绝对角度作同类预测，<code>ray(a)</code> 读该绝对方向到墙或边界的距离。</dd>
+          <dt>避弹：<code>risk evade</code></dt>
+          <dd><code>risk</code> 是原地不动时未来 32 帧内最早遇险的帧数；0 代表没预测到危险。<code>evade</code> 是建议的前进、后退或静止值，可直接交给 <code>drive</code>。</dd>
+          <dt>内墙与炮弹</dt>
+          <dd><code>wallCount</code> 配合 <code>wallX(i)</code>、<code>wallY(i)</code>、<code>wallW(i)</code>、<code>wallH(i)</code> 读内墙；<code>bulletCount</code> 配合 <code>bulletX(i)</code>、<code>bulletY(i)</code>、<code>bulletVX(i)</code>、<code>bulletVY(i)</code>、<code>owner(i)</code> 读炮弹和发射者编号。下标从 0 开始，越界返回 0。</dd>
+          <dt>数学与转向</dt>
+          <dd><code>PI</code>、<code>TAU</code>、<code>abs(x)</code>、<code>sign(x)</code>、<code>floor(x)</code>、<code>round(x)</code>、<code>sqrt(x)</code>、<code>sin(x)</code>、<code>cos(x)</code>、<code>atan2(y,x)</code>、<code>min(a,b)</code>、<code>max(a,b)</code>、<code>clamp(x,min,max)</code>、<code>wrap(a)</code>、<code>steer(a)</code>。<code>wrap</code> 将角度归到 [−π, π)，<code>steer</code> 把相对角差换成可直接用的转向量。</dd>
+        </dl>
+      </section>
+      <section aria-labelledby="docs-examples">
+        <h3 id="docs-examples" tabindex="-1">策略示例：先避弹，再走位</h3>
+        <div class="docs-example">
+          <div class="docs-example-head"><span>避弹 · 寻路 · 反弹瞄准</span><span role="status"></span><button class="plain" type="button" data-doc-copy="docs-strategy-code">复制策略代码</button></div>
+          <pre><code id="docs-strategy-code">if (risk &amp;&amp; risk &lt; 18) {
+  return { drive: evade, turn: 0, fire: false };
+}
+if (!rush &amp;&amp; hasAim) {
+  return { drive: 0, turn: steer(aim), fire: shot == 1 };
+}
+let go = abs(route) &lt; 0.7 &amp;&amp; (!rush || centerDistance &gt; 6);
+return { drive: go, turn: steer(route), fire: shot == 1 };</code></pre>
+        </div>
+        <p>想比较策略，只改一个数，比如把避弹阈值从 18 改成 24。同一个页面里不换图、不换对手，再各跑一次。看它是否更早避开炮弹，而不是只看谁赢。</p>
+      </section>
+      <section aria-labelledby="docs-debug">
+        <h3 id="docs-debug" tabindex="-1">报错与限制</h3>
+        <dl>
+          <dt>提示行号时从哪里找？</dt>
+          <dd>先检查该行和上一行的分号、括号、字段拼写。只在最外层声明 <code>let</code> / <code>const</code>；每次决策重建变量。若要跨决策保留数值，用 <code>mem.名称</code>，最多 32 个不同键，首次读取和新一局都从 0 开始。名字用英文字母、数字或下划线，不以数字开头。</dd>
+          <dt>支持哪些语法？</dt>
+          <dd>可直接写函数体，也可用 <code>function step() { … }</code> 包起来。支持数字、布尔值、算术、比较、逻辑、三元、注释、赋值、<code>if / else</code> 和有限循环。布尔值按 0 / 1 处理；非有限数值按 0 处理，数值限制在 ±10⁹。没有网络、浏览器 API 或第三方库。</dd>
+          <dt>循环或探测超预算怎么办？</dt>
+          <dd>循环写成 <code>for (let i = 0; i &lt; bulletCount; i++) { … }</code>；上限也可用 <code>wallCount</code> 或 1 至 32 的整数。不允许嵌套或改下标。<code>probe</code> 与 <code>ray</code> 共用 12 次静态探测预算，循环按最大运行次数计算。先把探测移到循环外，或缩短固定上限。脚本最多 6 KiB、768 个词法单元与 380 个表达式节点。</dd>
+        </dl>
+      </section>
+    </div>
+  </template>
   <dialog id="dialog" aria-labelledby="dialog-title">
     <div class="lead-row"><h2 id="dialog-title"></h2>
       <button type="button" id="dismiss" class="square" aria-label="关闭"><span data-i="close"></span></button>
