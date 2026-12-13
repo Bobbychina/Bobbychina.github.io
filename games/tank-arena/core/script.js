@@ -1,14 +1,14 @@
 // Tiny numeric language. Source is parsed to a closed set of operations, never
 // passed to the JS engine. Loops have a fixed, statically checked upper bound.
 import {sensors} from './pilots.js';
-import {WIDTH, HEIGHT, arenas} from './maps.js';
+import {WIDTH, HEIGHT, MAX_MAP_WALLS} from './maps.js';
 import {cast,clamp,direction,ROTATE,wrap,TAU} from './geometry.js';
 import {pack,ROUND,HZ,trace,SHOT_SPEED,CAP} from './engine.js';
 
 export const SCRIPT_LIMIT = 6144, PERIOD = 3;
 const TOKEN_LIMIT = 768, MAX_DEPTH = 28, MAX_EXPRESSIONS = 380;
 const ITERATION_LIMITS = new Map([
-  ['bulletCount',2*CAP], ['wallCount',Math.max(...arenas.map(map=>map.walls.length))]
+  ['bulletCount',2*CAP], ['wallCount',MAX_MAP_WALLS]
 ]);
 const RESERVED = new Set(['return','if','else','for','let','const','function','mem','me','enemy']);
 const numeric = v => Number.isFinite(+v) ? clamp(+v,-1e9,1e9) : 0;

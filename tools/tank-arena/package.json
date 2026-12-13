@@ -1,0 +1,12 @@
+{
+  "name": "bobbycn-tank-arena",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node server/main.js --cloud",
+    "test": "node --test test/*.test.js",
+    "check": "node test/check.js",
+    "browser": "node test/arcade-integration.mjs"
+  }
+}

@@ -1,0 +1,11 @@
+// 每秒决策 20 次。先躲弹，再找可以命中的角度。
+if (risk && risk < 24) {
+  return { drive: evade, turn: 0, fire: shot == 1 };
+}
+if (rush && centerDistance > 6) {
+  return { drive: abs(route) < 0.9, turn: steer(route), fire: shot == 1 };
+}
+if (hasAim && me.cooldown < 5) {
+  return { drive: 0, turn: steer(aim), fire: shot == 1 };
+}
+return { drive: abs(route) < 0.8, turn: steer(route), fire: shot == 1 };

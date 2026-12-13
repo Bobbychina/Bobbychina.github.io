@@ -18,6 +18,7 @@
       <nav aria-label="主要功能">
         <a href="#play" aria-current="page"><span data-i="game"></span>对战</a>
         <a href="#lab"><span data-i="code"></span>脚本工坊</a>
+        <a id="league-link" href="#league" hidden><span data-i="cup"></span>脚本榜</a>
 
       </nav>
       <div class="tools">
@@ -27,7 +28,7 @@
     </div>
   </header>
   <main id="main" class="wrap">
-    <p class="site-return"><a href="/games/#tank-arena">← 返回游戏厅</a><span>网页试玩版：人机、同屏和脚本本地试跑。暂无联机或排行榜。</span></p>
+    <p class="site-return"><a href="/games/#tank-arena">← 返回游戏厅</a><span id="site-arena-mode">人机、同屏和脚本本地试跑可离线使用。</span></p>
     <noscript>请打开 JavaScript 后重新载入游戏。用 W 和 S 前进后退，A 和 D 转向，空格发射。反弹会误伤自己，先赢 3 局获胜。</noscript>
     <section id="play" aria-label="迷宫对战">
       <div id="desk">
@@ -63,7 +64,7 @@
           </div>
           <div class="under">
             <span class="map"><span data-i="map"></span><span id="map-name">折线工厂</span></span>
-            <button id="shuffle" class="plain" type="button"><span data-i="shuffle"></span>换图</button>
+            <button id="shuffle" class="plain" type="button"><span data-i="shuffle"></span>随机换图</button>
             <span id="field-tip">先赢 3 局获胜</span>
             <button class="square" id="mini-pause" type="button" aria-label="暂停" title="暂停" hidden><span data-i="pause"></span></button>
             <button class="square" id="expand" type="button" aria-label="放大战场" title="放大战场"><span data-i="expand"></span></button>
@@ -145,8 +146,9 @@
           <button type="button" class="primary" id="trial"><span data-i="play"></span>测试脚本</button>
           <h2>脚本争霸</h2>
           <p id="service-info"></p>
-          <button class="outline" id="submit" type="button"><span data-i="cup"></span>上传参赛</button>
-          <button class="plain" id="challenge" type="button"><span data-i="code"></span>房间码约战</button>
+          <a id="league-sign-in" href="/login/?next=%2Fgames%2Ftank-arena%2F%23lab" hidden>登录站点账号</a>
+          <button class="outline" id="submit" type="button" disabled><span data-i="cup"></span>上传参赛</button>
+          <button class="plain" id="challenge" type="button" disabled><span data-i="code"></span>房间码约战</button>
           <p role="status" class="message" id="lab-msg"></p>
         </aside>
       </div>

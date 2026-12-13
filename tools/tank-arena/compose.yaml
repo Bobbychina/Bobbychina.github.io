@@ -1,0 +1,19 @@
+services:
+  tank-arena:
+    build:
+      context: ../..
+      dockerfile: tools/tank-arena/Dockerfile
+    ports:
+      - "127.0.0.1:4180:4180"
+    environment:
+      ARENA_DB: /data/season-v2.sqlite
+    volumes:
+      - tank-season:/data
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  tank-season:
