@@ -1,14 +1,15 @@
-import {arenas, center, WIDTH, HEIGHT} from './maps.js';
+import {arenas, center, WIDTH, HEIGHT, generatedMap, roundMapSeed, GENERATED_MAP_OFFSET} from './maps.js';
 import {RADIUS, BALL, STEPS, vectors, dist2, slide, cast, contact, snap} from './geometry.js';
 
-export const RULES = 1, HZ = 60, GOAL = 3, MAX_DRAWS = 3;
+export const LEGACY_RULES = 1, RULES = 2, HZ = 60, GOAL = 3, MAX_DRAWS = 3;
 export const ROUND = 40 * HZ, RUSH = 8 * HZ, BREAK = 96;
 export const SHOT_SPEED = 4.5, LIFE = 210, BOUNCES = 5, CAP = 4, RELOAD = 28;
 export const KEYS = {up:1, down:2, left:4, right:8, fire:16};
 export const MAX_TICKS = (GOAL * 2 - 1 + MAX_DRAWS - 1) * (ROUND + BREAK);
 export const pack = (drive, turn, fire) =>
   (drive > 0 ? 1 : drive < 0 ? 2 : 0) | (turn < 0 ? 4 : turn > 0 ? 8 : 0) | (fire ? 16 : 0);
-export const mapOf = s => arenas[s.map];
+export const mapOf = s => s.map>=GENERATED_MAP_OFFSET
+  ? generatedMap(s.map-GENERATED_MAP_OFFSET) : arenas[s.map];
 export const left = s => Math.ceil((ROUND - s.time) / HZ);
 export const lowerStart = s => s.round===1 || !!(s.seed >> (s.round+2) & 1);
 
@@ -20,7 +21,8 @@ function spawn(s) {
   // The same list of maps and spawn choices can be recovered from the seed alone.
   const n = s.round - 1;
   const step = 1 + (Math.floor(s.seed / arenas.length) % (arenas.length - 1));
-  s.map = (s.seed + n * step) % arenas.length;
+  s.map = s.rules===LEGACY_RULES ? (s.seed + n * step) % arenas.length :
+    GENERATED_MAP_OFFSET + roundMapSeed(s.seed,s.round);
   const y = lowerStart(s) ? 360 : 200;
   const facing = y === 360 ? 120 : 8;
   s.players = [tank(0,120,y,facing),tank(1,WIDTH-120,HEIGHT-y,(facing+64)%STEPS)];
@@ -30,8 +32,9 @@ function spawn(s) {
   s.last = null;
 }
 
-export function game(seed = 0) {
-  const s = { seed:seed >>> 0, tick:0, scores:[0,0], round:1, draws:0, done:false,
+export function game(seed = 0, rules = RULES) {
+  if (rules!==RULES && rules!==LEGACY_RULES) throw new Error('不支持的比赛规则。');
+  const s = { rules, seed:seed >>> 0, tick:0, scores:[0,0], round:1, draws:0, done:false,
     winner:-1, serial:0, events:[], results:[] };
   spawn(s);
   return s;

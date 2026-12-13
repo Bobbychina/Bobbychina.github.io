@@ -1,7 +1,7 @@
-import {game,advance,MAX_TICKS,RULES} from './engine.js';
+import {game,advance,MAX_TICKS,RULES,LEGACY_RULES} from './engine.js';
 
 export function recording(s,names) {
-  return {version:RULES,seed:s.seed,names:[...names],changes:[],ticks:0,winner:-1,scores:[0,0]};
+  return {version:s.rules,seed:s.seed,names:[...names],changes:[],ticks:0,winner:-1,scores:[0,0]};
 }
 
 export function record(log,a,b) {
@@ -29,14 +29,14 @@ export function simulate(seed,pilots,names) {
 }
 
 export function playback(log) {
-  if (log?.version !== RULES || !Number.isInteger(log.ticks) || log.ticks <= 0 ||
+  if (![RULES,LEGACY_RULES].includes(log?.version) || !Number.isInteger(log.ticks) || log.ticks <= 0 ||
       log.ticks > MAX_TICKS || !Array.isArray(log.changes) || log.changes.length > log.ticks) {
     throw new Error('回放格式或规则版本不兼容。');
   }
   const snapshots = [];
   let state, cursor, input;
   function reset() {
-    state = game(log.seed);
+    state = game(log.seed,log.version);
     cursor = input = 0;
   }
   reset();

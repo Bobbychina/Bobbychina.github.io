@@ -5,14 +5,32 @@ import {$,label,api,dialog,read,store,message} from './common.js';
 
 const serviceText = {
   local:'本机服务。上传后在本机排位，房间码可用另一窗口试打。',
-  cloud:'脚本服务。上传后自动排位，也可以发房间码约战。',
+  cloud:'榜单与回放公开。登录后可报名或约战。',
   lan:'此服务只开真人房。脚本可在本地试跑，排位请打开脚本服务。',
-  offline:'游戏厅版支持本地试跑和导入导出，不开放联机、上传或排行榜。'
+  offline:'脚本服务暂不可用。你仍可本地试跑、导入和导出。'
 };
 
 export function createWorkshop({board,navigate,openRoom,enrolled}) {
   const source=$('#source'), name=$('#bot-name'), select=$('#sample'), feedback=$('#lab-msg');
   let caps={mode:'offline'}, dirty=false, parsed, lastSelect=0;
+  const signIn=$('#league-sign-in');
+  let account='unavailable';
+  function renderSession() {
+    const cloud=caps.mode==='cloud';
+    signIn.hidden=!cloud||account!=='guest';
+    $('#submit').disabled=$('#challenge').disabled=!caps.script || (cloud&&account!=='signed-in');
+    const hint=account==='checking'?'正在验证站点登录…':account==='unavailable'?'暂时无法验证登录，可刷新重试。':serviceText[caps.mode];
+    label($('#service-info'),cloud?hint:serviceText[caps.mode]);
+  }
+  async function refreshSession() {
+    if (caps.mode!=='cloud') return;
+    account='checking'; renderSession();
+    try {
+      const session=await api('session');
+      account=session.signedIn===true?'signed-in':'guest';
+    } catch { account='unavailable'; }
+    renderSession();
+  }
   for (const sample of SAMPLES) select.add(new Option(sample.name,String(select.length)));
   const draft=read('draft',null);
   function check() {
@@ -187,13 +205,18 @@ export function createWorkshop({board,navigate,openRoom,enrolled}) {
           enrolled(result);
           navigate('league');
         } else message(feedback,'脚本已报名，可在排行榜查看。');
-      } catch (err) {message(msg,err.message,true);}
-      finally {submit.disabled=false;}
+      } catch (err) {
+        message(msg,err.message,true);
+        if (err.status===401) {
+          popup.close();
+          message(feedback,err.message,true);
+          account='guest'; renderSession(); signIn.focus();
+        }
+      } finally {submit.disabled=false;}
     };
   };
-  return {settings(value) {
+  return {refreshSession,settings(value) {
     caps=value;
-    label($('#service-info'),serviceText[caps.mode]);
-    $('#submit').disabled=$('#challenge').disabled=!caps.script;
+    renderSession();
   }};
 }

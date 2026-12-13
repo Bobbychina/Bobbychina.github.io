@@ -1,5 +1,4 @@
-import {game,advance,CAP,HZ,left,ROUND,RUSH} from '../core/engine.js';
-import {arenas} from '../core/maps.js';
+import {game,advance,CAP,HZ,left,ROUND,RUSH,mapOf} from '../core/engine.js';
 import {bot,LEVELS} from '../core/pilots.js';
 import {recording,record,finalize,playback} from '../core/replay.js';
 import {renderer} from './render.js';
@@ -7,13 +6,13 @@ import {controls,showKeys} from './input.js';
 import {$,all,button,label,message,clock} from './common.js';
 
 const reasons = {self:'对手被自己的反弹击中',both:'双方同时出局',hit:'命中对手',center:'时间到，按距中心远近判定'};
-const newSeed = map => (Math.floor(Math.random()*1000000)*arenas.length + map) >>> 0;
+const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const modes = {ai:'人机对战',duo:'同屏双人',human:'局域网对战',test:'脚本试跑',replay:'比赛回放'};
 const speedOptions=[1,2,4,8];
 
 export function createBoard({sound,openRoom,navigate,detach}) {
   const paint = renderer($('#screen'));
-  let mode='ai',level=1,seed=newSeed(0),phase='setup';
+  let mode='ai',level=1,seed=newSeed(),phase='setup';
   let names=[], state, config, pilots, log, viewer, replaySpeed=1;
   let prevTime=0, accumulator=0, countdown=0, oldCount=0, paused=false;
   let watching=false, roomSide=-1, resultLog=null, back='play';
@@ -46,7 +45,7 @@ export function createBoard({sound,openRoom,navigate,detach}) {
     label(el.round,'第 '+state.round+' 局');
     label(el.clock,clock(left(state)));
     el.clock.parentElement.classList.toggle('rush',rush);
-    label($('#map-name'),arenas[state.map].name);
+    label($('#map-name'),mapOf(state).name);
     label(el.tip,rush && !state.rest ? '抢占中心！' : '先赢 3 局获胜');
     if (watching) {
       el.seek.value=state.tick;
@@ -286,7 +285,7 @@ export function createBoard({sound,openRoom,navigate,detach}) {
   all('#modes button').forEach(b=>b.onclick=()=>{mode=b.dataset.mode; configure();});
   all('#levels button').forEach((b,i)=>b.onclick=()=>{level=i;configure();});
   all('#speeds button').forEach((b,i)=>b.onclick=()=>setSpeed(i));
-  $('#shuffle').onclick=()=>{ seed=newSeed((state.map+1)%arenas.length); configure(); };
+  $('#shuffle').onclick=()=>{ seed=newSeed(); configure(); };
   $('#start').onclick=start;
   $('#expand').onclick=expand;
   $('#pause').onclick=pause;
