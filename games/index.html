@@ -16,7 +16,7 @@
 <!-- i18n 引擎：解析期同步执行（勿加 defer/async），词典文件由它按语言同步引入；同源脚本，CSP 已放行
      ⚠️ ?v= 与 i18n.js 里的 VER 必须同时跳：改词典不跳号 = 线上还被缓存成旧词典，
      新词条会显示成 key（2026-10-09 踩过一次，表现为"i18n 没生效"）。 -->
-<script src="/i18n/i18n.js?v=848ae0f98400"></script>
+<script src="/i18n/i18n.js?v=2b98dededd20"></script>
 <title>GAMES · Bobbychina</title>
 <meta name="description" content="Bobbychina 网页游戏厅：词锋对决、墨狂、数学灵感、末日生存、赛车与更多浏览器游戏。" data-i18n-attr="content:games.catalog.meta">
 <!-- 分享卡：与主页同一张 1200×630（渲染脚本 archive/sessions/2026-09/scripts/render-og.js）；本页此前没有任何 og:* -->
@@ -181,6 +181,7 @@
       <a href="#stock">StockGameOnlinePro</a>
       <a href="#ink-fury" data-i18n="games.ink.title">墨狂 · INK / FURY</a>
       <a href="#blacktop-21" data-i18n="games.blacktop.title">BLACKTOP 21 · 半场街球</a>
+      <a href="#tank-arena" data-i18n="games.tank.title">坦克大战</a>
       <a href="#math-inspiration" data-i18n="games.math.title">数学灵感：公理纪元</a>
       <a href="#blockline" data-i18n="games.blockline.title">Blockline · Minecraft 命令方块模拟器</a>
     </nav>
@@ -464,6 +465,37 @@
             </ol>
           </section>
           <div class="acts"><a class="btn ok" href="/games/blacktop-21/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/blacktop-21/review/motion/" data-i18n="games.blacktop.review">动作回看</a></div>
+        </div>
+      </section>
+    </div>
+    <div class="game" id="tank-arena" tabindex="-1">
+      <a class="store-open" href="#tank-arena" aria-haspopup="dialog">
+        <img src="/assets/games/screens/tank-arena-1-small.webp" alt="" width="560" height="315" loading="lazy">
+        <div class="store-list-copy"><h3 data-i18n="games.tank.title">坦克大战</h3><p data-i18n="games.tank.summary">迷宫里预判反弹，一炮定胜负。支持人机、同屏双人和脚本试跑。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
+      </a>
+      <a class="store-log-link" href="#tank-arena-changelog" aria-haspopup="dialog" aria-describedby="tank-arena-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-12-13">2026-12-13</time></a>
+      <section class="store-detail" aria-labelledby="tank-arena-title">
+        <figure class="shot-gallery">
+          <a class="shot-full" href="/assets/games/screens/tank-arena-1.webp" target="_blank" rel="noopener"><img src="/assets/games/screens/tank-arena-1.webp" alt="坦克大战实机" data-i18n-attr="alt:games.tank.shot" width="1280" height="720" loading="lazy"></a>
+          <div class="shot-strip">
+            <a class="shot-choice" href="/assets/games/screens/tank-arena-1.webp"><img loading="lazy" width="560" height="315" src="/assets/games/screens/tank-arena-1-small.webp" alt=""><span data-i18n="games.tank.shot">坦克大战实机</span></a>
+          </div>
+        </figure>
+        <div class="store-info">
+          <h2 id="tank-arena-title" data-i18n="games.tank.title">坦克大战</h2>
+          <p class="desc" data-i18n="games.tank.desc">五张迷宫轮换，先赢三局。炮弹可以反弹，也会打中自己。脚本工坊支持本地编辑、导入导出和试跑；游戏厅版不开放联网房间或排行榜。</p>
+          <h4 data-i18n="games.store.play">怎么玩</h4><p class="play-note" data-i18n="games.tank.note">WASD 驾驶，空格开火。第二位玩家用方向键和回车；手机可用触屏控制。</p>
+          <div class="meta"><span class="badge g" data-i18n="games.zombie.badge1">可玩</span><span class="badge b" data-i18n="games.tank.genre">动作 / 迷宫</span><span class="badge" data-i18n="games.tank.device">键盘 / 触屏</span></div>
+          <section class="store-history" id="tank-arena-changelog" aria-label="更新日志" data-i18n-attr="aria-label:games.store.changelog">
+            <ol>
+              <li>
+                <time datetime="2026-12-13">2026-12-13</time>
+                <h3 data-i18n="games.changes.tank-arena.2026-12-13.title">游戏厅试玩版上线</h3>
+                <p data-i18n="games.changes.tank-arena.2026-12-13.text">可玩三档人机、同屏双人，以及脚本工坊的本地试跑和回放。</p>
+              </li>
+            </ol>
+          </section>
+          <div class="acts"><a class="btn ok" href="/games/tank-arena/" data-i18n="games.zombie.start">▶ 开始游戏</a></div>
         </div>
       </section>
     </div>

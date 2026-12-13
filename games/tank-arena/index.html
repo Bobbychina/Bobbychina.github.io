@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f6f4ec">
+  <meta name="description" content="在迷宫中躲开反弹，先赢三局。挑战本地 AI、与好友同屏对决，或编写脚本在本地试跑。">
+  <title>坦克大战</title>
+  <link rel="icon" type="image/svg+xml" href="./tank.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./ui/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到游戏</a>
+  <header class="mast">
+    <div class="wrap top">
+      <a href="#play" class="brand"><span data-i="tank"></span>坦克大战</a>
+      <nav aria-label="主要功能">
+        <a href="#play" aria-current="page"><span data-i="game"></span>对战</a>
+        <a href="#lab"><span data-i="code"></span>脚本工坊</a>
+
+      </nav>
+      <div class="tools">
+        <button type="button" class="square" id="audio" aria-label="关闭音效" title="关闭音效"><span data-i="sound"></span></button>
+        <button type="button" class="square" id="help" aria-label="玩法说明" title="玩法说明"><span data-i="help"></span></button>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    <p class="site-return"><a href="/games/#tank-arena">← 返回游戏厅</a><span>网页试玩版：人机、同屏和脚本本地试跑。暂无联机或排行榜。</span></p>
+    <noscript>请打开 JavaScript 后重新载入游戏。用 W 和 S 前进后退，A 和 D 转向，空格发射。反弹会误伤自己，先赢 3 局获胜。</noscript>
+    <section id="play" aria-label="迷宫对战">
+      <div id="desk">
+        <div class="arena" id="arena">
+          <div class="hud">
+            <div class="side cyan">
+              <span class="avatar" data-i="tank"></span>
+              <div class="identity"><b id="name0">玩家一</b><span class="ammo" id="ammo0" aria-label="剩余弹数"></span></div>
+            </div>
+            <div class="score" aria-label="比分和时间">
+              <strong id="score0">0</strong>
+              <div class="clock"><b id="time">00:40</b><small id="round">第 1 局</small></div>
+              <strong id="score1">0</strong>
+            </div>
+            <div class="side orange">
+              <span class="avatar" data-i="tank"></span>
+              <div class="identity"><b id="name1">标准 AI</b><span class="ammo" id="ammo1" aria-label="剩余弹数"></span></div>
+            </div>
+          </div>
+          <div class="field">
+            <canvas width="1760" height="1120" aria-label="俯视迷宫，青色坦克对战橙色坦克" id="screen">浏览器需要支持 Canvas。</canvas>
+            <div id="caption" class="caption" hidden aria-live="polite"></div>
+            <div class="veil" id="veil" hidden>
+              <div class="result">
+                <h2 id="headline"></h2><p id="detail"></p>
+                <div class="actions">
+                  <button class="primary" type="button" id="again">继续对战</button>
+                  <button class="outline" type="button" id="watch" hidden>看回放</button>
+                  <button class="plain" type="button" id="home">返回</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="under">
+            <span class="map"><span data-i="map"></span><span id="map-name">折线工厂</span></span>
+            <button id="shuffle" class="plain" type="button"><span data-i="shuffle"></span>换图</button>
+            <span id="field-tip">先赢 3 局获胜</span>
+            <button class="square" id="mini-pause" type="button" aria-label="暂停" title="暂停" hidden><span data-i="pause"></span></button>
+            <button class="square" id="expand" type="button" aria-label="放大战场" title="放大战场"><span data-i="expand"></span></button>
+          </div>
+          <div id="pads" hidden></div>
+        </div>
+        <aside id="settings">
+          <div id="setup">
+            <h1>对战模式</h1>
+            <div id="modes">
+              <button type="button" data-mode="ai" aria-pressed="true"><span data-i="cpu"></span>人机对战</button>
+              <button type="button" data-mode="duo" aria-pressed="false"><span data-i="users"></span>同屏双人</button>
+              <button hidden type="button" data-mode="human" aria-pressed="false"><span data-i="lan"></span>局域网对战</button>
+            </div>
+            <div id="options">
+              <div id="levels">
+                <h2>AI 难度</h2>
+                <div class="segment">
+                  <button type="button" aria-pressed="false">入门</button>
+                  <button type="button" aria-pressed="true">标准</button>
+                  <button type="button" aria-pressed="false">高手</button>
+                </div>
+              </div>
+              <p id="mode-note" hidden></p>
+            </div>
+            <button class="primary large" type="button" id="start"><span data-i="play"></span>开始对战</button>
+          </div>
+          <div id="playing" hidden>
+            <h2 id="active-title">人机对战</h2>
+            <p id="active-note"></p>
+            <div id="replay-tools" hidden>
+              <label for="seek">回放进度 <span id="position"></span></label>
+              <input type="range" min="0" value="0" id="seek" name="seek" aria-label="回放进度">
+              <div id="speeds" class="segment">
+                <button type="button" aria-pressed="true">1×</button>
+                <button type="button" aria-pressed="false">2×</button>
+                <button type="button" aria-pressed="false">4×</button>
+                <button type="button" aria-pressed="false">8×</button>
+              </div>
+            </div>
+            <button class="primary large" type="button" id="pause">暂停</button>
+            <button class="outline" type="button" id="restart"><span data-i="retry"></span>重新开始</button>
+            <button class="plain" type="button" id="exit"><span data-i="back"></span>退出对战</button>
+          </div>
+          <div id="keys"></div>
+          <div id="rounds" hidden><h2>每局结果</h2><ol></ol></div>
+          <p id="play-msg" class="message" role="status"></p>
+        </aside>
+      </div>
+    </section>
+    <section id="lab" hidden>
+      <div class="page-heading">
+        <h1>脚本工坊</h1>
+        <button class="plain" type="button" id="manual"><span data-i="book"></span>接口说明</button>
+      </div>
+      <div class="columns">
+        <div class="editor">
+          <div class="edit-tools">
+            <label for="sample">示例</label>
+            <select id="sample" aria-label="选择示例脚本" name="sample"></select>
+            <button class="plain" id="load" type="button"><span data-i="upload"></span>导入</button>
+            <input type="file" hidden id="file" name="file" accept=".tank,.js,.txt,text/plain" aria-label="导入脚本">
+            <button class="plain" id="save" type="button"><span data-i="download"></span>导出</button>
+          </div>
+          <textarea id="source" name="source" aria-label="编辑参赛脚本" spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="diagnostic"></textarea>
+          <div class="edit-status"><span id="diagnostic" role="status"></span><span id="size"></span></div>
+        </div>
+        <aside class="entry">
+          <label for="bot-name">脚本名称</label>
+          <input id="bot-name" name="name" type="text" maxlength="16" autocomplete="off" placeholder="给你的策略起个名字">
+          <h2>本地试跑</h2>
+          <div class="choose"><label for="rival">对手</label><select id="rival" name="rival">
+            <option value="0">电脑（入门）</option><option value="1" selected>电脑（标准）</option>
+            <option value="2">电脑（高手）</option><option value="player">我来操作</option>
+            <option value="file">选择脚本文件…</option>
+          </select></div>
+          <input type="file" hidden id="rival-file" name="rival-file" accept=".tank,.js,.txt,text/plain" aria-label="选择对手脚本">
+          <button class="plain" type="button" id="swap-rival" hidden>更换对手脚本</button>
+          <button type="button" class="primary" id="trial"><span data-i="play"></span>测试脚本</button>
+          <h2>脚本争霸</h2>
+          <p id="service-info"></p>
+          <button class="outline" id="submit" type="button"><span data-i="cup"></span>上传参赛</button>
+          <button class="plain" id="challenge" type="button"><span data-i="code"></span>房间码约战</button>
+          <p role="status" class="message" id="lab-msg"></p>
+        </aside>
+      </div>
+    </section>
+    <section id="league" hidden>
+      <div class="page-heading"><h1>脚本排行榜</h1>
+        <button type="button" class="primary" id="write"><span data-i="code"></span>写脚本</button>
+      </div>
+      <div class="standings">
+        <div>
+          <div class="lead-row"><h2>排位积分</h2><button id="refresh" type="button" class="plain"><span data-i="retry"></span>刷新</button></div>
+          <p class="muted" id="season"></p>
+          <div id="table"></div>
+          <p role="status" class="message" id="rank-msg"></p>
+          <details id="rules">
+            <summary>比赛怎么算分？</summary>
+            <p>每个脚本与基准车和其他所有脚本分别打两场，交换起始位置，地图顺序一致。胜得 3 分，平得 1 分，负得 0 分。同分先看净胜局，再看胜场，仍相同按报名顺序排列。基准车只参加比赛，不上榜。房间码约战不计分。</p>
+          </details>
+        </div>
+        <div class="history">
+          <div class="lead-row"><h2>比赛回放</h2><button type="button" class="plain" id="all-matches" hidden>查看全部</button></div>
+          <p class="muted" id="filter"></p>
+          <div id="history"></div>
+          <button id="more" type="button" class="plain" hidden>更早的对局</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="lead-row"><h2 id="dialog-title"></h2>
+      <button type="button" id="dismiss" class="square" aria-label="关闭"><span data-i="close"></span></button>
+    </div>
+    <div id="dialog-body"></div>
+  </dialog>
+</body>
+</html>

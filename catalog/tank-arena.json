@@ -1,0 +1,36 @@
+{
+  "id": "tank-arena",
+  "order": 75,
+  "title": "games.tank.title",
+  "summary": "games.tank.summary",
+  "description": "games.tank.desc",
+  "note": "games.tank.note",
+  "shots": [
+    {
+      "image": "/assets/games/screens/tank-arena-1.webp",
+      "caption": "games.tank.shot"
+    }
+  ],
+  "badges": [
+    {
+      "label": "games.zombie.badge1",
+      "style": "g"
+    },
+    {
+      "label": "games.tank.genre",
+      "style": "b"
+    },
+    {
+      "label": "games.tank.device"
+    }
+  ],
+  "updates": [
+    "2026-12-13"
+  ],
+  "actions": [
+    {
+      "label": "games.zombie.start",
+      "href": "/games/tank-arena/"
+    }
+  ]
+}
