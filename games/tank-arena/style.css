@@ -372,3 +372,17 @@ body.suspended #restart { margin-top: var(--space-lg); }
 .site-return { display:flex; flex-wrap:wrap; align-items:baseline; gap:.35rem 1rem; font-size:.875rem; margin:.5rem 0 1rem; }
 .site-return a { text-decoration:underline; text-underline-offset:.18em; }
 .site-return span { color:#505450; }
+
+/* Script reference uses the same paper and controls as the workshop. */
+.script-docs .docs-index { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-bottom: var(--space-md); }
+.script-docs .docs-index button, .script-docs .docs-example-head button { min-height: 44px; }
+.script-docs h3[tabindex] { scroll-margin-top: var(--space-md); }
+.script-docs section + section { border-top: 1px solid var(--rule); margin-top: var(--space-lg); }
+.script-docs dt { font-weight: 700; margin-top: var(--space-sm); }
+.script-docs dd { margin: var(--space-2xs) 0 0; font-size: var(--text-sm); color: var(--muted); line-height: 1.65; }
+.docs-example { border: 1px solid var(--rule); margin: var(--space-sm) 0; background: var(--light); }
+.docs-example-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 var(--space-xs); padding-inline: var(--space-sm); font-size: var(--text-sm); font-weight: 700; }
+.docs-example-head [role="status"]:empty { display: none; }
+.docs-example-head [role="status"] { color: var(--cyan-deep); }
+.docs-example pre { margin: 0; padding: var(--space-sm); border-top: 1px solid var(--rule); background: var(--soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+.docs-example pre code { background: none; }
