@@ -1,4 +1,5 @@
 # Temporary only: keep on the named test branch, never merge to main.
+# Round 2: verify approval permits the no-write step.
 name: Production approval canary (no writes)
 on:
   push:
