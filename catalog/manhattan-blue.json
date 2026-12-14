@@ -1,0 +1,44 @@
+{
+  "id": "manhattan-blue",
+  "order": 45,
+  "title": "games.blue.title",
+  "summary": "games.blue.summary",
+  "description": "games.blue.desc",
+  "note": "games.blue.note",
+  "shots": [
+    {
+      "image": "/assets/games/screens/manhattan-blue-1.webp",
+      "caption": "games.blue.street"
+    },
+    {
+      "image": "/assets/games/screens/manhattan-blue-2.webp",
+      "caption": "games.blue.swing"
+    },
+    {
+      "image": "/assets/games/screens/manhattan-blue-3.webp",
+      "caption": "games.blue.roof"
+    }
+  ],
+  "badges": [
+    {
+      "label": "games.zombie.badge1",
+      "style": "g"
+    },
+    {
+      "label": "games.blue.genre",
+      "style": "b"
+    },
+    {
+      "label": "games.blue.device"
+    }
+  ],
+  "updates": [
+    "2026-12-14"
+  ],
+  "actions": [
+    {
+      "label": "games.zombie.start",
+      "href": "/games/manhattan-blue/"
+    }
+  ]
+}

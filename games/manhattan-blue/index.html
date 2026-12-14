@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15283c">
+  <meta name="description" content="在雨后的布鲁克林红砖屋顶间跑跳、摆荡，随时停下看东河和曼哈顿大桥。">
+  <title>曼哈顿蓝调</title>
+  <link rel="icon" href="./bridge.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="scene" aria-label="曼哈顿蓝调" tabindex="0"></canvas>
+  <div id="hud">
+    <div id="marker" hidden></div>
+    <div id="dot" hidden></div>
+    <nav>
+      <a href="../" id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 5-7 7 7 7M6 12h15"/></svg><span data-i="back">游戏厅</span></a>
+      <button id="help" aria-controls="guide" aria-expanded="false" data-i="keys">操作</button>
+    </nav>
+    <section id="title">
+      <h1 data-i="name">曼哈顿蓝调</h1>
+      <p id="tip" data-i="loading">正在铺设街道…</p>
+    </section>
+    <section id="guide" hidden>
+      <h2 data-i="keys">操作</h2>
+      <dl>
+        <dt>W A S D</dt><dd data-i="move"></dd>
+        <dt>Shift</dt><dd data-i="sprint"></dd>
+        <dt>Space</dt><dd data-i="jump"></dd>
+        <dt data-i="mouse"></dt><dd data-i="swing"></dd>
+        <dt>P / H</dt><dd data-i="pause"></dd>
+        <dt>F / M</dt><dd data-i="zoom"></dd>
+        <dt>1  2  3  4</dt><dd data-i="places"></dd>
+        <dt>R / Home</dt><dd data-i="reset"></dd>
+        <dt>Esc / ?</dt><dd data-i="esc"></dd>
+      </dl>
+      <p data-i="hint"></p>
+    </section>
+    <div id="status" hidden></div>
+  </div>
+  <div id="error" hidden role="alert"></div>
+  <noscript>请开启 JavaScript 和 WebGL 2 运行游戏。<a href="../">游戏厅</a></noscript>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
