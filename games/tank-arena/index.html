@@ -63,7 +63,7 @@
             </div>
           </div>
           <div class="under">
-            <span class="map"><span data-i="map"></span><span id="map-name">折线工厂</span></span>
+            <span class="map"><span data-i="map"></span><span id="map-name">生成随机地形…</span></span>
             <button id="shuffle" class="plain" type="button"><span data-i="shuffle"></span>随机换图</button>
             <span id="field-tip">先赢 3 局获胜</span>
             <button class="square" id="mini-pause" type="button" aria-label="暂停" title="暂停" hidden><span data-i="pause"></span></button>
@@ -165,7 +165,7 @@
           <p role="status" class="message" id="rank-msg"></p>
           <details id="rules">
             <summary>比赛怎么算分？</summary>
-            <p>每个脚本与基准车和其他所有脚本分别打两场，交换起始位置，地图顺序一致。胜得 3 分，平得 1 分，负得 0 分。同分先看净胜局，再看胜场，仍相同按报名顺序排列。基准车只参加比赛，不上榜。房间码约战不计分。</p>
+            <p>每个脚本与同一组 4 个基准分别打两场，共 8 场。每组换边，使用相同的随机地图序列。打完 8 场才上榜；胜 3 分、平 1 分、负 0 分。同分依次看净胜局、胜场和报名顺序。旧对局保留回放，不混入新积分。玩家之间可用房间码约战，约战不计分。</p>
           </details>
         </div>
         <div class="history">

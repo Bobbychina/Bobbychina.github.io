@@ -5,7 +5,7 @@ import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {setTimeout as wait} from 'node:timers/promises';
 import {createApp} from '../server/app.js';
-import {League} from '../server/league.js';
+import {League,MATCHES_PER_ENTRY} from '../server/league.js';
 import {Runner} from '../server/runner.js';
 import {Rooms} from '../server/rooms.js';
 import {capabilities,directPeer,allowedRequest} from '../server/network.js';
@@ -84,8 +84,23 @@ test('并发报名只排一次，赛程换边，榜单和回放在数据库重�
     assert.equal(table.failed,0);
     assert.equal(table.rows.length,4);
     assert.ok(table.rows.every(x=>x.played===8 && x.points===3*x.wins+x.draws && x.played===x.wins+x.losses+x.draws));
-    assert.ok(table.rows.every((x,i,a)=>!i || a[i-1].points>=x.points));
+    assert.ok(table.rows.every((x,i,a)=>x.rank===i+1 && (!i || a[i-1].points>=x.points)));
+    assert.equal(table.matchesPerEntry,MATCHES_PER_ENTRY);
     const history=await app.send('matches');
+    const schedule=async id=>{
+      const seeds=new Map();
+      for (const m of await app.send('matches?script='+id)) {
+        const fixture=m.a.startsWith('基准·')?m.a:m.b;
+        const seed=(await app.send('replays/'+m.id)).seed;
+        assert.ok(fixture.startsWith('基准·'));
+        if (seeds.has(fixture)) assert.equal(seeds.get(fixture),seed);
+        else seeds.set(fixture,seed);
+      }
+      return [...seeds].sort();
+    };
+    const common=await schedule(1);
+    assert.equal(common.length,MATCHES_PER_ENTRY/2);
+    assert.deepEqual(await schedule(4),common);
     assert.equal(history.length,20);
     assert.equal((await app.send('matches?script=1')).length,8);
     assert.equal((await app.send('matches?before=5')).length,4);
@@ -100,7 +115,7 @@ test('并发报名只排一次，赛程换边，榜单和回放在数据库重�
       assert.deepEqual(log.names,[m.a,m.b]);
       receipts.push(log);
     }
-    assert.equal(new Set(receipts.map(r=>r.seed)).size,1);
+    assert.equal(new Set(receipts.map(r=>r.seed)).size,4);
     assert.ok(!JSON.stringify({table,history,receipts}).includes('return'));
     await app.close();
     app=await service('cloud',file);
@@ -114,13 +129,14 @@ test('同一比赛被中断只保留待赛任务，重启后两场一起提交',
   const file=await tempDb(t);
   const frozen=new League(file,{submit:()=>new Promise(()=>{})});
   frozen.enroll(SAMPLES[0]);
-  assert.equal(frozen.standings().pending,1);
+  assert.equal(frozen.standings().pending,MATCHES_PER_ENTRY/2);
+  assert.equal(frozen.standings().rows[0].rank,null);
   assert.equal(frozen.history().length,0);
   frozen.close();
   const app=await service('cloud',file);
   try {
     await until(async()=>(await app.send('leaderboard')).pending===0);
-    assert.equal((await app.send('matches')).length,2);
+    assert.equal((await app.send('matches')).length,MATCHES_PER_ENTRY);
   } finally {await app.close();}
 });
 
@@ -217,5 +233,49 @@ test('真人主动退出后保留短期通知窗口，双方确认即可释放',
     if (both) r.sync(a.code,b.token,{leave:true},4);
     else r.update(30003);
     assert.throws(()=>r.sync(a.code,b.token,{},30004),e=>e.status===404);
+  }
+});
+
+
+test('固定赛程：256 份只排 1024 组；新报名不会和已有玩家互撞队列',()=>{
+  const l=new League(':memory:',{submit:()=>new Promise(()=>{})});
+  try {
+    for (let i=1;i<=256;i++) {
+      assert.deepEqual(l.enroll({name:'选手'+i,source:`return {drive: ${i}/1000, turn: 0, fire: 0};`}),
+        {id:i,name:'选手'+i,scheduled:MATCHES_PER_ENTRY});
+      if ([1,48,128,256].includes(i)) {
+        assert.equal(l.standings().pending,i*MATCHES_PER_ENTRY/2);
+      }
+    }
+    assert.throws(()=>l.enroll({name:'超额',source:'return {drive: -1, turn: 0, fire: 0};'}),e=>e.status===409);
+    const data=l.standings();
+    assert.equal(data.rows.length,256);
+    assert.ok(data.rows.every(x=>x.rank===null && x.played===0));
+    assert.equal(l.db.prepare('SELECT COUNT(*) AS total FROM pairs WHERE b>=0').get().total,0);
+  } finally {l.close();}
+});
+
+test('旧 v2 全循环记录仍可读，只归档未赛任务；重开不会重复补排',async t=>{
+  const file=await tempDb(t);
+  const stub={submit:()=>new Promise(()=>{})};
+  const first=new League(file,stub);
+  const addPlayer=(id,name,source,digest)=>first.db.prepare('INSERT INTO scripts VALUES(?,?,?,?)').run(id,name,source,digest);
+  addPlayer(0,'旧基准车',SAMPLES[0].source,'legacy0');
+  addPlayer(1,'旧选手甲',SAMPLES[1].source,'legacy1');
+  addPlayer(2,'旧选手乙',SAMPLES[2].source,'legacy2');
+  first.db.exec(`INSERT INTO pairs VALUES(1,1,0,'done'),(2,2,0,'pending'),(3,2,1,'failed');`);
+  const log={version:2,names:['旧选手甲','旧基准车'],scores:[3,1],winner:0,seed:14};
+  first.db.prepare('INSERT INTO matches VALUES(1,1,1,0,3,1,0,?)').run(JSON.stringify(log));
+  first.close();
+  for (let i=0;i<2;i++) {
+    const league=new League(file,stub);
+    try {
+      assert.deepEqual(league.replay(1),log);
+      assert.equal(league.history(1).length,1);
+      assert.deepEqual(league.db.prepare('SELECT status FROM pairs WHERE id<=3 ORDER BY id').all().map(x=>x.status),['done','archived','archived']);
+      const table=league.standings();
+      assert.equal(table.pending,MATCHES_PER_ENTRY);
+      assert.ok(table.rows.every(r=>r.rank===null&&r.points===0&&r.played===0));
+    } finally {league.close();}
   }
 });
