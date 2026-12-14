@@ -61,6 +61,13 @@ try {
   assert.match(before,/随机迷宫/);
   await a.locator('#shuffle').click();
   assert.notEqual(await a.locator('#map-name').innerText(),before);
+  const preview=await a.locator('#map-name').innerText();
+  await a.locator('#start').click();
+  assert.equal(await a.locator('#map-name').innerText(),preview);
+  await a.locator('#restart').click();
+  assert.equal(await a.locator('#map-name').innerText(),preview);
+  await a.locator('#exit').click();
+  assert.notEqual(await a.locator('#map-name').innerText(),preview);
   await a.locator('header a[href="#lab"]').click();
   await b.locator('#sample').selectOption('1');
   await a.locator('#challenge').click();
@@ -86,7 +93,9 @@ try {
   await a.locator('#confirm-entry').click();
   await a.waitForURL(/#league$/);
   await a.locator('#table tbody tr').waitFor();
-  await a.waitForFunction(()=>document.querySelectorAll('#history button.match').length>=2);
+  await a.waitForFunction(()=>document.querySelector('#table tbody tr')?.innerText.includes('8 / 8'));
+  assert.equal(await a.locator('#table tbody tr td').first().innerText(),'1');
+  assert.equal(await a.locator('#history button.match').count(),8);
   await a.locator('#history button.match').first().click();
   await a.waitForURL(/#play$/);
   await a.locator('#seek').waitFor();
@@ -99,8 +108,14 @@ try {
   await c.locator('#trial').click();
   await c.waitForURL(/#play$/);
   await c.locator('#playing').waitFor();
+  const first=await c.locator('#map-name').innerText();
+  await c.locator('#speeds button').last().click();
+  await c.locator('#veil').waitFor({timeout:45000});
+  await c.locator('#again').click();
+  assert.notEqual(await c.locator('#map-name').innerText(),first);
+  await c.locator('#playing').waitFor();
   assert.deepEqual(errors,[]);
-  console.log('Service 404: buttons stay off; local practice still starts.');
+  console.log('Service 404: local practice starts; an actual completed rematch generates fresh terrain.');
 } finally {
   await browser.close();
   await new Promise(resolve=>{proxy.close(resolve);proxy.closeAllConnections();});

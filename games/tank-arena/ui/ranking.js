@@ -27,15 +27,15 @@ export function createRanking({navigate,board}) {
   $('#all-matches').onclick=()=>filter(0);
   $('#write').onclick=()=>navigate('lab');
   $('#refresh').onclick=()=>refresh();
-  function table(data) {
+  function table(data,total) {
     rows.replaceChildren();
     if (!data.length) {
-      rows.append(node('p','还没有参赛脚本。到脚本工坊上传第一份策略，即可挑战基准车。','empty'));
+      rows.append(node('p','还没有参赛脚本。到脚本工坊提交第一份策略，即可挑战基准阵容。','empty'));
       return;
     }
     const t=node('table');
     const head=t.createTHead().insertRow();
-    for(const key of ['名次','脚本','胜','平','负','净胜局','积分']) {
+    for(const key of ['名次','脚本','进度','胜','平','负','净胜局','积分']) {
       const th=node('th',key);
       th.scope='col';
       head.append(th);
@@ -44,12 +44,12 @@ export function createRanking({navigate,board}) {
     for (const [i,r] of data.entries()) {
       const row=body.insertRow();
       if (r.id===selected) row.className='selected';
-      label(row.insertCell(),i+1);
+      label(row.insertCell(),total?r.rank??'待定':i+1);
       const select=link(r.name,()=>filter(r.id));
       select.title='只看「'+r.name+'」的回放';
       select.setAttribute('aria-pressed',String(selected===r.id));
       row.insertCell().append(select);
-      for (const value of [r.wins,r.draws,r.losses,r.net,r.points]) label(row.insertCell(),value);
+      for (const value of [total?r.played+' / '+total:r.played,r.wins,r.draws,r.losses,r.net,r.points]) label(row.insertCell(),value);
     }
     rows.append(t);
   }
@@ -122,10 +122,10 @@ export function createRanking({navigate,board}) {
         (league.pending?'，还有 '+league.pending+' 组对局':'。胜 3 分，平 1 分，负 0 分。'));
       label($('#filter'),current?'只看「'+current.name+'」':league.rows.length?'选择脚本名可筛选回放。':'还没有比赛记录。');
       $('#all-matches').hidden=!selected;
-      table(league.rows);
+      table(league.rows,league.matchesPerEntry);
       if (!readingHistory) matches(games);
       if (league.failed || league.unavailable) message(feedback,'部分排位尚未完成，请联系服务维护者检查。',true);
-      else if (lastResult) message(feedback,'「'+lastResult.name+'」'+(lastResult.existing?'已经报名。':league.pending?'已报名，裁判正在比赛。':'已完成本次排位。'));
+      else if (lastResult) message(feedback,'「'+lastResult.name+'」'+(lastResult.existing?'已经报名。':current?.rank==null?'已报名，裁判正在比赛。':'已完成本次排位。'));
       else message(feedback,'');
       if (league.pending && !league.unavailable) timer=setTimeout(()=>refresh(true),1200);
     } catch (err) {

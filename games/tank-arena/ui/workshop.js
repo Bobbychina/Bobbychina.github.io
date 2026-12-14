@@ -192,7 +192,7 @@ export function createWorkshop({board,navigate,openRoom,enrolled}) {
       <div class="actions"><button class="primary" id="confirm-entry" type="button">确认参赛</button>
       <button class="plain" id="cancel-entry" type="button">取消</button></div>
       <p role="status" id="submit-msg" class="message"></p>`);
-    label($('#confirm-text'),'把「'+entry.name+'」提交到'+(caps.mode==='local'?'本机':'当前')+'比赛服务，自动挑战基准车和其他脚本。');
+    label($('#confirm-text'),'把「'+entry.name+'」提交到'+(caps.mode==='local'?'本机':'当前')+'比赛服务，自动进行固定基准挑战；和其他玩家的脚本约战不计分。');
     $('#cancel-entry').onclick=()=>popup.close();
     const submit=$('#confirm-entry'), msg=$('#submit-msg');
     submit.onclick=async()=>{

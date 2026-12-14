@@ -92,6 +92,7 @@ export function createBoard({sound,openRoom,navigate,detach}) {
   }
   function reset() {
     detach();
+    seed=newSeed();
     if (document.body.classList.contains('focus')) expand();
     document.body.classList.remove('match-on','replay','dual','finished','suspended');
     phase='setup'; paused=false; watching=false; roomSide=-1;
@@ -291,7 +292,13 @@ export function createBoard({sound,openRoom,navigate,detach}) {
   $('#pause').onclick=pause;
   el.mini.onclick=()=>phase==='setup'?start():pause();
   $('#restart').onclick=restart;
-  $('#again').onclick=()=>paused?pause():restart();
+  $('#again').onclick=()=>{
+    if (paused) return pause();
+    if (watching || roomSide>=0) return restart();
+    // A rematch is a new terrain; the in-game restart button preserves it.
+    seed=newSeed();
+    launch({...config,seed});
+  };
   $('#exit').onclick=$('#home').onclick=leave;
   $('#watch').onclick=()=>{ const r=resultLog; detach();watch(r,back); };
   el.seek.oninput=()=>{
