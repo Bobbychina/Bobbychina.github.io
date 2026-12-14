@@ -145,6 +145,7 @@
     var cuts = game.expedition ? game.expedition.bossCuts : 0;
     var target = entry.hpTarget;
     if (!target && game.mode === 'endless') target = 2700 + Math.pow(game.endlessWave || 1, 1.65) * 720;
+    if (target && game.mode === 'campaign' && game.level >= 2) target *= 1.24;
     var e = spawnEnemy(state, def, game, { hpMult: entry.hpMul || 1, hpTarget: target && target * (1 - 0.12 * cuts) });
     if (game.expedition) game.expedition.bossCuts = 0;
     e.bossEntry = entry;
@@ -575,6 +576,31 @@
       v.warn=1.05;v.used++;s.actions++;
     }
   }
+  // 主动走出驻留区才重置节奏，敌人击退不代替走位。
+  function siege(state, g) {
+    var p = g.player, watch = state.siege;
+    if (!watch || watch.stage !== g.level || (p.moving && U.dist2(p.x,p.y,watch.x,watch.y) > 95*95)) {
+      state.siege = {stage:g.level, x:p.x, y:p.y, next:g.time+6, count:0};
+      return;
+    }
+    if (g.time < watch.next) return;
+    watch.count++;
+    watch.next = g.time + Math.max(1.8, 4 - watch.count*.45);
+    var fraction = .35 + Math.min(5,Math.max(0,watch.count-6))*.06;
+    VS.Encounters.area(g,p.x,p.y,72,p.maxHp*fraction,1.35,.35,'#ff987e','siege');
+  }
+
+  // 短时间爆发超过储备后仍有伤害。稀疏命中按战斗时间恢复储备。
+  function bossDamage(e, amount, now) {
+    var capacity = e.maxHp*.16;
+    var available = e.burstAt === undefined ? capacity :
+      Math.min(capacity,e.burstLeft + Math.max(0,now-e.burstAt)*e.maxHp*.058);
+    var direct = Math.min(available,amount);
+    e.burstAt = now;
+    e.burstLeft = available-direct;
+    return direct + (amount-direct)*.22;
+  }
+
   function updateSpawning(state,dt,g) {
     var t=g.time,s=g.expedition,stage=g.level||0;
     advanceGuards(g,dt);
@@ -585,7 +611,13 @@
     }
     var global=(g.totalTime||0)+t;
     var rate=g.mode==='endless' ? Math.min(7,.74+t/208) : VS.Phases.curve(CADENCE,t)+stage*.93;
-    if(g.mode==='campaign')rate/=VS.Levels.spawnMul(stage)||1;
+    if(g.mode==='campaign'){
+      rate/=VS.Levels.spawnMul(stage)||1;
+      // 清场越快补兵越快，积压到 32 只时回到原有节奏。
+      var room = U.clamp((32-state.list.length)/22,0,1);
+      rate *= 1 + room * Math.min(.90, .28 + stage*.16) * Math.min(1,global/90);
+      if(stage>=3) siege(state,g);
+    }
     if(s&&s.challenge==='surge')rate*=1.23;
     if(state.boss&&!state.boss.dead)rate*=.22;
     var softCap=38+Math.min(global/19,56);
@@ -766,7 +798,9 @@
 
     /* 嗜血（第二关专属增益）：每次击杀回一点血。刻意不放音效/特效 —— 一秒杀几十只时会刷屏 */
     if (game.player.lifesteal > 0 && game.player.alive) {
-      game.player.hp = Math.min(game.player.maxHp, game.player.hp + game.player.lifesteal);
+      var recovery = game.player.lifesteal;
+      if (game.mode === 'campaign' && game.level >= 3) recovery *= .65;
+      game.player.hp = Math.min(game.player.maxHp, game.player.hp + recovery);
     }
 
     /* Boss 死亡：更大的爆炸、掉落一大把经验石、结算奖励 */
@@ -877,6 +911,7 @@
       state.shots.length = 0;
       state.pools.length = 0;
       state.portals.length=0;state.waveSerial=0;state.nextRally=0;
+      state.siege = null;
       state.spawnAcc = 0;
       state.sepAcc = 0;
       state.uid = 1;
@@ -920,6 +955,10 @@
       if (game.field && (e===game.field.warden || e.boss && e.bossEntry && e.bossEntry.mirrors)) {
         amount=VS.FieldObjectives.limitDamage(game,e,amount);
         if (amount<=0) return 0;
+      }
+      // 尸潮之王和落星司钟自带分段护盾，不叠加第二层减伤。
+      if (e.boss && game.mode === 'campaign' && game.level > 0 && !(e.bossEntry && e.bossEntry.mirrors) && amount > 0) {
+        amount = bossDamage(e,amount,game.time);
       }
       e.hp -= amount;
       e.hitFlash = 0.12;

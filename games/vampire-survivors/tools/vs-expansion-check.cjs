@@ -245,7 +245,7 @@ test('已锻造刻印按命中距离和每个目标的有效命中次数增伤',
   }
   const regular = enemy(g, 170, 0), chief = enemy(g, 170, 0, 10000, 'boss');
   assert.equal(hit(regular), 100);
-  chief.ai = { invuln: 1 };
+  chief.ai = { invuln: 1, vulnBonus: 1 };
   assert.equal(hit(chief), 0);
   chief.ai.invuln = 0;
   assert.equal(hit(chief), 100);

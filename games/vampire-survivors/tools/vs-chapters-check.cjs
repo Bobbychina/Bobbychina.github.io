@@ -372,4 +372,42 @@ test('战役个人榜通关优先、快者在前；无尽按生存时长排名',
   V.Scores.add({mode:'endless',time:2600});V.Scores.add({mode:'endless',time:1000});
   assert.deepEqual(Array.from(V.Scores.list('endless'),r=>r.time),[2600,1000]);
 });
+test('战役首领短时爆发衰减，分散命中恢复，无尽不受影响',()=>{
+  const g=game(1),e=V.Enemies.spawnBoss(g.enemies,g);
+  e.hp=e.maxHp=10000;
+  V.Enemies.hurt(g,e,1000,false);
+  V.Enemies.hurt(g,e,1600,false);
+  assert.equal(e.hp,8180);
+  g.time+=3;
+  V.Enemies.hurt(g,e,1000,false);
+  assert.equal(e.hp,7180);
+  g.mode='endless';
+  V.Enemies.hurt(g,e,3000,false);
+  assert.equal(e.hp,4180);
+});
+test('后段驻留落击有预警、递增封顶，换位后重置，前三章不触发',()=>{
+  const g=game(3),s=g.enemies;
+  const tick=t=>{g.time=t;V.Enemies.updateSpawning(s,0,g);};
+  tick(0);tick(5.99);assert.equal(g.encounters.zones.length,0);
+  tick(6);
+  const first=g.encounters.zones[0];
+  assert.equal(first.owner,'siege');assert.equal(first.delay,1.35);
+  assert.equal(first.damage,g.player.maxHp*.35);
+  for(let i=0;i<12;i++)tick(s.siege.next);
+  assert.ok(Math.abs(g.encounters.zones.at(-1).damage/g.player.maxHp-.65)<1e-6);
+  g.player.x+=120;tick(s.siege.next);assert.equal(s.siege.count,14);
+  g.player.moving=true;tick(g.time);assert.equal(s.siege.count,0);
+  V.Enemies.reset(s);assert.equal(s.siege,null);
+  g.level=2;tick(80);assert.equal(s.siege,null);
+});
+test('中后期价格有上限，补给和无尽沿用原价',()=>{
+  const g=game(1),buff=V.Game.upgradePool(g).find(c=>c.kind==='buff');
+  const price=n=>{g.shop.purchases=n;return V.Shop.price(g,buff);};
+  const base=price(0);
+  assert.equal(price(65),Math.ceil(base*1.35));
+  assert.ok(price(115)>price(95));
+  assert.equal(price(140),price(300));
+  assert.equal(V.Shop.price(g,{kind:'supply',id:'heal'}),34);
+  g.mode='endless';assert.equal(price(140),price(25));
+});
 console.log('PASS: 新章节 / 新首领 / 敌人行为 / 遗物 / 环境机制，共 ' + passes + ' 组');
