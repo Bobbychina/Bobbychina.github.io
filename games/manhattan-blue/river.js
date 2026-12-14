@@ -1,5 +1,42 @@
 import {Batch,mat,random} from './geometry.js'
-import {bridge} from './layout.js'
+import {bridge,stoneBridge} from './geography.js'
+
+// Walking surfaces share exact extents and elevation with the two collision decks.
+function promenade(g,road){
+  const {from,to,top,cos,sin,halfWidth}=road
+  const angle=Math.atan2(sin,cos)
+  const p=(s,y,t)=>{const v=road.at(s,t);return [v.x,top+y,v.z]}
+  const beam=(a,b,w,c,k=mat.steel)=>g.rod(a,b,w,c,k)
+  const box=(s,y,t,w,h,d,c,k)=>g.box(...p(s,y,t),w,h,d,c,k,angle)
+  const stone=road===stoneBridge,metal=stone?0x594c46:0x4c6073
+  const len=to-from,mid=(from+to)*.5
+  box(mid,-.18,0,len,.36,halfWidth*2,stone?0x816453:0x4b5159,stone?mat.wood:mat.concrete)
+  for(let s=from+2;s<to-1;s+=stone?.5:6){
+    if(stone)box(s,.006,0,.036,.016,2*halfWidth,0x433d38,mat.wood)
+    else box(s,.007,0,2.95,.016,.111,0xddbe80,mat.concrete)
+  }
+  for(const side of [-1,1]){
+    for(const t of [3.31,halfWidth-.42])box(mid,.018,side*t,len,.041,.11,0xc4bca2,mat.concrete)
+    for(let s=from+15;s<to-16;s+=3){
+      const t=side*(halfWidth-.25)
+      box(s,.5,t,.11,1.05,.11,metal,mat.steel)
+      for(const y of [.36,.67,1.02])box(s+1.5,y,t,3.1,.07,.062,metal,mat.steel)
+      if((s-from)%18===15){
+        box(s,2.45,t,.14,4.9,.14,metal,mat.steel)
+        box(s,4.84,t-side*.71,.22,.14,1.57,metal,mat.steel)
+        box(s,4.69,t-side*1.18,.43,.2,.76,0xffdb91,mat.lamp)
+      }
+    }
+    for(const tower of [0,-road.span])for(const dir of [-1,1]){
+      const v=p(tower+dir*5,.94,side*road.clearance),u=p(tower+dir*(5+(halfWidth-.25-road.clearance)*2.5),.94,side*(halfWidth-.25))
+      beam(v,u,.097,metal)
+      for(let j=0;j<=10;j++){
+        const at=v.map((x,i)=>x+(u[i]-x)*j/10)
+        beam(at,[at[0],top,at[2]],.084,metal)
+      }
+    }
+  }
+}
 
 export function manhattanBridge(){
   const g=new Batch()
@@ -69,15 +106,15 @@ export function manhattanBridge(){
         }
       }
     }
-    box(s,H+3.83,0,6.33,.75,30,steel)
-    for(let y of [H+5.14,T-.5]){
+    box(s,H+3.38,0,6.33,.75,30,steel)
+    for(let y of [T-.5]){
       box(s,y,0,6,.15,31,pale)
       for(let j=-15;j<=15;j++)box(s+2.87,y+.53,j,.078,1.1,.09,pale)
       box(s+2.87,y+1.05,0,.09,.09,30,pale)
     }
   }
   tower(0);tower(-L)
-  const start=-L-180,end=182
+  const start=bridge.from,end=bridge.to
   box((start+end)/2,H,0,end-start,3.3,29,dark)
   for(let t=-14;t<=14;t+=4)box((start+end)/2,H-1.75,t,end-start,.87,.47,steel)
   for(let s=start;s<end;s+=4.5)box(s,H-1.6,0,.42,1.25,30,steel)
@@ -94,13 +131,7 @@ export function manhattanBridge(){
       }
     }
     for(const cord of [5.56,12.8]){
-      const y=s=>{
-        if(s>0||s<-L){
-          const u=(s>0?s:-s-L)/180
-          return T+.3-38*u*(2-u)
-        }
-        return T+.3-38*4*(-s/L)*(1+s/L)
-      }
+      const y=bridge.cableHeight
       const t=side*cord
       for(let s=start;s<end;s+=4){
         beam([s,y(s),t],[s+4,y(s+4),t],.53,steel)
@@ -110,19 +141,25 @@ export function manhattanBridge(){
       }
     }
   }
+  promenade(g,bridge)
   return g
 }
 
 function brooklynBridge(g){
-  const P=(s,y,t)=>[-218-.9*s+.436*t,y,-40-.436*s-.9*t]
-  const box=(s,y,t,w,h,d,c)=>g.box(...P(s,y,t),w,h,d,c,mat.concrete,.451)
+  const road=stoneBridge
+  const P=(s,y,t)=>{const a=road.at(-s,t);return [a.x,y,a.z]}
+  const box=(s,y,t,w,h,d,c)=>g.box(...P(s,y,t),w,h,d,c,mat.concrete,Math.atan2(road.sin,road.cos))
   const wire=(a,b,r)=>g.rod(P(...a),P(...b),r,0x695c5a)
   const stone=0xb29177
-  box(70,20,0,610,3,21,0x61535a)
-  for(const s of [0,235]){
+  promenade(g,road)
+  box(-(road.to+road.from)/2,19.85,0,road.to-road.from,2.7,21,0x61535a)
+  for(const s of [0,road.span]){
     box(s,5,0,14,14,37,0x887465)
-    for(const i of [-1,0,1])box(s,28,i*14,9,35,5.7,stone)
-    for(const t of [-7,7])for(let j=0;j<10;j++){
+    for(const i of [-1,1]){
+      box(s,28,i*13.9,9,35,5.7,stone)
+      box(s,28,i*5.5,9,35,2.8,stone)
+    }
+    for(const t of [-9,0,9])for(let j=0;j<10;j++){
       box(s,42+j*.76,t+4.5-j*.37,9,.9,1+j*.8,stone)
       box(s,42+j*.76,t-4.5+j*.37,9,.9,1+j*.8,stone)
     }
@@ -132,8 +169,8 @@ function brooklynBridge(g){
     for(const t of [-11,11])for(let j=-64;j<=64;j+=5)wire([s,53,t],[s+j,21,t],.17)
   }
   for(const t of [-10,10]){
-    const f=x=>23+31*Math.pow(Math.cos(Math.PI*x/235),2)
-    for(let x=-110;x<351;x+=5){
+    const f=road.cableHeight
+    for(let x=-road.to;x< -road.from-4;x+=5){
       wire([x,f(x),t],[x+5,f(x+5),t],.5)
       wire([x,f(x),t],[x,20,t],.18)
     }
@@ -148,7 +185,7 @@ export function skyline(){
       const theta=-2.36+j*.039
       const dist=535+row*89+r()*38+Math.cos(theta)*185
       const x=Math.sin(theta)*dist,z=-Math.cos(theta)*dist
-      if(Math.abs(x)<21 && z< -450 || x< -270 && x> -488 && Math.abs(z/x-.447)<.074)continue
+      if(x> -700&&z> -685||Math.abs(x)<21&&z< -450)continue
       const peak=Math.pow(Math.max(0,Math.cos((theta+1.25)*1.9)),8)
       const mid=Math.exp(-theta*theta*7)
       const h=8+r()*19+row*7+r()*(row*15)*(peak*2+mid*1.45+.22)
@@ -159,7 +196,7 @@ export function skyline(){
     }
   }
   // One World Trade Center, triangular chamfers and a split spire.
-  const fx=-367,fz=-164
+  const fx=-724,fz=-219
   city(fx,0,fz,36,41,36)
   for(let i=0;i<4;i++){
     const point=(index,h,r,turn)=>[fx+r*Math.sin(index*Math.PI/2+turn),h,fz+r*Math.cos(index*Math.PI/2+turn)]
@@ -171,9 +208,9 @@ export function skyline(){
   for(let j=0;j<3;j++)city(fx,199+12*j,fz,2.5-j,14,2.5-j)
   g.box(fx,237,fz,1.35,2,1.35,0xff7a46,mat.lamp)
   for(const [x,z,h,w] of [[-430,-258,131,31],[-452,-227,147,23],[-428,-156,121,30],[-406,-323,109,30],[-510,-355,137,26],[-395,-104,100,27]]){
-    city(x,0,z,w,h,w)
-    city(x,h,z,w*.74,7,w*.68)
-    city(x,h+7,z,w*.32,8,w*.26)
+    city(x-350,0,z,w,h,w)
+    city(x-350,h,z,w*.74,7,w*.68)
+    city(x-350,h+7,z,w*.32,8,w*.26)
   }
   // Empire State Building sightline under the lower arch.
   const tiers=[[0,46,98],[97,30,28],[125,20,10],[135,14,6],[141,7,12],[153,1.8,13]]

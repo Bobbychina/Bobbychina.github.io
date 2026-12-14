@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Runner, target, clearLine, step, radius } from '../motion.js'
+import { spans, dry, viewpoints, landings } from '../geography.js'
 import { start, solids, anchors, blocks, deckBottom, deckTop, bridge } from '../layout.js'
 const idle={x:0,z:0},run={x:0,z:-1,sprint:true}
 const position=p=>[p.x,p.y,p.z]
@@ -115,7 +116,7 @@ test('Changing direction under the grate at jump apex cannot eject the runner in
     }
   }
 })
-test('Each of the twelve illuminated water-tower masts can be selected from the roof',()=>{
+test('Each of the 35 illuminated water-tower masts can be selected from the roof',()=>{
   let count=0
   for(const b of solids.filter(b=>b.kind==='tank')){
     const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2
@@ -128,7 +129,8 @@ test('Each of the twelve illuminated water-tower masts can be selected from the 
     }
     assert.ok(hits>0,JSON.stringify(a));count++
   }
-  assert.equal(count,12)
+  assert.equal(count,35)
+  assert.equal(anchors.slice(0,34).filter(a=>solids.some(b=>b.kind==='tank'&&Math.abs(a.x-(b.x0+b.x1)*.5)<.001&&Math.abs(a.z-(b.z0+b.z1)*.5)<.001)).length,12)
 })
 test('Bridge blocks upward launch, supports a landing and rejects a cable crossing the deck',()=>{
   const x=68,z=bridge.z+x*bridge.sin/bridge.cos
@@ -144,4 +146,94 @@ test('Pushing run from spawn without a modifier also clears the first wall',()=>
   const p=new Runner()
   advance(p,370,{x:0,z:-1})
   assert.equal(p.y,0)
+})
+
+function aim(p,x,y,z){
+  return target(p,Math.atan2(x-p.x,p.z-z),Math.atan2(y-p.y-1.63,Math.hypot(x-p.x,z-p.z)),63,16/9)
+}
+test('All 140 playable blocks accept many arbitrary edge hits and exposed roof-plane hits',()=>{
+  assert.equal(blocks.length,140)
+  assert.equal(blocks.filter(b=>b.z< -99||b.x< -149).length,94)
+  for(const b of blocks){
+    const hits=[]
+    for(let k=1;k<=16;k++){
+      const x=b.x0+b.w*k/17,z=b.z1
+      const p=fixture(x,b.h-5,z+3.7)
+      const a=aim(p,x,b.h+.76,z)
+      assert.ok(a?.kind==='edge'&&Math.abs(a.x-x)<1e-6&&Math.abs(a.z-z)<1e-6)
+      assert.ok(!anchors.includes(a))
+      assert.ok(p.attach(a))
+      p.release()
+      const u=b.x+Math.sin(k*Math.PI/8)*b.w*.38,v=b.z+Math.cos(k*Math.PI/8)*b.d*.37
+      const q=fixture(u+1,b.h+6,v+3)
+      const hit=aim(q,u,b.h,v)
+      if(hit?.kind==='roof'&&Math.hypot(hit.x-u,hit.z-v)<.01)hits.push(hit)
+    }
+    assert.ok(hits.length>0,b.sign+' '+b.x)
+  }
+})
+test('Aiming uses the nearer corner, tracks sub-metre shifts, rejects hidden and out-of-reach roof surfaces',()=>{
+  const corner=aim(new Runner(),-58,17.76,29)
+  assert.ok(Math.abs(corner.x+58)<1e-6&&Math.abs(corner.z-29)<1e-6)
+  const p=fixture(-274,32,-436)
+  for(let i=0;i<240;i++){
+    const x=-282+i*.081
+    const a=aim(p,x,34.76,-475)
+    assert.equal(a.kind,'edge')
+    assert.ok(Math.abs(a.x-x)<1e-6)
+  }
+  assert.equal(clearLine(p,{x:-279,y:32.012,z:-445}),false)
+  assert.equal(p.attach({x:p.x,y:160,z:p.z}),false)
+  assert.equal(aim(p,-270,32,-445).kind,'roof')
+})
+test('Holding forward and grab with an active rope crosses a street and gets over the lip',()=>{
+  for(const [p,x,y,z] of [[fixture(-310,0,-524),-310,24,-515],[fixture(-310,0,-435),-289,32,-435],[fixture(-274,32,-436),-276,34,-475]]){
+    const yaw=Math.atan2(x-p.x,p.z-z),controls={x:Math.sin(yaw),z:-Math.cos(yaw),hold:true,sprint:true}
+    assert.ok(p.attach(aim(p,x,y+.76,z)))
+    let climbed=false
+    for(let i=0;i<610;i++){
+      p.tick(controls)
+      if(p.y===y&&p.onGround&&!p.rope){climbed=true;break}
+    }
+    assert.ok(climbed)
+    outside(p)
+  }
+})
+test('The two decks permit travel either way even a few degrees off-axis',()=>{
+  for(const r of spans)for(const dir of [-1,1])for(const degrees of [-4,-1,0,1,4]){
+    const a=r.at(dir>0?r.from+7:r.to-7)
+    const p=fixture(a.x,r.top,a.z),ang=Math.atan2(r.sin*dir,r.cos*dir)+degrees*Math.PI/180
+    const input={x:Math.cos(ang),z:Math.sin(ang),sprint:true}
+    for(let i=0;i<7400;i++){
+      p.tick(input)
+      assert.equal(p.y,r.top)
+      if(dir>0?r.along(p.x,p.z)>r.to-9:r.along(p.x,p.z)<r.from+9)break
+    }
+    const s=r.along(p.x,p.z)
+    assert.ok(dir>0?s>r.to-9:s<r.from+9)
+  }
+})
+test('All four street approaches reach the decks, dry starts have support and the river restores an inland point',()=>{
+  for(const {x,z,side,foot,road} of landings){
+    const p=fixture(x,0,foot+side*3)
+    for(let i=0;i<900&&side*(p.z-z)>0;i++)p.tick({x:0,z:-side,sprint:true})
+    assert.ok(Math.abs(p.z-z)<.2)
+    assert.equal(p.y,road.top)
+  }
+  for(const a of viewpoints){
+    const p=new Runner()
+    p.reset(true,a)
+    advance(p,60)
+    assert.deepEqual(position(p),[a.x,a.y,a.z])
+    outside(p)
+  }
+  const p=fixture(-180,0,-353)
+  assert.equal(dry(-180,-300),false)
+  let wet=false
+  for(let j=0;j<240;j++){
+    p.tick({x:0,z:1,sprint:true})
+    wet||=p.y<0
+    if(wet&&p.onGround)break
+  }
+  assert.ok(wet&&p.z<=-348&&p.y===0)
 })

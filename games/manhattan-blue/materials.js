@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.min.js'
 import { random } from './geometry.js'
-import { blocks, props,trees } from './layout.js'
+import { quayNames } from './geography.js'
+import { blocks, props,trees,oldTown } from './layout.js'
 
 function sheet(w,h) {
   const canvas=document.createElement('canvas')
@@ -41,7 +42,7 @@ export function textures(){
     for(let k=0;k<3;k++)data.data[j+k]+=v
   }
   tile.putImageData(data,0,0)
-  const a=sheet(2048,2048)
+  const a=sheet(2048,2560)
   const rect=(x,y,w,h,col)=>{a.fillStyle=col;a.fillRect(x,y,w,h)}
   function shade(x,y,w,h,col1,col2,horizontal=false){
     const g=a.createLinearGradient(x,y,horizontal?x+w:x,horizontal?y:y+h)
@@ -135,12 +136,14 @@ export function textures(){
     shade(0,0,512,90,'rgba(12,15,20,.58)','transparent')
     a.restore()
   }
-  const signs=[...blocks.map(b=>b.sign),'WASHINGTON ST','WATER ST','FRONT ST','PLYMOUTH ST','MAIN ST','ADAMS ST','ONE WAY    ➞','NO PARKING','EAST RIVER','B R O O K L Y N']
+  const signs=[...blocks.slice(0,oldTown).map(b=>b.sign),'WASHINGTON ST','WATER ST','FRONT ST','PLYMOUTH ST','MAIN ST','ADAMS ST','ONE WAY    ➞','NO PARKING','EAST RIVER','B R O O K L Y N',...quayNames,
+    'SOUTH ST','E BROADWAY','CHERRY ST','PIKE ST','MARKET ST','CANAL ST','PEARL ST','WATER ST',
+    'MANHATTAN BRIDGE','BROOKLYN BRIDGE','TO MANHATTAN   ↑','TO BROOKLYN   ↑','陳 記 茶 莊','金 海 酒 家','唐 人 街 書 局','東 方 餅 家']
   signs.forEach((title,i)=>{
     clip(i%4*512,1536+Math.floor(i/4)*64,512,64)
-    const bg=i>=22&&i<28?'#12624d':i===29?'#e2dcc5':['#24242a','#51362e','#183335','#2c4051'][i%4]
+    const bg=i>=60?'#862d24':i>=48||i>=22&&i<28?'#12624d':i===29?'#e2dcc5':['#24242a','#51362e','#183335','#2c4051'][i%4]
     rect(0,0,512,64,bg)
-    const street=i>=22
+    const street=i>=22&&i<32||i>=48
     if(street){a.strokeStyle='#e8e6d6';a.lineWidth=2.5;a.strokeRect(6,5,500,54)}
     print(title,256,street?48:44,463,street?'bold 44px Arial':i%2?'bold 35px Georgia':'bold 32px Arial',i===29?'#9a3729':street?'#f8f6eb':'#ffd9a7')
     a.restore()
@@ -163,9 +166,9 @@ export function textures(){
       foliage.fill()
     }
   }
-  const mask=sheet(1536,1536)
-  mask.fillStyle='white';mask.fillRect(0,0,1536,1536)
-  mask.translate(768,768);mask.scale(6,6)
+  const mask=sheet(4096,4096)
+  mask.fillStyle='white';mask.fillRect(0,0,4096,4096)
+  mask.scale(4,4);mask.translate(736,712)
   function footprint(x,z,w,d,r,alpha){
     for(let j=1;j<=8;j++){
       const s=j*r/8
@@ -193,7 +196,7 @@ export function textures(){
   return {noise,groundMap,leaves:sample(foliage.canvas),bricks:sample(tile.canvas),atlas:sample(a.canvas)}
 }
 function uv(x,y,w,h){
-  const l=(x+1.5)/2048,r=(x+w-1.5)/2048,b=1-(y+h-1.5)/2048,t=1-(y+1.5)/2048
+  const l=(x+1.5)/2048,r=(x+w-1.5)/2048,b=1-(y+h-1.5)/2560,t=1-(y+1.5)/2560
   return [l,b,r,b,r,t,l,t]
 }
 export const sash=i=>uv(i%8*256,Math.floor(i/8)*256,256,256)

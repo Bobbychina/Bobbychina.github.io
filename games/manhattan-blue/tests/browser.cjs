@@ -38,7 +38,11 @@ async function run(){
     })
     const game=origin+'/games/manhattan-blue/'
     const state=()=>page.evaluate(()=>read())
-    const wait=(fn,arg,timeout=9000)=>page.waitForFunction(fn,arg,{timeout})
+    const wait=(fn,arg,timeout=9000)=>page.waitForFunction(fn,arg,{timeout}).catch(async error=>{
+      const p=await page.evaluate(()=>typeof read==='function'?read():null)
+      if(p)console.error('Last observed state',JSON.stringify(p))
+      throw error
+    })
     const press=k=>page.keyboard.press(k)
     const down=k=>page.keyboard.down(k)
     const up=k=>page.keyboard.up(k)
@@ -66,17 +70,16 @@ async function run(){
     })
     const clear=()=>page.evaluate(()=>{window.times=[];window.walls=[]})
     const click=async()=>{await page.mouse.click(width/2,width*9/32);await wait(()=>read().locked)}
+    let mx=width/2,my=width*9/32
     const look=async(yaw,pitch)=>{
       const s=await state()
-      const dx=Math.round((yaw-s.yaw)/.00215),dy=Math.round((s.pitch-pitch)/.00215)
-      await page.mouse.move(width/2+dx,width*9/32+dy)
-      const next=await state()
-      if(Math.abs(next.yaw-yaw)>.008 || Math.abs(next.pitch-pitch)>.008){
-        await page.mouse.move(width/2+dx+Math.round((yaw-next.yaw)/.00215),width*9/32+dy+Math.round((next.pitch-pitch)/.00215))
-      }
+      mx+=Math.round((yaw-s.yaw)/.00215)
+      my+=Math.round((s.pitch-pitch)/.00215)
+      await page.mouse.move(mx,my)
+      await wait(([a,b])=>Math.abs(read().yaw-a)<.008&&Math.abs(read().pitch-b)<.008,[yaw,pitch],2000)
     }
     const report={browser:browser.version(),errors,requests,photos}
-    assert.ok(['tour','hall','waterfront','film'].includes(scenario),'unknown scenario')
+    assert.ok(['tour','hall','waterfront','film','crossing','roofs'].includes(scenario),'unknown scenario')
     await require('./'+scenario+'.cjs')({page,origin,game,ready,state,press,down,up,click,look,wait,delay,photo,print,clear,stats,report,assert,root})
     fs.writeFileSync(path.join(out,scenario+'.json'),JSON.stringify(report,null,2))
     assert.deepEqual(errors,[])

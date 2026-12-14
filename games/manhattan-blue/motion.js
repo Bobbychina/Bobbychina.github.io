@@ -1,51 +1,53 @@
-import { start, limits, anchors, solids, near, ladders, bridge, deckBottom, deckTop, transverse } from './layout.js'
+import { start, near, ladders } from './layout.js'
+import { spans, dry, safeGround } from './geography.js'
+import { clearLine, reach } from './grapple.js'
+export { target, clearLine } from './grapple.js'
 
 export const step = 1/120
 export const radius = .39
 const height=1.74, tiny=1e-5
 const approach=(a,b,k)=>a+Math.max(-k,Math.min(k,b-a))
 const overlaps=(x,z,b,r=radius)=>x>b.x0-r+tiny && x<b.x1+r-tiny && z>b.z0-r+tiny && z<b.z1+r-tiny
-const opaque=solids.filter(b=>!['rail','hydrant','bench'].includes(b.kind))
-
-// Intersect the finite cord segment, not a ray extending past its endpoint.
-export function clearLine(p,a) {
-  const y=p.y+1.44, dx=a.x-p.x,dy=a.y-y,dz=a.z-p.z
-  const ix=1/(dx||1e-9),iy=1/(dy||1e-9),iz=1/(dz||1e-9)
-  // Clip the cable against the diagonal bridge deck in local bridge space.
-  const startT=transverse(p.x,p.z),endT=transverse(a.x,a.z)
-  const above=dy>0?(deckTop-y)*iy:(deckBottom-y)*iy
-  const below=dy>0?(deckBottom-y)*iy:(deckTop-y)*iy
-  if(below<1 && above>0){
-    const lo=startT+(endT-startT)*Math.max(0,below)
-    const hi=startT+(endT-startT)*Math.min(1,above)
-    if(Math.min(lo,hi)<bridge.halfWidth && Math.max(lo,hi)>-bridge.halfWidth)return false
+// Work in each deck's local coordinates. Clip both ends so the approach
+// doesn't form an invisible wall extending across streets on either bank.
+function bridgeFloor(p){
+  let floor=-Infinity
+  for(const road of spans){
+    const {cos,sin,top,bottom,halfWidth,from,to}=road
+    let s=road.along(p.x,p.z),t=road.across(p.x,p.z)
+    if(s<from-radius||s>to+radius||Math.abs(t)>halfWidth+radius)continue
+    if(p.y>=top-tiny)floor=top
+    else if(p.y+height<=bottom+tiny && p.vy>0){
+      if(p.y+height+p.vy*step>bottom){p.y=bottom-height;p.vy=0}
+    }
+    const push=(a,b,c,d)=>{
+      const gapS=Math.min(s-a,b-s)+radius,gapT=Math.min(t-c,d-t)+radius
+      if(gapS<=tiny||gapT<=tiny)return
+      const end=gapS<gapT
+      const dir=end?(s<(a+b)*.5?-1:1):(t<(c+d)*.5?-1:1)
+      const nx=dir*(end?cos:sin),nz=dir*(end?sin:-cos)
+      const depth=end?gapS:gapT
+      p.x+=nx*depth;p.z+=nz*depth
+      const speed=Math.min(0,p.vx*nx+p.vz*nz)
+      p.vx-=nx*speed;p.vz-=nz*speed
+      s=road.along(p.x,p.z);t=road.across(p.x,p.z)
+    }
+    if(p.y<top-tiny&&p.y+height>bottom+tiny)push(from,to,-halfWidth,halfWidth)
+    for(const b of road.posts){
+      if(p.y+height>b.bottom&&p.y<b.top)push(b.s0,b.s1,b.t0,b.t1)
+    }
+    // Guide runners past the tower trusses. Jumping clears the low handrail.
+    if(p.y>=top-tiny && p.y<top+.86 && s>from+13 && s<to-13){
+      const lane=Math.min(halfWidth-.25,road.clearance+Math.max(0,Math.min(Math.abs(s),Math.abs(s+road.span))-5)*.4)
+      if(Math.abs(t)>lane-radius && Math.abs(t)<lane+radius+.36){
+        const sign=Math.sign(t),delta=(lane-radius)*sign-t
+        p.x+=sin*delta;p.z-=cos*delta
+        const speed=Math.max(0,(p.vx*sin-p.vz*cos)*sign)*sign
+        p.vx-=sin*speed;p.vz+=cos*speed
+      }
+    }
   }
-  for(const b of opaque){
-    if(Math.min(y,a.y)>b.top || Math.max(y,a.y)<b.bottom)continue
-    const x0=(b.x0-p.x)*ix,x1=(b.x1-p.x)*ix
-    const z0=(b.z0-p.z)*iz,z1=(b.z1-p.z)*iz
-    const y0=(b.bottom-y)*iy,y1=(b.top-y)*iy
-    if(Math.max(.001, Math.min(x0,x1),Math.min(y0,y1),Math.min(z0,z1)) <
-       Math.min(.998, Math.max(x0,x1),Math.max(y0,y1),Math.max(z0,z1)))return false
-  }
-  return true
-}
-
-export function target(p,yaw,pitch,fov,aspect) {
-  const sn=Math.sin(yaw),cs=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch)
-  let best,score=Infinity
-  for(const a of anchors){
-    const x=a.x-p.x,y=a.y-p.y-1.44,z=a.z-p.z,d=Math.hypot(x,y,z)
-    if(y<1 || d<5 || d>73)continue
-    const flat=x*sn-z*cs,depth=flat*cp+y*sp
-    if(depth<=0)continue
-    const edge=depth*Math.tan(fov*Math.PI/360)
-    const u=(x*cs+z*sn)/edge/aspect,v=(y*cp-flat*sp)/edge
-    if(Math.abs(u)>.975 || Math.abs(v)>.975)continue
-    const cost=Math.hypot(u*aspect,v*.77)+d*.007
-    if(cost<score && clearLine(p,a)){best=a;score=cost}
-  }
-  return best
+  return floor
 }
 
 export class Runner {
@@ -53,8 +55,8 @@ export class Runner {
     this.onEvent=onEvent
     this.reset(true)
   }
-  reset(home=false){
-    if(home)this.safe={...start}
+  reset(home=false,point=start){
+    if(home)this.safe={x:point.x,y:point.y,z:point.z}
     Object.assign(this,this.safe,{vx:0,vy:0,vz:0,rope:null,onGround:true,contact:null,
       coyote:.105,queued:0,wallTime:0,gripDelay:0,wall:null,climbing:false,mantle:0,
       land:0,groundTime:0,foot:0,stepOffset:0,mode:'rest',hookGrace:0})
@@ -63,6 +65,7 @@ export class Runner {
   attach(a){
     if(!a || this.rope || !clearLine(this,a))return false
     const length=Math.hypot(a.x-this.x,a.y-this.y-1.44,a.z-this.z)
+    if(length>reach+.25 || length<2.5)return false
     this.rope={a,length,winch:0}
     this.mantle=0
     this.onEvent('hook')
@@ -80,11 +83,13 @@ export class Runner {
     const t=this.rope, a=t.a
     const x=a.x-this.x,y=a.y-this.y-1.44,z=a.z-this.z
     const d=Math.hypot(x,y,z)
-    if(d<1 || !clearLine(this,a)){this.release();return}
+    const surface=a.kind==='edge'||a.kind==='roof'
+    if(d<(surface ? .38 : 1) || !clearLine(this,a)){this.release();return}
     const radial=(this.vx*x+this.vy*y+this.vz*z)/d
-    const take=brake?-5:Math.min(16,Math.max(0,(t.length-6)*2.1))
+    const min=surface ? .55 : 6
+    const take=brake?-5:Math.min(16,Math.max(0,(t.length-min)*2.1))
     t.winch=approach(t.winch,take,65*dt)
-    t.length=Math.min(76,Math.max(5.9,t.length-t.winch*dt))
+    t.length=Math.min(reach+2,Math.max(min-.1,t.length-t.winch*dt))
     const f=d>t.length-.04?Math.max(0,Math.min(96,(d-t.length)*165+(t.winch-radial)*19)):0
     this.vx+=f*x/d*dt
     this.vy+=f*y/d*dt
@@ -114,7 +119,7 @@ export class Runner {
       this[axis]=limit
       const push=controls[axis]*sign>.08
       const drive=Math.hypot(this.vx,this.vz)
-      if(push && !this.rope && !ladder && this.gripDelay<=0 && this.vy>-19 &&
+      if(push && (!this.rope||this.onGround&&rise<=1.16) && !ladder && this.gripDelay<=0 && this.vy>-19 &&
          (rise<=1.16 && this.onGround && (controls.sprint||controls.hold||drive>6.9&&b.kind==='parapet')
            || rise<=2.25 && !this.onGround && controls.hold)){
         if(!this.mantle){
@@ -162,7 +167,8 @@ export class Runner {
       this.vx+=c.x*accel*dt
       this.vz+=c.z*accel*dt
     }
-    if(this.queued>0 && !ladder && !this.mantle && !this.rope){
+    if(this.rope?.a.kind==='edge'&&c.hold&&this.rope.a.y-this.y<2.24&&this.rope.length<3.5)this.release()
+    if(this.queued>0 && !ladder && !this.mantle && (!this.rope||this.onGround)){
       if(this.coyote>0){
         this.vy=9.5;this.queued=0;this.coyote=-1;this.onGround=false
         this.onEvent('jump')
@@ -202,30 +208,20 @@ export class Runner {
     if(mag>33){const f=33/mag;this.vx*=f;this.vy*=f;this.vz*=f}
     this.moveAxis('x','vx',dt,c,ladder)
     this.moveAxis('z','vz',dt,c,ladder)
-    const offset=transverse(this.x,this.z)
-    const overlap=bridge.halfWidth+radius-Math.abs(offset)
-    if(overlap>0 && this.y<deckTop && this.y+height>deckBottom){
-      const k=Math.sign(offset)*overlap
-      this.x+=bridge.sin*k;this.z-=bridge.cos*k
-      const speed=this.vx*bridge.sin-this.vz*bridge.cos
-      this.vx-=bridge.sin*speed;this.vz+=bridge.cos*speed
-    }
+    const deck=bridgeFloor(this)
     const lastY=this.y,grounded=this.onGround
     this.y+=this.vy*dt
     this.onGround=false
-    let floor=0,support
-    if(overlap>0 && lastY>=deckTop && this.y<=deckTop)floor=deckTop
-    if(overlap>0 && lastY+height<=deckBottom && this.y+height>deckBottom){
-      this.y=deckBottom-height;this.vy=0
-    }
+    const land=dry(this.x,this.z)
+    let floor=Math.max(land?0:-Infinity,deck),support
     for(const b of near(this.x,this.z)){
       if(!overlaps(this.x,this.z,b))continue
-      if(b.top>floor && lastY>=b.top-tiny && this.y<=b.top && this.vy<=0){floor=b.top;support=b}
+      if(b.top>floor && lastY>=b.top-tiny && (this.y<=b.top || grounded&&b.kind==='tread'&&this.y-b.top<.25) && this.vy<=0){floor=b.top;support=b}
       if(this.vy>0 && lastY+height<=b.bottom+tiny && this.y+height>b.bottom && b.kind!=='escape'){
         this.y=b.bottom-height;this.vy=0;this.mantle=0
       }
     }
-    if(this.y<=floor && this.vy<=0){
+    if((this.y<=floor||support?.kind==='tread') && this.vy<=0){
       if(!grounded && this.vy<-3){
         this.land=Math.min(.23,-this.vy*.009)
         this.onEvent('land',-this.vy)
@@ -234,14 +230,19 @@ export class Runner {
       this.groundTime+=dt
       this.foot+=Math.hypot(this.vx,this.vz)*dt
       if(this.foot>2.25){this.foot-=2.25;this.onEvent('step',floor)}
-      if(!this.rope && this.groundTime>.2 && this.z>limits.north+1 && this.z<limits.south-1 && this.x>limits.west+1 && this.x<limits.east-1 && (!support || ['wall','house'].includes(support.kind) && overlaps(this.x,this.z,support,-1.1)) &&
+      const stable=deck===floor
+        ?spans.some(r=>r.top===floor&&Math.abs(r.across(this.x,this.z))<r.halfWidth-1.4)
+        :support?['wall','house','crown','pier'].includes(support.kind)&&overlaps(this.x,this.z,support,-1.1)
+        :safeGround(this.x,this.z)
+      if(!this.rope && this.groundTime>.2 && stable &&
           !near(this.x,this.z,1).some(b=>b.top>this.y && b.bottom<this.y+height && overlaps(this.x,this.z,b,.82))){
         this.safe={x:this.x,y:this.y,z:this.z}
       }
     }else this.groundTime=0
     this.mode=this.rope?'swing':ladder?'ladder':this.mantle?'mantle':this.wall?'wall':this.onGround?(input?'run':'rest'):'air'
-    if(!Number.isFinite(this.x+this.y+this.z)||this.z<limits.north||this.x<limits.west||this.x>limits.east||this.z>limits.south){
+    if(!Number.isFinite(this.x+this.y+this.z)||this.y< -2.5){
       this.reset()
+      this.onEvent('recover')
     }
   }
 }

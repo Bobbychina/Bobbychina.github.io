@@ -1,4 +1,5 @@
 import {Runner,target,step} from './motion.js'
+import {viewpoints} from './geography.js'
 import {createView} from './view.js'
 import {fieldAudio} from './audio.js'
 const $=key=>document.getElementById(key)
@@ -12,17 +13,18 @@ const strings={
   name:['曼哈顿蓝调','曼哈頓藍調','Manhattan Blue'],
   back:['游戏厅','遊戲廳','Arcade'],keys:['操作','操作','Controls'],
   loading:['正在铺设街道…','正在鋪設街道…','Loading the waterfront…'],
-  ready:['点击画面转头，按 W 起跑。抬头对准吊臂黄灯，出现金环后按住左键摆荡。','點擊畫面轉頭，按 W 起跑。抬頭對準吊臂黃燈，出現金環後按住左鍵擺盪。','Click to look around. W to run. Look up at a crane light. Hold left click when the gold ring appears.'],
+  ready:['点击画面，按 W 起跑。瞄准屋沿按住左键摆荡。按 2 上桥，按 3 从曼哈顿起跑。','點擊畫面，按 W 起跑。瞄準屋沿按住左鍵擺盪。按 2 上橋，按 3 從曼哈頓起跑。','Click to look. W to run. Hold left click on a rooftop. 2 for the bridge, 3 for Manhattan.'],
   move:['移动，方向键也能转头','移動，方向鍵也能轉頭','Move. Arrow keys look around.'],
   sprint:['按住冲刺、翻栏，斜贴墙面短跑','按住衝刺、翻欄，斜貼牆面短跑','Sprint, vault, run along a wall at an angle'],
   jump:['跳跃。迎向边沿或梯子按住攀爬','跳躍。迎向邊沿或梯子按住攀爬','Jump. Hold into a ledge or ladder to climb.'],
   mouse:['左键 / E','左鍵 / E','Click / E'],
-  swing:['按住摆荡，松手飞出。S 放绳','按住擺盪，鬆手飛出。S 放繩','Hold to swing. Release to fly. S pays out line.'],
+  swing:['瞄准屋面或屋沿，按住挂索，松手飞出','瞄準屋面或屋沿，按住掛索，鬆手飛出','Aim at a roof or ledge. Hold to swing, release to fly.'],
+  places:['布鲁克林 / 曼哈顿大桥 / 唐人街 / 布鲁克林大桥','布魯克林 / 曼哈頓大橋 / 唐人街 / 布魯克林大橋','DUMBO / Manhattan Bridge / Chinatown / Brooklyn Bridge'],
   pause:['定格观景 / 隐藏界面','定格觀景 / 隱藏介面','Freeze and look / Hide HUD'],
   zoom:['按住拉近 / 切换声音','按住拉近 / 切換聲音','Hold to zoom / Toggle sound'],
   reset:['安全落点 / 开场屋顶','安全落點 / 開場屋頂','Last safe spot / Starting roof'],
   esc:['释放鼠标 / 操作说明','釋放滑鼠 / 操作說明','Free cursor / Controls'],
-  hint:['抬头找吊臂和水塔上的金色圆环。想上楼顶，在身体开始上升时松手，用方向控制落点。','抬頭找吊臂和水塔上的金色圓環。想上樓頂，在身體開始上升時鬆手，用方向控制落點。','Look up for a gold ring on a crane or tank. Let go on the upswing and steer toward the roof.'],
+  hint:['金环标出实际挂点，沿屋沿移动准星就能换位置。按 S 放绳。朝墙按住 W 和空格可接翻上。桥面抬头也能勾住主缆。','金環標出實際掛點，沿屋沿移動準星就能換位置。按 S 放繩。朝牆按住 W 和空白鍵可接翻上。橋面抬頭也能勾住主纜。','Aim along a roofline or bridge cable. S pays out line. Hold W and Space toward the wall to climb over the edge.'],
   paused:['观景中，按 P 继续','觀景中，按 P 繼續','Looking around. P to resume.'],
   resume:['点击画面继续','點擊畫面繼續','Click to resume'],
   drag:['按住右键转头，用 E 挂索','按住右鍵轉頭，用 E 掛索','Right drag to look. Hold E to swing.'],
@@ -36,7 +38,11 @@ for(const el of document.querySelectorAll('[data-i]'))el.textContent=label(el.da
 canvas.setAttribute('aria-label',document.title)
 const keys=new Set(),events=[]
 const p=new Runner((k,v)=>{
-  audio.play(k,v)
+  if(k==='recover'){
+    keys.clear()
+    ctrl.x=ctrl.z=0
+    ctrl.sprint=ctrl.hold=ctrl.brake=false
+  }else audio.play(k,v)
   if(k!=='step'){events.push([k,Math.round(tick*step*100)/100]);if(events.length>24)events.shift()}
 })
 // Keep high-refresh displays moving between the fixed physics samples.
@@ -117,6 +123,13 @@ addEventListener('keydown',e=>{
   if(!guide.hidden)return
   if(k==='KeyH'){hud.hidden=!hud.hidden;return}
   if(k==='KeyM'){notice(audio.toggle()?'mute':'unmute',1300);return}
+  if(/^Digit[1-4]$/.test(k)){
+    if(!started||suspended)begin()
+    const point=viewpoints[Number(k.at(-1))-2]
+    p.reset(true,point);rememberPose()
+    yaw=point?.yaw??0;pitch=point?-.075:.036
+    frozen=false;notice('');return
+  }
   if(!/^(Key[WASDEFRP]|Home|Space|Arrow.+|Shift.+)$/.test(k))return
   if(!started||suspended)begin()
   if(k==='KeyP'){frozen=!frozen;notice(frozen?'paused':'');return}

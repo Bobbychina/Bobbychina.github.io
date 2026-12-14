@@ -1,3 +1,4 @@
+import {waterfront} from './geography.js'
 import {trees} from './layout.js'
 import {Batch,random,mat} from './geometry.js'
 
@@ -19,30 +20,27 @@ export function park(){
     }
   }
   for(const [x,z] of trees)tree(x,z,5.3+r()*3)
-  for(let j=-140;j<146;j+=6){
-    g.box(j,-.76,-99.7,6,1.57,.72,0x484344,mat.brick)
-    g.tube(j,-2,-100.3,.37,2.6,0x473f3b,mat.wood,8)
-  }
-  for(let j=0;j<6;j++){
-    for(const s of [-1,1]){
-      g.box(119*s,1,j*32-79,.46,2.35,32,0x765445,mat.brick)
-      g.box(119*s,2.19,j*32-79,.69,.18,32,0x978879,mat.concrete)
+  for(const [x0,z0,x1,z1] of waterfront){
+    const count=Math.ceil(Math.hypot(x1-x0,z1-z0)/6),dx=(x1-x0)/count,dz=(z1-z0)/count
+    for(let i=0;i<count;i++){
+      const x=x0+dx*i,z=z0+dz*i
+      g.box(x+dx*.5,-.76,z+dz*.5,dx||.72,1.57,dz||.72,0x484344,mat.brick)
+      g.tube(x,-2,z,.37,2.6,0x473f3b,mat.wood,8)
     }
-    g.box(j*46-115,1.15,101,46,2.55,.53,0x855a4a,mat.brick)
-    g.box(j*46-115,2.45,101,46,.23,.69,0x98897c,mat.concrete)
   }
-  for(let j=0;j<4;j++){
-    for(let i=0;i<23;i++){
-      const h=8+r()*42+j*9
-      g.box((i-11)*27,h*.5,131+j*39,17+r()*11,h,23,0x725350,mat.skyline)
-      if(i<10){
-        for(const s of [-1,1]){
-          if(s===-1&&i<5)continue
-          const height=11+r()*23+j*6
-          g.box((141+j*31)*s,height*.5,i*24-75,24,height,19+r()*6,0x695956,mat.skyline)
-        }
-      }
+  // Recessed background masses sit beyond the outer ends of actual streets.
+  const backdrop=(x,z,count,vertical)=>{
+    for(let j=0;j<4;j++)for(let i=0;i<count;i++){
+      const h=10+r()*32+j*9,u=(i-count*.5)*28,v=32*j
+      g.box(x+(vertical?v:u),h*.5,z+(vertical?u:v),21+r()*6,h,21+r()*6,0x725350,mat.skyline)
     }
+  }
+  backdrop(36,230,20,false)
+  backdrop(240,51,12,true)
+  backdrop(-80,-497,10,true)
+  backdrop(-376,-759,22,false)
+  for(const [x,z,w,d] of [[36,290,590,172],[300,63,190,330],[-22,-492,168,292],[-376,-710,640,154],[-931,-350,552,690]]){
+    g.box(x,-1.65,z,w,3.18,d,0x564e4b,mat.concrete)
   }
   return g
 }

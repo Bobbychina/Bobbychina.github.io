@@ -1,12 +1,14 @@
 import {Batch,mat,random,plus} from './geometry.js'
 import {blocks,props,ladders,streets,cross} from './layout.js'
+import {banks,landings} from './geography.js'
 import {sash,store,sign} from './materials.js'
 const metal=0x34404a, iron=0x242b37, zinc=0x899298, stone=0xb6a090, brass=0xd2954e
 const walls=[0xb35b44,0x985542,0xb97051,0x805347]
 export function warehouse(b,index){
   const g=new Batch(),r=random(index*1457+74)
   const {x,z,w,d,h,style}=b
-  const wall=walls[style]
+  const wall=b.zone==='tower'?[0xc5a680,0x917264,0xbca78b,0x786462][style]:
+    b.zone==='loft'?[0xa45942,0xb47853,0x8f5145,0xb0916d][style]:walls[style]
   g.box(x,h/2-.12,z,w,h-.24,d,wall,mat.brick)
   g.box(x,h-.13,z,w+.12,.25,d+.12,0x555962,mat.roof)
   const rows=Math.max(2,Math.round((h-4.9)/3.4))
@@ -17,9 +19,24 @@ export function warehouse(b,index){
     const at=(u,v,o)=>[x+u*dx-dz*(depth/2+o),v,z+u*dz+dx*(depth/2+o)]
     const box=(u,v,o,W,H,D,c,t=0)=>g.box(...at(u,v,o),W,H,D,c,t,a)
     const panel=(u,v,o,W,H,k,tex)=>g.plane(...at(u,v,o),W,H,a,0xffffff,k,tex)
-    const cols=Math.max(3,Math.round(len/(style===1?2.88:3.36)))
+    const cols=Math.max(3,Math.round(len/(b.zone==='tower'?3.7:style===1?2.88:3.36)))
     const dw=(len-.7)/cols
-    const detail=Math.hypot(x,z)<82
+    const detail=!b.zone&&Math.hypot(x,z)<82
+    if(b.zone==='tower'){
+      box(0,h-1.5,.25,len+.8,.9,.58,0xaf956d,mat.concrete)
+      for(let v=9;v<h-3;v+=13.6)box(0,v,.11,len,.32,.38,stone,mat.concrete)
+    }
+    if(b.zone==='loft'&&side%2===0&&index%3!==1){
+      for(let i=-1;i<=1;i++){
+        box(i*1.8,4.29,.61,.058,.78,1.2,iron)
+        const u=i*1.8
+        g.tube(...at(u,3.46,1.11),.17,.16,0xb63a24,mat.lamp,12,.31)
+        g.tube(...at(u,3.62,1.11),.31,.28,0xd5442b,mat.lamp,12)
+        g.tube(...at(u,3.9,1.11),.31,.16,0xb63825,mat.lamp,12,.17)
+        for(const v of [3.44,4.05])g.tube(...at(u,v,1.11),.17,.08,brass)
+        g.tube(...at(u,3.27,1.11),.042,.17,0xc88333)
+      }
+    }
     for(const [y,o,H,D,col] of [[.32,.05,.64,.16,0x675f5f],[4.47,.095,.19,.32,stone],[4.7,.12,.24,.4,0x655252],[h-.85,.08,.24,.25,0x6c4740],[h-.48,.16,.24,.38,0x514548],[h-.23,.22,.28,.47,0x95745d]]){
       box(0,y,o,len+.22,H,D,col,mat.concrete)
     }
@@ -37,9 +54,11 @@ export function warehouse(b,index){
       for(let j=0;j<rows;j++){
         const y=4.67+dy*(j+.45)
         const k=r()<(j===0?.26:.18)?22+Math.floor(r()*10):Math.floor(r()*22)
-        box(mid,y,.027,ww+.17,hh+.16,.09,0x453535)
+        if(b.zone)g.plane(...at(mid,y,.023),ww+.19,hh+.19,a,0x473739)
+        else box(mid,y,.027,ww+.17,hh+.16,.09,0x453535)
         panel(mid,y,.081,ww,hh,mat.glass,sash(k))
-        box(mid,y-hh/2-.067,.13,ww+.36,.155,.36,style===1?0x786861:stone,mat.concrete)
+        if(b.zone)g.plane(...at(mid,y-hh/2-.067,.092),ww+.36,.155,a,style===1?0x786861:stone,mat.concrete)
+        else box(mid,y-hh/2-.067,.13,ww+.36,.155,.36,style===1?0x786861:stone,mat.concrete)
         if(detail){
           box(mid,y+hh/2+.1,.11,ww+.31,.21,.23,style===2?stone:0x804f40,mat.brick)
           if(style===0||style===2){
@@ -58,7 +77,7 @@ export function warehouse(b,index){
     const unit=(len-.72)/bays
     for(let i=0;i<bays;i++){
       const mid=unit*(i+.5)-len/2+.36
-      const shutter=(i+index+side)%5===3
+      const shutter=(i+index+side)%5===3&&!(b.zone==='loft'&&i===0)
       box(mid,2.12,.18,unit-.5,4.14,.18,iron)
       if(shutter){
         box(mid,1.76,.28,unit-.96,3.45,.13,0x4c5259,mat.steel)
@@ -70,7 +89,7 @@ export function warehouse(b,index){
         box(mid,3.36,.31,unit-.84,.052,.18,0xffca84,mat.lamp)
       }
       if(i%2===0){
-        panel(mid,3.87,.289,unit-.61,.66,mat.sign,sign(index))
+        panel(mid,3.87,.289,unit-.61,.66,mat.sign,sign(b.zone==='loft'&&i===0&&side%2===0&&index%3!==1 ? 60+(index+side+Math.floor(index/7))%4 : b.shop??index))
       }else{
         const awning=[0x244740,0x863f31,0x313947,0x3b3940][style]
         g.face(at(mid-unit*.46,3.55,1.22),at(mid+unit*.46,3.55,1.22),at(mid+unit*.46,4.15,.21),at(mid-unit*.46,4.15,.21),awning)
@@ -97,7 +116,34 @@ export function rooftop(g,o){
   const {kind,x,y,z,w,h,d,extra:s}=o
   const box=(a,b,c,W,H,D,col,t=0)=>g.box(x+a,y+b,z+c,W,H,D,col,t)
   const rod=(a,b,r,c)=>g.rod(plus([x,y,z],a),plus([x,y,z],b),r,c,mat.steel)
-  if(kind==='clock'){
+  if(kind==='skylight'){
+    box(0,.26,0,w,.52,d,metal,mat.steel)
+    for(const side of [-1,1]){
+      const edge=(u,v)=>[x+side*w*.5*u,y+1.05-u*.53,z+v*d]
+      g.face(edge(0,-.5),edge(1,-.5),edge(1,.5),edge(0,.5),0x8694a0,mat.steel)
+      for(let i=-3;i<=3;i++)g.rod(edge(0,i/6),edge(1,i/6),.08,iron)
+    }
+    box(0,1.05,0,.11,.09,d,metal)
+  }else if(kind==='crown'){
+    box(0,4.5,0,w,9,d,0x9d8973,mat.concrete)
+    for(const t of [-1,1])for(let j=-4;j<=4;j++){
+      box(w*j/10,4.5,t*d*.5,.76,7,.16,metal,mat.steel)
+      box(t*w*.5,4.5,d*j/10,.16,7,.76,metal,mat.steel)
+    }
+    for(const v of [.65,7.8,8.75])box(0,v,0,w+.6,.27,d+.6,brass,mat.steel)
+    for(const i of [-1,1])for(const j of [-1,1])box(w*.48*i,9.22,d*.48*j,.27,.44,.27,0xe95532,mat.lamp)
+  }else if(kind==='pier'){
+    box(0,(h-.45)*.5,0,w,h-.45,d,0x827568,mat.brick)
+    for(let side=0;side<4;side++){
+      const a=side*Math.PI/2
+      for(let i=-3;i<=3;i++)g.box(x+Math.cos(a)*i*4.74-Math.sin(a)*16,h*.5,z+Math.sin(a)*i*4.74+Math.cos(a)*16,1.2,h,.38,0xa08b74,mat.concrete,a)
+    }
+    for(let y=1;y<h;y+=5.8)box(0,y,0,w+.38,.32,d+.38,stone,mat.concrete)
+    box(0,h-.26,0,w+.28,.46,d+.28,0x61646b,mat.roof)
+  }else if(kind==='tread'){
+    box(0,h*.5,0,w,h,d,0x676b72,mat.concrete)
+    box(0,h-.034,0,w+.05,.068,d+.015,0xaeaa9d,mat.concrete)
+  }else if(kind==='clock'){
     box(0,7,0,9,14,9,0xb99e7e,mat.concrete)
     for(let s=0;s<4;s++){
       const a=s*Math.PI/2,c=Math.cos(a),q=Math.sin(a)
@@ -286,8 +332,9 @@ export function streetProps(g,o){
     box(-s*.836,5.56,0,2.16,.084,.092,metal)
     box(-s*1.95,5.53,0,.82,.195,.41,metal)
     box(-s*2,5.37,0,.68,.14,.34,0xffd08a,mat.lamp)
-    if((z===-10||z===26||z===-57)&&s===1){
-      const main=x<0?26:x<30?22:27,other=z===-10?23:z===26?24:25
+    if(((z===-10||z===26||z===-57)&&s===1)||(z< -300&&s===-1)){
+      const main=z< -300?(x> -220?51:x> -420?52:54):x<0?26:x<30?22:27
+      const other=z< -300?(z< -500?53:z< -450?49:z< -400?50:48):z===-10?23:z===26?24:25
       for(let j of [0,1]){
         const y=3.8+j*.45
         box(0,y,0,j?.12:2.5,.39,j?2.5:.12,metal)
@@ -301,20 +348,40 @@ export function streetProps(g,o){
 export function pavement(){
   const wet=new Batch(),g=new Batch()
   const ground=(x,y,z,w,d,c,k)=>wet.face([x-w/2,y,z+d/2],[x+w/2,y,z+d/2],[x+w/2,y,z-d/2],[x-w/2,y,z-d/2],c,k)
-  ground(0,-.008,51,310,302,0x424652,0)
-  ground(0,-.46,-220,1950,1520,0x384651,2)
-  ground(-428,-.08,35,545,561,0x384651,2)
-  ground(0,.023,-87.5,272,24.8,0x8c8684,1)
+  for(const b of banks)ground((b.east+b.west)/2,-.008,(b.north+b.south)/2,b.east-b.west,b.south-b.north,0x424652,0)
+  ground(-200,-.46,-220,2850,2450,0x384651,2)
+  ground(29,.023,-87.5,356,23,0x8c8684,1)
+  ground(-220,.023,-354,229,15.9,0x8c8684,1)
+  ground(-456,.023,-153.5,12,241,0x8c8684,1)
+  for(const {x,z,side,steps,foot,road} of landings){
+    const top=z+side*16
+    for(const s of [-1,1]){
+      const u=x+s*3.89
+      g.rod([u,road.top+.91,top],[u,.91,foot],.136,metal)
+      for(let i=0;i<=steps;i+=6)g.box(u,road.top*(1-i/steps)+.45,top+side*i*.38,.1,1.25,.1,metal)
+      for(let i=0;i<steps;i+=20)g.box(u,road.top*(1-i/steps)+1,top+side*i*.38,.2,.24,.2,0xffc47a,mat.lamp)
+      g.box(u,2,foot+side,.15,4,.15,metal)
+    }
+    const a=side>0?0:Math.PI
+    g.box(x,3.73,foot+side,8.3,1.84,.16,iron)
+    for(const k of [-1,1]){
+      const r=k===1?a:Math.PI-a
+      g.plane(x,4.17,foot+side*(1+k*.095),7.95,.86,r,0xffffff,mat.sign,sign(road.top>30?56:57))
+      g.plane(x,3.3,foot+side*(1+k*.095),7.95,.77,r,0xffffff,mat.sign,sign(side>0?58:59))
+    }
+  }
   for(const b of blocks){
     const {x,z,w,d}=b
-    if(b.z< -75)continue
+    if(!b.zone&&b.z< -75)continue
     ground(x,.074,z,w+6.32,d+5.36,0x918e91,1)
     for(let side of [-1,1]){
       g.box(x+side*(w*.5+3.16),.04,z,.24,.163,d+5.54,stone,mat.concrete)
       g.box(x,.04,z+side*(d*.5+2.68),w+6.39,.163,.24,stone,mat.concrete)
     }
   }
-  for(const x of streets)for(const z of cross){
+  const crossings=streets.flatMap(x=>[...cross,142].map(z=>[x,z]))
+  for(const x of [-576,-508,-439,-368,-249,-182])for(const z of [-401,-466,-524,-582])crossings.push([x,z])
+  for(const [x,z] of crossings){
     for(const s of [-1,1])for(let j=-4;j<=4;j++){
       g.box(x+j,.001,z+s*6.9,.53,.012,2.39,0xaaa9a2,mat.concrete)
       g.box(x+s*6.8,.001,z+j,2.22,.011,.57,0xaaa9a2,mat.concrete)

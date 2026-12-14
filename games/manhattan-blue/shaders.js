@@ -73,7 +73,7 @@ float shade(vec3 pos){
   vec3 q=(lightVP*vec4(pos,1.)).xyz*.5+.5;
   if(max(abs(q.x-.5),abs(q.y-.5))>.499)return 1.;
   vec2 s=vec2(.00016,.00006);
-  float z=q.z-.00045;
+  float z=q.z-.00038;
   return .25*(step(z,texture2D(shadeMap,q.xy+s).r)+step(z,texture2D(shadeMap,q.xy-s).r)
     +step(z,texture2D(shadeMap,q.xy+vec2(-s.y,s.x)).r)+step(z,texture2D(shadeMap,q.xy+vec2(s.y,-s.x)).r));
 }
@@ -90,7 +90,7 @@ void main(){
   float grain=texture2D(noiseMap,uv*.22).z;
   vec3 lightDir=normalize(vec3(-.84,.49,-.38));
   float lambert=max(dot(m,lightDir),0.);
-  float direct=dist<270.?shade(P+m*.048):1.;
+  float direct=mix(shade(P+m*.092),1.,smoothstep(230.,370.,dist));
   float exposure=.7+.3*smoothstep(-1.,15.,P.y);
   float fres=pow(1.-clamp(dot(m,V),0.,1.),4.);
   vec3 ambient=vec3(.59,.655,.78)*(.87+.32*m.y)*exposure;
@@ -210,7 +210,7 @@ void main(){
     col=mix(col,ref,damp*(.45+.4*angle));
     col+=max(vec3(0.),ref-vec3(.52,.445,.31))*vec3(.52,.35,.18)*damp;
     col*=1.-line*.23;
-    vec3 ao=texture2D(groundMap,P.xz/256.+.5).rgb;
+    vec3 ao=texture2D(groundMap,(P.xz+vec2(736.,712.))/1024.).rgb;
     col*=.22+.78*ao.x;
     col+=vec3(.21,.094,.029)*(ao.x-ao.y)*detail;
     col+=vec3(.032,.026,.021)*(1.-ao.x);

@@ -30,19 +30,30 @@ export function createView(canvas){
     const mesh=g.mesh(base);scene.add(mesh);return mesh
   }
   blocks.forEach((b,i)=>add(warehouse(b,i)))
-  const details=new Batch()
-  for(const o of props){rooftop(details,o);streetProps(details,o)}
-  climbing(details)
-  add(details)
+  // Bucket trim and props separately so off-screen neighbourhoods cull as a unit.
+  const tiles=new Map()
+  for(const o of props){
+    const key=Math.floor(o.x/72)*100+Math.floor(o.z/72)
+    if(!tiles.has(key))tiles.set(key,[])
+    tiles.get(key).push(o)
+  }
+  for(const tile of tiles.values()){
+    const detail=new Batch()
+    for(const o of tile){rooftop(detail,o);streetProps(detail,o)}
+    add(detail)
+  }
+  const rungs=new Batch()
+  climbing(rungs)
+  add(rungs)
   add(manhattanBridge())
   add(park())
   add(skyline())
   const {g,wet:roads}=pavement()
   add(g)
   // The sun and architecture stay fixed. Bake depth only once.
-  const light=new T.OrthographicCamera(-149,149,149,-149,1,590)
-  light.position.set(-252,147,-114)
-  light.lookAt(0,0,0)
+  const light=new T.OrthographicCamera(-605,605,390,-390,1,1890)
+  light.position.set(-980,479,-554)
+  light.lookAt(-224,38,-212)
   light.updateMatrixWorld()
   uniforms.lightVP.value.multiplyMatrices(light.projectionMatrix,light.matrixWorldInverse)
   scene.overrideMaterial=new T.MeshBasicMaterial({side:T.DoubleSide})
@@ -58,6 +69,7 @@ export function createView(canvas){
   skyBox.material.depthWrite=false;skyBox.frustumCulled=false;skyBox.renderOrder=15
   scene.add(skyBox)
   const boat=add(ferry()),subway=add(train())
+  subway.scale.y=.77
   subway.rotation.y=-Math.atan2(bridge.sin,bridge.cos)
   const {scene:hands,camera:handCamera,muzzle,group:glove}=wrist()
   const cord=new T.Mesh(new T.CylinderGeometry(.015,.005,1,8),new T.MeshBasicMaterial({color:0xffdfac}))
@@ -84,11 +96,11 @@ export function createView(canvas){
       camera.rotation.set(pitch,-yaw,0,'YXZ')
       camera.fov=fov;camera.updateProjectionMatrix();camera.updateMatrixWorld()
       uniforms.clock.value=time
-      boat.position.set(-275+(time*4.5+135)%468,.25*Math.sin(time*1.5)-.34,-178)
+      boat.position.set(-264+(time*4.5+124)%448,.25*Math.sin(time*1.5)-.34,-178)
       boat.rotation.y=-.24
       boat.updateMatrix()
-      const s=235-((time*12+93)%750)
-      subway.position.set(bridge.cos*s-7.65,bridge.deck+3.05,bridge.z+bridge.sin*s+8.24)
+      const s=bridge.to-49-((time*12+36)%(bridge.to-bridge.from-98))
+      subway.position.set(bridge.cos*s-7.65,bridge.deck+2.45,bridge.z+bridge.sin*s+8.24)
       subway.updateMatrix()
       cord.visible=!!p.rope
       if(p.rope){
