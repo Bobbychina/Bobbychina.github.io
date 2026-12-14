@@ -1,0 +1,44 @@
+name: Portal PR checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portal-pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  portal-pr-checks:
+    name: portal-pr-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check generated pages and translations
+        run: |
+          node tools/build-pages.mjs --check
+          node tools/sync-auth-shell.mjs
+          git diff --exit-code
+          node tools/i18n-check.mjs
+      - name: Run portal unit and release contract tests
+        run: |
+          node --test tools/site-sdk.test.mjs tools/i18n.test.mjs tools/mac-access.test.mjs tools/catalog.test.mjs tools/save-flow.test.mjs tools/legacy-sync.test.mjs tools/account-session.test.mjs tools/sync-account.test.mjs
+          python3 tools/test_portal_release.py
+          python3 tools/test_verify_public.py
+      - name: Check racing relay
+        working-directory: tools/racing-relay
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --test test.cjs
