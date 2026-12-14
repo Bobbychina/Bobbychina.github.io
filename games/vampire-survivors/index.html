@@ -15,6 +15,12 @@
 <link rel="stylesheet" href="css/expansion.css?v=20261104shop1">
 <link rel="stylesheet" href="css/shop.css?v=20261124hunt1">
 <link rel="stylesheet" href="css/expedition.css?v=20261207longwatch">
+<style>
+.balance-settings {font-size:13px;line-height:1.5;color:#e6d9c6;margin:6px 0}
+.balance-settings summary,.balance-settings label {cursor:pointer;padding:4px 0}
+.balance-settings label,.balance-settings small {display:block}
+.balance-settings input {width:16px;height:16px;vertical-align:middle;accent-color:#dea949}
+</style>
 </head>
 <body>
 
@@ -120,7 +126,9 @@
           <p class="starter-desc" id="hunterDesc"></p>
           <div class="starter-choice"><label for="startWeapon">武器</label><select id="startWeapon" aria-describedby="starterDesc"></select></div>
           <p class="starter-desc" id="starterDesc"></p>
-          <label style="display:block;font-size:12px"><input type="checkbox" id="vsBalance" autocomplete="off"> 分享本局及重试的匿名战斗统计（成长、怪量、首领耗时、无操作时长），帮助调整难度</label>
+          <details class="balance-settings"><summary>设置 · 匿名战斗统计<span data-balance-state></span></summary>
+          <label><input type="checkbox" data-balance checked autocomplete="off"> 分享成长、怪量、首领耗时和无操作时长，帮助调整难度</label>
+          <small data-balance-note></small></details>
           <div class="start-actions"><button class="btn primary" id="startBtn">进入远征</button></div>
           <p class="camp-keys"><span class="camp-keyboard">WASD 移动 · Shift 闪避 · F 引灯 · B 商店</span><span class="camp-touch">拖动空地移动 · 点右下角闪避或引灯</span></p>
           <p class="camp-best">最长存活 <b id="startBest">--:--</b></p>
@@ -234,6 +242,9 @@
     <section class="panel" id="panel-pause" hidden>
       <h2>已暂停</h2>
       <p class="sub" id="pauseInfo"></p>
+      <details class="balance-settings"><summary>设置 · 匿名战斗统计<span data-balance-state></span></summary>
+          <label><input type="checkbox" data-balance checked autocomplete="off"> 分享成长、怪量、首领耗时和无操作时长，帮助调整难度</label>
+          <small data-balance-note></small></details>
       <button class="btn primary" id="resumeBtn">继续游戏</button>
       <button class="btn" id="pauseShopBtn">购买强化 · 商店</button>
       <button class="btn" id="pauseRestartBtn">重新开始</button>
@@ -323,7 +334,7 @@
 <script defer src="js/ui/notes-ui.js?v=20261104shop1"></script>
 <script defer src="js/game/game.js?v=20261207longwatch"></script>
 <script defer src="js/core/cheats.js?v=20261104shop1"></script>
-<script defer src="js/balance.js?v=vs1"></script>
+<script defer src="js/balance.js?v=vs1b"></script>
 <script defer src="js/main.js?v=20261207expedition"></script>
 
 <!-- 站点 BETA 声明条（与主页/游戏厅同一份）：失败不影响游戏本体 -->

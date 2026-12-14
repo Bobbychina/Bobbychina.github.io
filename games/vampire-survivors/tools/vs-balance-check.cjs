@@ -26,10 +26,7 @@ const assert=require('node:assert/strict');
   await page.locator('#startBtn').click({timeout:5000});
   const result=await page.evaluate(()=>{
     const G=VS.Game,g=G.current;
-    G.toMenu(g);
-    if(rows.length)throw Error('opt-out leak');
-    document.querySelector('#vsBalance').checked=true;
-    G.start(g);
+    if(!document.querySelector('[data-balance]').checked)throw Error('expected on');
     g.player.invuln=100; // isolate the counter test from random early deaths
     G.pause(g);
     for(let i=0;i<3600;i++)G.step(g,1/60);
@@ -45,7 +42,30 @@ const assert=require('node:assert/strict');
     G.toMenu(g);
     return rows;
   });
-  console.log(result);
+  await page.evaluate(()=>{const G=VS.Game,g=G.current;G.start(g);G.pause(g);});
+  await page.locator('#panel-pause summary').click({timeout:3000});
+  await page.locator('#panel-pause [data-balance]').uncheck({timeout:3000});
+  assert.equal(await page.evaluate(()=>{
+    const G=VS.Game,g=G.current;
+    G.resume(g);G.toMenu(g);G.start(g);G.toMenu(g);
+    return rows.length;
+  }),4);
+  await page.reload();
+  await page.waitForFunction(()=>window.VS?.Game?.current);
+  assert.equal(await page.locator('[data-balance]:checked').count(),0);
+  assert.equal(await page.evaluate(()=>{
+    const G=VS.Game,g=G.current;
+    G.start(g);G.toMenu(g);
+    return rows.length;
+  }),0);
+  await page.locator('#panel-start .balance-settings summary').click({timeout:3000});
+  await page.locator('#panel-start [data-balance]').check({timeout:3000});
+  assert.equal(await page.evaluate(()=>{
+    const G=VS.Game,g=G.current;
+    G.start(g);G.toMenu(g);
+    return rows.length;
+  }),1);
+  console.log('settings, opt-out, retry, reload and counters OK');
   assert.deepEqual(result.map(([r])=>r[3]),['minute','boss','exit','practice']);
   assert(result.every(([r,c,p])=>r.length===25&&r.slice(5).every(Number.isSafeInteger)&&c==='omit'&&p==='no-referrer'));
   assert.equal(result[0][0][11],60);

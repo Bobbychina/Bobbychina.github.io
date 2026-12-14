@@ -1,9 +1,33 @@
-/* Opt-in gameplay counters. No account, persistent identifier or input log. */
+/* Optional gameplay counters. No account, persistent identifier or input log. */
 (function (V) {
   'use strict';
-  const consent = document.getElementById('vsBalance');
-  if (!consent) return;
-  let s;
+  const controls = document.querySelectorAll('[data-balance]');
+  if (!controls.length) return;
+  const key = 'vs.balance.enabled.v1';
+  let s, enabled = true, saved = true;
+  function loadSetting() {
+    try { enabled = localStorage.getItem(key) !== 'off'; }
+    catch { saved = false; enabled = false; }
+    renderSetting();
+  }
+  function renderSetting() {
+    if (!enabled) s = null;
+    for (const box of controls) box.checked = enabled;
+    for (const el of document.querySelectorAll('[data-balance-state]'))
+      el.textContent = enabled ? '（开）' : '（关）';
+    for (const el of document.querySelectorAll('[data-balance-note]'))
+      el.textContent = (saved ? '选择保存在此浏览器。' : '无法保存，仅当前页面有效。') +
+        '关闭立即生效，重新开启从下一局开始。';
+  }
+  for (const box of controls) box.addEventListener('change',()=>{
+    enabled = box.checked;
+    try { localStorage.setItem(key,enabled ? 'on' : 'off'); saved = true; }
+    catch { saved = false; }
+    renderSetting();
+  });
+  window.addEventListener('storage',e=>{ if (e.key===key) loadSetting(); });
+  window.addEventListener('pageshow',e=>{ if (e.persisted && saved) loadSetting(); });
+  loadSetting();
   const clock = g => g.totalTime + g.time;
   function send(event, bossMs = 0, bossHp = 0) {
     const g = s.g, p = g.player;
@@ -57,7 +81,7 @@
     return start.apply(this,args);
   };
   after(V.Game,'start',(_,g)=>{
-    if (!consent.checked || g.cheated) return;
+    if (!enabled || g.cheated) return;
     const id = Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('');
     s = {g,id,seq:0,lastBuy:0};
     resetChapter();
