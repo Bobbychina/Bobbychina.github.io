@@ -490,7 +490,13 @@
       var shop = game && game.shop;
       var purchases = shop ? Math.max(0, Math.floor(finiteOr(shop.purchases, 0))) : 0;
       var base = basePrice(game, choice);
-      return Math.ceil(base * (1 + PRICE_GROWTH * Math.min(purchases, PRICE_STEPS)));
+      var factor = 1 + PRICE_GROWTH * Math.min(purchases, PRICE_STEPS);
+      // 保留起步和补给价。常规购买进入中期后继续涨价，第 95 件后加速，最多额外 234% 基价。
+      if (game && game.mode === 'campaign' && choice.kind !== 'supply') {
+        factor += Math.min(60, Math.max(0, purchases - 65)) * .009;
+        factor += Math.min(45, Math.max(0, purchases - 95)) * .04;
+      }
+      return Math.ceil(base * factor);
     },
 
     forge: function (game, id, displayedPrice, count) {
