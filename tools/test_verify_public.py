@@ -14,7 +14,7 @@ class PublicTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.sha = 'a' * 40
-        self.html = b'<title>Lobby</title><script src="/assets/site.js?v=a"></script><main>Demo<a href="/games/">Games</a><h1 id="intro-title">Welcome</h1><div id="hosted"><h2 id="hosted-title">Projects</h2></div><div id="game-shelf"><div id="tank-arena"></div></div><input id="id"><input id="pw" type="password"><button id="btn">Login</button><div id="identity"></div><button id="btnOut">Logout</button></main>'
+        self.html = b'<title>Lobby</title><script src="/assets/site.js?v=a"></script><body><main>Demo<a href="/games/">Games</a><h1 id="intro-title">Welcome</h1><div id="hosted"><h2 id="hosted-title">Projects</h2></div><div id="game-shelf"><div id="tank-arena"></div></div><input id="id"><input id="pw" type="password"><button id="btn">Login</button><div id="identity"></div><button id="btnOut">Logout</button></main></body>'
         self.css = b'body { margin: 0 }'
         for route, name in check.ROUTES.items():
             file = self.root / name
@@ -30,6 +30,24 @@ class PublicTests(unittest.TestCase):
         self.verify('/assets/site.css', self.css, 'text/css')
         for page in ('/', '/login/', '/games/'):
             self.verify(page, self.html + b'<script src="/cdn-cgi/extra.js"></script>')
+
+    def test_public_contact(self):
+        html = self.html.replace(b'/games/', b'mailto:contact@example.org')
+        (self.root / 'index.html').write_bytes(html)
+        for key in (12, 203):
+            masked = bytes([key] + [key ^ x for x in b'contact@example.org']).hex().encode()
+            public = self.html.replace(b'/games/', b'/cdn-cgi/l/email-protection#' + masked)
+            self.verify('/', public)
+            with self.assertRaises(ValueError):
+                self.verify('/', public.replace(masked, masked[:-2] + b'00'))
+
+    def test_account_body(self):
+        html = self.html.replace(b'main>', b'div>')
+        (self.root / 'account/index.html').write_bytes(html)
+        self.verify('/account/', html)
+        for missing in (b'Demo', b'btnOut', b'identity'):
+            with self.assertRaises(ValueError):
+                self.verify('/account/', html.replace(missing, b''))
 
     def test_external_game(self):
         self.verify('/games/tank-arena/api/config',b'{"site":true,"script":true,"human":false,"archive":true}', 'application/json')

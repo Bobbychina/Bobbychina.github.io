@@ -24,7 +24,8 @@ ROUTES = {
 
 class Document(HTMLParser):
     """A CDN may add its own markup. The title and referenced site scripts must survive."""
-    def __init__(self, data):
+    def __init__(self, data, region="main"):
+        self.region = region
         super().__init__()
         self.title = ""
         self.in_title = False
@@ -38,14 +39,20 @@ class Document(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attr = dict(attrs)
-        if tag == "main":
+        if tag == self.region:
             self.in_main = True
         if tag in ("script","style","template"):
             self.ignored = True
         if "id" in attr:
             self.ids[attr["id"]] = (tag,attr.get("type"))
         if tag == "a" and attr.get("href"):
-            self.links.add(attr["href"])
+            href = attr["href"]
+            # Cloudflare randomizes the mask on each public mailto link.
+            match = re.fullmatch(r"/cdn-cgi/l/email-protection#([a-fA-F0-9]{4,512})", href)
+            if match and len(match[1]) % 2 == 0:
+                raw = bytes.fromhex(match[1])
+                href = "mailto:" + bytes(x ^ raw[0] for x in raw[1:]).decode("utf-8")
+            self.links.add(href)
         if tag == "title":
             self.in_title = True
         if tag == "script":
@@ -54,7 +61,7 @@ class Document(HTMLParser):
                 self.scripts.add(source)
 
     def handle_endtag(self, tag):
-        if tag == "main":
+        if tag == self.region:
             self.in_main = False
         if tag in ("script","style","template"):
             self.ignored = False
@@ -118,7 +125,8 @@ def validate(route, commit, root, response):
         if mime != "text/css" or body != expected:
             raise ValueError("unexpected stylesheet")
         return
-    actual, page = Document(body), Document(expected)
+    region = "body" if route == "/account/" else "main"
+    actual, page = Document(body, region), Document(expected, region)
     if route.startswith('/hosted/') and route != '/hosted/':
         if mime!='text/html' or not page.title or actual.title!=page.title or len(body)<len(expected)*0.95:
             raise ValueError('missing project')
