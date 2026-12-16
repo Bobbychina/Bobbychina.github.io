@@ -71,7 +71,11 @@ test('game hall uses site session and game authorization consistently', async t 
           const slots = deletions.length && !options.conflict ? [] : [data];
           return json({ game: 'zombie-survival', conditionalWrites: !options.oldServer, slots });
         }
-        if (url.pathname.endsWith('/logout')) signedIn = false;
+        if (url.pathname.endsWith('/logout')) {
+          if(options.logoutFailure==='offline') return route.abort();
+          if(options.logoutFailure===503) return json({},503);
+          if(options.logoutFailure!=='still-active') signedIn=false;
+        }
         return json({ ok: true });
       }
       if (url.pathname === '/games/account.js' && options.noBridge) return route.abort();
@@ -339,6 +343,33 @@ test('game hall uses site session and game authorization consistently', async t 
     assert.deepEqual(deletions, []);
   });
 
+  for (const logoutFailure of [503,'offline','still-active']) {
+    await t.test('logout must not navigate on '+logoutFailure, async t=>{
+      const {page}=await visit(t,{authorized:true,logoutFailure});
+      const dialog=page.waitForEvent('dialog',{timeout:5000});
+      const click=page.locator('#btnOut').click();
+      const notice=await dialog;
+      assert.match(notice.message(),/退出/);
+      await notice.accept();
+      await click;
+      assert.equal(await page.evaluate(()=>location.pathname),'/games/');
+    });
+  }
+  await t.test('hosted projects, login controls and failed account sign-out', async t=>{
+    const {page}=await visit(t,{logoutFailure:503});
+    await page.goto('https://bobbycn.cc/');
+    await page.locator('#hosted a[href="/hosted/"]').click();
+    await page.waitForURL('**/hosted/');
+    for(const slug of ['shijing','varkhaal','painted-jar']){
+      assert.ok(await page.locator('main a[href="/hosted/'+slug+'/"]').isVisible());
+    }
+    await page.goto('https://bobbycn.cc/login/');
+    for(const key of ['id','pw','btn']) assert.ok(await page.locator('#'+key).isVisible());
+    await page.goto('https://bobbycn.cc/account/');
+    await page.locator('#btnOut').click();
+    await page.waitForFunction(()=>document.querySelector('#msg').textContent.includes('退出'));
+    assert.equal(await page.evaluate(()=>location.pathname),'/account/');
+  });
   await t.test('header logout clears site session and active game authorization', async t => {
     const { page, calls } = await visit(t, { authorized: true });
     await page.locator('#btnOut').click();

@@ -1,9 +1,0 @@
-**
-!tools/
-!tools/tank-arena/
-!tools/tank-arena/package.json
-!tools/tank-arena/server/
-!tools/tank-arena/server/**
-!games/
-!games/tank-arena/
-!games/tank-arena/**

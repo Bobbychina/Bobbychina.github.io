@@ -18,7 +18,7 @@ I18N.define("zh-TW", {
   "games.changes.manhattan-blue.2026-12-14.text": "兩座橋接通了東河兩岸。瞄準看得見的屋面、屋沿和主纜即可掛索。按 1 至 4 切換起點。",
   "games.tank.title": "戰車大戰",
   "games.tank.summary": "在迷宮裡預判反彈，一發分勝負。支援人機、同螢幕雙人及腳本試跑。",
-  "games.tank.desc": "五張迷宮輪替，先贏三局。砲彈可以反彈，也會打中自己。腳本工坊支援本機編輯、匯入匯出及試跑；遊戲廳版不開放連線房間或排行榜。",
+  "games.tank.desc": "人機、同螢幕雙人和腳本試跑。登入後可上傳腳本參賽，訪客也能查看排行榜、回放與挑戰參賽腳本。",
   "games.tank.note": "WASD 駕駛，空白鍵開火。第二位玩家用方向鍵和 Enter；手機可用觸控操作。",
   "games.tank.shot": "戰車大戰實機",
   "games.tank.genre": "動作 / 迷宮",

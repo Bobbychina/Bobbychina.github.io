@@ -96,6 +96,20 @@ function navigation(current) {
   return '<nav class="tabs" aria-label="主导航" data-i18n-attr="aria-label:site.copy.9bae68040509">' + items.join('') + '</nav>';
 }
 
+const hosted = [
+  ['shijing','诗境','古诗词意象研习'],
+  ['varkhaal','Varkhaal','3D 漫游'],
+  ['painted-jar','彩陶罐','交互式展览']
+];
+const cards = hosted.map(([slug,title,summary]) => {
+  text('hosted/'+slug+'/index.html'); // fail the build on a missing destination
+  return '<a class="writing-row" href="/hosted/'+slug+'/"><div><h3>'+esc(title)+
+    '</h3><p>'+esc(summary)+'</p></div><span aria-hidden="true">↗</span></a>';
+}).join('');
+const directory = '<section id="hosted" class="home-section" aria-labelledby="hosted-title">'+
+  '<div class="section-heading"><div><p class="section-label">HOSTED</p>'+
+  '<h2 id="hosted-title" data-i18n="home.hosted.title">代部署</h2></div>'+
+  '<a class="text-link" href="/hosted/">全部项目 →</a></div>'+cards+'</section>';
 const changes = [];
 function update(file, content) {
   const before = readFileSync(file, 'utf8');
@@ -118,7 +132,18 @@ function stamp(source) {
 for (const page of ['/', '/games/', '/resources/', '/sponsor/', '/account/', '/login/', '/register/', '/reset-password/', '/verify-email/', '/chat/']) {
   const file = resolve(root, page.slice(1) + 'index.html');
   const source = replaceOne(text(file), /<nav class="tabs"[^>]*>[\s\S]*?<\/nav>/, () => navigation(page));
-  update(file, stamp(page === '/games/' ? hall(source) : source));
+  if(page==='/') {
+    const home=replaceOne(source, /<section id="hosted"[^>]*>[\s\S]*?<\/section>/,()=>directory);
+    update(file,stamp(home));
+    const header=home.slice(home.indexOf('<body'),home.indexOf('<main>'));
+    if(!header.includes('</header>')) throw Error('Missing home header');
+    const styles=home.match(/<link rel="stylesheet"[^>]+>/g).join('');
+    const listing=directory.replace('<a class="text-link" href="/hosted/">全部项目 →</a>','<a class="text-link" href="/">返回首页</a>');
+    update(resolve(root,'hosted/index.html'),stamp('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'+
+      '<meta name="viewport" content="width=device-width,initial-scale=1"><title>代部署项目 · Bobbychina</title>'+
+      styles+'<script src="/i18n/i18n.js"></script><script src="/assets/site.js" defer></script></head>'+
+      header+'<main>'+listing+'</main></div></body></html>\n'));
+  } else update(file, stamp(page === '/games/' ? hall(source) : source));
 }
 if (blog) {
   // The blog builder is separately mounted and must also work without a portal checkout.

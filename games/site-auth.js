@@ -621,9 +621,13 @@
     if (opts.global) removeKey(localStorage, STORE.known);
     clearTokens(opts.global ? null : clientId);
     if (opts.global) {
-      try {
-        await fetchTimeout(endpoint('/api/auth/identity/logout'), { method: 'POST', credentials: 'include' }, 8000);
-      } catch (e) { /* ignore */ }
+      // Local authorization is already cleared. Confirm the separate Cookie session.
+      const response = await fetchTimeout(endpoint('/api/auth/identity/logout'),
+        { method: 'POST', credentials: 'include', redirect: 'error' }, 8000);
+      if (!response.ok && response.status !== 401) throw Error('Logout failed');
+      const session = await fetchTimeout(endpoint('/api/auth/identity/me'),
+        { credentials: 'include', cache: 'no-store', redirect: 'error' }, 8000);
+      if (session.status !== 401) throw Error('Session termination unconfirmed');
     }
     return { ok: true };
   }

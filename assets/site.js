@@ -60,6 +60,15 @@
     var btnReg = document.getElementById('btnReg');
     var identityCard = document.getElementById('identity');
     if (box || btnIn || identityCard) {
+        window.endCookieSession = async function () {
+            const send = (path, method) => fetch('/api/auth/identity/' + path, {
+                method, cache: 'no-store', credentials: 'same-origin', redirect: 'error',
+                signal: AbortSignal.timeout(8000)
+            });
+            const result = await send('logout','POST');
+            if (!result.ok && result.status !== 401) throw Error('Logout failed');
+            if ((await send('me','GET')).status !== 401) throw Error('Logout unconfirmed');
+        };
         var session = { state: 'loading', ready: null, user: null };
         window.SiteSession = session;
         session.ready = fetch('/api/auth/identity/me', { credentials: 'same-origin', cache: 'no-store' })
@@ -85,8 +94,8 @@
         var out = document.getElementById('btnOut');
         if (out) out.addEventListener('click', function () {
             if (typeof window.siteLogout === 'function') { window.siteLogout(); return; }
-            fetch('/api/auth/identity/logout', { method: 'POST', credentials: 'same-origin' })
-                .then(function () { location.reload(); });
+            window.endCookieSession().then(() => location.reload())
+                .catch(() => window.alert('无法确认全站退出，请检查网络后重试。公用电脑请勿直接离开。'));
         });
     }
 })();

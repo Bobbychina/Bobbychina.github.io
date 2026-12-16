@@ -16,6 +16,9 @@ ROUTES = {
     "/assets/site.css": "assets/site.css",
     "/games/": "games/index.html",
     "/login/": "login/index.html",
+    "/account/": "account/index.html",
+    "/hosted/": "hosted/index.html",
+    **{f"/hosted/{slug}/":f"hosted/{slug}/index.html" for slug in ("shijing","varkhaal","painted-jar")},
 }
 
 
@@ -26,10 +29,23 @@ class Document(HTMLParser):
         self.title = ""
         self.in_title = False
         self.scripts = set()
+        self.ids = {}
+        self.links = set()
+        self.words = []
+        self.in_main = self.ignored = False
         self.feed(data.decode("utf-8"))
         self.close()
 
     def handle_starttag(self, tag, attrs):
+        attr = dict(attrs)
+        if tag == "main":
+            self.in_main = True
+        if tag in ("script","style","template"):
+            self.ignored = True
+        if "id" in attr:
+            self.ids[attr["id"]] = (tag,attr.get("type"))
+        if tag == "a" and attr.get("href"):
+            self.links.add(attr["href"])
         if tag == "title":
             self.in_title = True
         if tag == "script":
@@ -38,10 +54,16 @@ class Document(HTMLParser):
                 self.scripts.add(source)
 
     def handle_endtag(self, tag):
+        if tag == "main":
+            self.in_main = False
+        if tag in ("script","style","template"):
+            self.ignored = False
         if tag == "title":
             self.in_title = False
 
     def handle_data(self, data):
+        if self.in_main and not self.ignored and data.strip():
+            self.words.append(data.strip())
         if self.in_title:
             self.title += data
 
@@ -50,10 +72,10 @@ def request(path):
     with tempfile.TemporaryDirectory(prefix="portal-check-") as directory:
         output = Path(directory) / "response"
         result = subprocess.run([
-            "curl", "-q", "-sS", "--max-time", "18", "--proto", "=https",
+            "curl", "-q", "-sS", "--max-time", "45", "--proto", "=https",
             "--noproxy", "*", "-D", "-", "-o", str(output), "-w", "%{http_code}",
             "https://bobbycn.cc" + path,
-        ], capture_output=True, timeout=25, check=True)
+        ], capture_output=True, timeout=52, check=True)
         blocks = result.stdout.decode("latin1").replace("\r\n", "\n").rstrip().split("\n\n")
         if len(blocks) < 2:
             raise ValueError("missing headers")
@@ -71,6 +93,22 @@ def validate(route, commit, root, response):
     if not headers.get("cf-ray"):
         raise ValueError("public CDN response missing")
     mime = headers.get("content-type", "").split(";")[0].strip()
+    if route.startswith("/games/tank-arena/api/leaderboard"):
+        board = json.loads(body)
+        if (mime != 'application/json' or not isinstance(board,dict) or not isinstance(board.get('rows'),list)
+                or board.get('unavailable')):
+            raise ValueError("league unavailable")
+        if route.endswith('season=1'):
+            if board.get('archived') is not True:
+                raise ValueError("missing archive")
+        elif board.get('matchesPerEntry') != 8 or board.get('failed'):
+            raise ValueError("unexpected schedule")
+        return
+    if route == "/games/tank-arena/api/config":
+        caps = json.loads(body)
+        if mime!="application/json" or not isinstance(caps,dict) or caps.get("archive") is not True or caps.get("site") is not True or caps.get("script") is not True or caps.get("human") is not False:
+            raise ValueError("wrong tank service")
+        return
     if route == "/portal-version.json":
         if mime != "application/json" or json.loads(body) != {"commit": commit}:
             raise ValueError("unexpected release")
@@ -81,6 +119,19 @@ def validate(route, commit, root, response):
             raise ValueError("unexpected stylesheet")
         return
     actual, page = Document(body), Document(expected)
+    if route.startswith('/hosted/') and route != '/hosted/':
+        if mime!='text/html' or not page.title or actual.title!=page.title or len(body)<len(expected)*0.95:
+            raise ValueError('missing project')
+        return
+    required = {"/": ["intro-title","hosted"], "/games/": ["game-shelf","tank-arena"],
+                "/login/": ["id","pw","btn"], "/account/": ["identity","btnOut"],
+                "/hosted/": ["hosted-title"]}[route]
+    if not actual.words or actual.words != page.words:
+        raise ValueError("missing or stale main content")
+    if any(key not in actual.ids or actual.ids[key] != page.ids.get(key) for key in required):
+        raise ValueError("missing controls")
+    if not page.links <= actual.links:
+        raise ValueError("missing destinations")
     if (mime != "text/html" or not page.title or page.title != actual.title
             or not page.scripts or not page.scripts <= actual.scripts):
         raise ValueError("unexpected HTML")
@@ -119,11 +170,11 @@ def main():
     if args.runner and args.verified_commit != args.commit:
         parser.error("runner requires successful public verification of this commit")
     root = Path.cwd() if args.runner else Path("/var/www/portal")
-    results = [probe(route, args.commit, root, args.runner) for route in ROUTES]
+    results = [probe(route, args.commit, root, args.runner) for route in (*ROUTES, '/games/tank-arena/api/config', '/games/tank-arena/api/leaderboard', '/games/tank-arena/api/leaderboard?season=1')]
     if not all(results):
         return 1
     if not args.runner:
-        print("Verified all five public responses for " + args.commit)
+        print("Verified all public responses for " + args.commit)
     return 0
 
 

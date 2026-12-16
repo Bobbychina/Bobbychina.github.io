@@ -14,7 +14,7 @@ class PublicTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.sha = 'a' * 40
-        self.html = b'<title>Lobby</title><script src="/assets/site.js?v=a"></script>'
+        self.html = b'<title>Lobby</title><script src="/assets/site.js?v=a"></script><main>Demo<a href="/games/">Games</a><h1 id="intro-title">Welcome</h1><div id="hosted"><h2 id="hosted-title">Projects</h2></div><div id="game-shelf"><div id="tank-arena"></div></div><input id="id"><input id="pw" type="password"><button id="btn">Login</button><div id="identity"></div><button id="btnOut">Logout</button></main>'
         self.css = b'body { margin: 0 }'
         for route, name in check.ROUTES.items():
             file = self.root / name
@@ -30,6 +30,30 @@ class PublicTests(unittest.TestCase):
         self.verify('/assets/site.css', self.css, 'text/css')
         for page in ('/', '/login/', '/games/'):
             self.verify(page, self.html + b'<script src="/cdn-cgi/extra.js"></script>')
+
+    def test_external_game(self):
+        self.verify('/games/tank-arena/api/config',b'{"site":true,"script":true,"human":false,"archive":true}', 'application/json')
+        with self.assertRaises(ValueError):
+            self.verify('/games/tank-arena/api/config',b'{"site":true,"script":true,"human":false}', 'application/json')
+        self.verify('/games/tank-arena/api/leaderboard?season=1',b'{"rows":[],"archived":true,"failed":1}', 'application/json')
+        with self.assertRaises(ValueError):
+            self.verify('/games/tank-arena/api/leaderboard',b'{"rows":[],"matchesPerEntry":8,"failed":1}', 'application/json')
+        for suffix, body in [('',b'{"rows":[],"matchesPerEntry":8}'),('?season=1',b'{"rows":[],"archived":true}')]:
+            route='/games/tank-arena/api/leaderboard'+suffix
+            self.verify(route,body,'application/json')
+            with self.assertRaises(ValueError):
+                self.verify(route,b'{"rows":[]}', 'application/json')
+        with self.assertRaises(ValueError):
+            self.verify('/games/tank-arena/api/config',b'{"script":false}', 'application/json')
+
+    def test_visible_content_and_controls(self):
+        for route, removed in [('/',b'Welcome'),('/games/',b'id="tank-arena"'),('/login/',b'id="pw"'),
+                               ('/account/',b'id="btnOut"'),('/hosted/',b'href="/games/"')]:
+            self.verify(route,self.html)
+            with self.assertRaises(ValueError):
+                self.verify(route,self.html.replace(removed,b''))
+            with self.assertRaises(ValueError):
+                self.verify(route,self.html.split(b'<main>')[0])
 
     def test_wrong_release_is_rejected_even_on_200(self):
         for body in (b'{"commit":"stale"}', b'{}', b'not-json'):

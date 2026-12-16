@@ -155,12 +155,14 @@
   }
   window.siteLogout = siteLogout; // Shared header delegates global sign-out to the hall.
   async function siteLogout() {
-    if (SA && A?.siteSignOut) {
-      await A.siteSignOut();
-    } else {
-      const site = SA ? SA.signOut({ global: true }) : fetch('/api/auth/identity/logout', { method: 'POST', credentials: 'same-origin' });
-      await Promise.all([site, A?.logout()]);
-    }
+    try { await endSession(); }
+    catch { window.alert('无法确认全站退出，请检查网络后重试。公用电脑请勿直接离开。'); }
+  }
+  async function endSession() {
+    // The legacy bridge swallows network failures. Require both acknowledgements here.
+    const site = SA ? SA.signOut({ global: true }) : window.endCookieSession();
+    const [,local] = await Promise.all([site, A?.logout()]);
+    if (local?.ok === false) throw Error('Local logout failed');
     location.reload();
   }
   function btnBusy(on) {

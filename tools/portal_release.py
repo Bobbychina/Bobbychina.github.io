@@ -33,6 +33,8 @@ PUBLIC_FILES = set((
 ).split()) | {VERSION}
 REQUIRED = {'index.html', 'games/index.html', 'assets/site.js', 'assets/site.css'}
 RELEASE_REQUIRED = REQUIRED | {
+    'hosted/index.html', 'hosted/shijing/index.html', 'hosted/painted-jar/index.html',
+    'hosted/varkhaal/index.html','login/index.html','account/index.html',
     'games/hall-account.js', 'games/account.js', 'games/site-auth.js', 'games/auth-config.js',
     'games/site-saves.js', 'games/showroom.js', 'i18n/i18n.js', 'i18n/zh-CN.js', 'i18n/zh-TW.js', 'i18n/en.js',
 }
@@ -85,7 +87,8 @@ def pack(root, filename, version):
     files = subprocess.check_output(['git', 'ls-files', '-z'], cwd=root).decode().split('\0')
     data = {}
     for name in files:
-        if not public(name):
+        # Only the independent service owns this route. Keep legacy bundles readable for rollback.
+        if not public(name) or name.startswith('games/tank-arena/'):
             continue
         path = checked_path(root, name)
         data[name] = path.read_bytes()

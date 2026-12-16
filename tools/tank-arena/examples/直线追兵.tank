@@ -1,4 +1,0 @@
-// 始终沿最短路线追击。看到对手时转向开火。
-let target = visible && !rush ? bearing : route;
-let go = abs(target) < 0.8 && (rush || range > 120);
-return { drive: go, turn: steer(target), fire: visible && abs(bearing) < 0.06 };

@@ -18,7 +18,7 @@ I18N.define("en", {
   "games.changes.manhattan-blue.2026-12-14.text": "Both bridges now connect the two banks. Aim directly at visible rooftops, ledges and suspension cables to swing. Keys 1 to 4 change your starting point.",
   "games.tank.title": "Tank Arena",
   "games.tank.summary": "Read ricochets in the maze. Try AI, two-player couch play or local scripts.",
-  "games.tank.desc": "Win three rounds across five rotating mazes. Shots bounce and can hit your own tank. The workshop supports local editing, import, export and practice. Online rooms and rankings are not offered in this edition.",
+  "games.tank.desc": "Play solo or on one keyboard. Sign in to enter scripts. Everyone can view standings and replays or challenge a ranked script.",
   "games.tank.note": "Drive with WASD and fire with Space. Player 2 uses the arrow keys and Enter. Touch controls are also available.",
   "games.tank.shot": "Tank Arena gameplay",
   "games.tank.genre": "Action / Maze",

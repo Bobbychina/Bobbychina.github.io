@@ -12,9 +12,9 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261125-spaceport1">
 <script src="/mac-block.js" defer></script>
 <!-- i18n 引擎：解析期同步执行（勿加 defer/async）——与主页/游戏厅同一套词典 -->
-<script src="/i18n/i18n.js?v=64c02939a4b3"></script>
+<script src="/i18n/i18n.js?v=7d9c86fa1e26"></script>
 <script src="/games/auth-config.js?v=e1cab7b273b6"></script>
-<script src="/games/site-auth.js?v=ec23490fc303"></script>
+<script src="/games/site-auth.js?v=952ebcc1af5b"></script>
 <script src="/games/site-saves.js?v=bc229346964a"></script>
 <!--
   站点账号页（2026-10-08）
@@ -103,7 +103,7 @@
   </div>
 </div>
 
-<script src="/assets/site.js?v=dde24ebd2ff5"></script>
+<script src="/assets/site.js?v=e063e0d96772"></script>
 <script>
 (function(){
   var T=function(k,v){ return window.I18N && I18N.t ? I18N.t(k,v) : k; };
@@ -189,8 +189,8 @@
   el('btnOut').addEventListener('click',function(){
     var go=function(){ location.href='/'; };
     var logout = window.SiteAuth ? SiteAuth.signOut({global:true}) :
-      fetch('/api/auth/identity/logout', { method:'POST', credentials:'same-origin' });
-    logout.then(go, function(){ msg(T('account.netErr'),true); });
+      Promise.resolve().then(function(){return window.endCookieSession();});
+    logout.then(go, function(){ msg('无法确认全站退出，请检查网络后重试。公用电脑请勿直接离开。',true); });
   });
 
   /* 语言切换后重画（静态文案由 i18n 引擎负责，这里是运行时拼的那几块） */

@@ -18,7 +18,7 @@ I18N.define("zh-CN", {
   "games.changes.manhattan-blue.2026-12-14.text": "两座桥接通了东河两岸。瞄准看得见的屋面、屋沿和主缆即可挂索。按 1 至 4 切换起点。",
   "games.tank.title": "坦克大战",
   "games.tank.summary": "迷宫里预判反弹，一炮定胜负。支持人机、同屏双人和脚本试跑。",
-  "games.tank.desc": "五张迷宫轮换，先赢三局。炮弹可以反弹，也会打中自己。脚本工坊支持本地编辑、导入导出和试跑；游戏厅版不开放联网房间或排行榜。",
+  "games.tank.desc": "人机、同屏双人和脚本试跑。登录后可上传脚本参赛，游客也能看榜、看回放和挑战参赛脚本。",
   "games.tank.note": "WASD 驾驶，空格开火。第二位玩家用方向键和回车；手机可用触屏控制。",
   "games.tank.shot": "坦克大战实机",
   "games.tank.genre": "动作 / 迷宫",

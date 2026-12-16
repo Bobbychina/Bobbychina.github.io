@@ -63,8 +63,11 @@ export function validateCatalog(games, dictionaries) {
       labels.push(shot.caption);
     }
     for (const action of actions) {
-      if (action.href.startsWith('/')) asset(action.href);
-      else if (!action.href.startsWith('https://')) throw Error('Invalid game URL: ' + id);
+      // The game service owns this complete path. Never bundle a fallback engine here.
+      const externalService = id === 'tank-arena' && action.href === '/games/tank-arena/';
+      if (action.href.startsWith('/')) {
+        if (!externalService) asset(action.href);
+      } else if (!action.href.startsWith('https://')) throw Error('Invalid game URL: ' + id);
       labels.push(action.label);
     }
     for (const badge of badges) {
