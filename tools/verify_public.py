@@ -14,6 +14,7 @@ ROUTES = {
     "/portal-version.json": "portal-version.json",
     "/": "index.html",
     "/assets/site.css": "assets/site.css",
+    "/assets/cookie-session.js": "assets/cookie-session.js",
     "/games/": "games/index.html",
     "/login/": "login/index.html",
     "/account/": "account/index.html",
@@ -121,6 +122,10 @@ def validate(route, commit, root, response):
             raise ValueError("unexpected release")
         return
     expected = (root / ROUTES[route]).read_bytes()
+    if route == "/assets/cookie-session.js":
+        if mime not in ("application/javascript", "text/javascript") or body != expected:
+            raise ValueError("unexpected session module")
+        return
     if route.endswith(".css"):
         if mime != "text/css" or body != expected:
             raise ValueError("unexpected stylesheet")

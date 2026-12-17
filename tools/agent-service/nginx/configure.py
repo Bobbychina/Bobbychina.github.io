@@ -67,40 +67,39 @@ def metadata_locations():
 
 def target_location(text, name, is_portal=False):
     # Inline if blocks are present inside these locations. Anchor the closing
-    # brace to the location's indentation and validate the original guard.
+    # brace to the location's indentation and reject ambiguous targets.
     pattern = re.compile(
         r"^(?P<indent>[ \t]*)location[ \t]+" + re.escape(name) +
         r"[ \t]*\{[ \t]*\r?\n(?P<body>.*?)^(?P=indent)\}[ \t]*\r?$", re.M | re.S)
-    matches = [m for m in pattern.finditer(text)
-               if re.match(r"\s*if\s*\(\$block_mac\)\s*\{\s*return 403;\s*\}", m["body"])]
+    matches = []
+    for match in pattern.finditer(text):
+        if is_portal:
+            starts = list(re.finditer(r"(?m)^[ \t]*server[ \t]*\{", text[:match.start()]))
+            header = text[starts[-1].start():match.start()] if starts else ""
+            if not re.search(r"(?m)^\s*listen\s+(?:\S+:)?443\b", header):
+                continue
+            names = re.findall(r"(?m)^\s*server_name\s+([^;]+);", header)
+            if not any("bobbycn.cc" in row.split() for row in names):
+                continue
+        matches.append(match)
     if len(matches) != 1:
-        raise ValueError(f"expected one guarded location {name}, found {len(matches)}")
-    match = matches[0]
-    if is_portal:
-        preceding = text[:match.start()]
-        starts = list(re.finditer(r"(?m)^[ \t]*server[ \t]*\{", preceding))
-        server = preceding[starts[-1].start():] if starts else ""
-        if not re.search(r"(?m)^\s*listen\s+(?:\S+:)?443\b", server) or not re.search(
-                r"(?m)^\s*server_name\s+[^;]*\bbobbycn[.]cc\b", server):
-            raise ValueError(f"{name} is outside the expected portal HTTPS server")
-    return match
+        raise ValueError(f"expected one location {name}, found {len(matches)}")
+    return matches[0]
 
 
 def patch_location(text, name, has_legacy, is_portal=False):
     match = target_location(text, name, is_portal)
     body = match["body"]
-    if name == "^~ /posts/" and not re.search(r"(?m)^\s*alias /opt/stockgame/blog-dist/posts/;", body):
+    if name == "^~ /posts/" and not re.search(r"(?m)^\s*alias /opt/(?:stockgame/blog-dist|bobbycn-writing/releases/[\w-]+/live/public)/posts/;", body):
         raise ValueError("unexpected blog alias")
-    guard = re.search(r"(?m)^([ \t]*)if\s*\(\$block_mac\)\s*\{\s*return 403;\s*\}[ \t]*(?=\r?$)", body)
-    if not guard:
-        raise ValueError(f"unexpected platform guard in {name}")
-    indent = guard.group(1)
+    if "$block_mac" in body:
+        raise ValueError("retire legacy platform rules before installing routes")
+    indent = match["indent"] + "    "
     page = include("agent-readiness-page.conf")
     if page not in body:
-        body = body[:guard.end()] + "\n" + indent + page + body[guard.end():]
-    elif body.count(page) != 1 or body.index(page) < guard.end():
-        raise ValueError(f"unexpected agent page include in {name}")
-
+        body = indent + page + "\n" + body
+    elif body.count(page) != 1:
+        raise ValueError(f"duplicate page include in {name}")
     ordinary = include("portal-cache.conf")
     legacy = include("agent-readiness-cache.conf")
     if ordinary in body or legacy in body:
@@ -108,7 +107,7 @@ def patch_location(text, name, has_legacy, is_portal=False):
             raise ValueError("missing or changed portal-cache.conf")
         body = body.replace(ordinary, legacy)
     else:
-        if not re.search(r'(?im)^\s*add_header\s+Cache-Control\s+"no-cache"(?:\s+always)?;', body):
+        if not re.search(r'(?im)^\s*add_header\s+Cache-Control\s+"(?:no-cache|no-store)"(?:\s+always)?;', body):
             raise ValueError(f"unexpected Cache-Control configuration in {name}")
         if not re.search(r"(?im)^\s*add_header\s+Cloudflare-CDN-Cache-Control\b", body):
             body = body.replace(page, page + "\n" + indent + PUBLIC_EDGE)
@@ -125,7 +124,7 @@ def outputs(root):
     cache_include = include("portal-cache.conf")
     legacy_include = include("agent-readiness-cache.conf")
     locations = [(raw_portal, "= /index.html"), (raw_portal, "/"), (raw_blog, "^~ /posts/")]
-    use_legacy = any(any(item in target_location(text, name)["body"]
+    use_legacy = any(any(item in target_location(text, name, name != "^~ /posts/")["body"]
                          for item in (cache_include, legacy_include)) for text, name in locations)
     files = {}
     if use_legacy:

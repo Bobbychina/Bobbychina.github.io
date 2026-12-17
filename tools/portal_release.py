@@ -33,6 +33,7 @@ PUBLIC_FILES = set((
 ).split()) | {VERSION}
 REQUIRED = {'index.html', 'games/index.html', 'assets/site.js', 'assets/site.css'}
 RELEASE_REQUIRED = REQUIRED | {
+    'assets/cookie-session.js',
     'hosted/index.html', 'hosted/shijing/index.html', 'hosted/painted-jar/index.html',
     'hosted/varkhaal/index.html','login/index.html','account/index.html',
     'games/hall-account.js', 'games/account.js', 'games/site-auth.js', 'games/auth-config.js',

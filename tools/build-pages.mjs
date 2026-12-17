@@ -119,6 +119,12 @@ function update(file, content) {
 }
 const engine = replaceOne(text('i18n/i18n.js'), /var VER = '[^']+';/, `var VER = '${hash}';`);
 update(resolve(root,'i18n/i18n.js'), engine);
+// Stamp the lazy logout dependency before hashing its two callers.
+const cookieVersion = version(text('assets/cookie-session.js'));
+for (const caller of ['assets/site.js', 'games/site-auth.js']) {
+  update(resolve(root, caller), replaceOne(text(caller),
+    /cookie-session\.js(?:\?v=[a-f0-9]+)?(?=')/, 'cookie-session.js?v=' + cookieVersion));
+}
 const scripts = ['assets/site.js','assets/blog.js','games/auth-config.js','games/site-auth.js',
   'games/site-saves.js','games/account.js','games/hall-account.js','games/showroom.js'];
 const versions = new Map(scripts.map(file=>[file, version(text(file))]));

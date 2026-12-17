@@ -61,13 +61,8 @@
     var identityCard = document.getElementById('identity');
     if (box || btnIn || identityCard) {
         window.endCookieSession = async function () {
-            const send = (path, method) => fetch('/api/auth/identity/' + path, {
-                method, cache: 'no-store', credentials: 'same-origin', redirect: 'error',
-                signal: AbortSignal.timeout(8000)
-            });
-            const result = await send('logout','POST');
-            if (!result.ok && result.status !== 401) throw Error('Logout failed');
-            if ((await send('me','GET')).status !== 401) throw Error('Logout unconfirmed');
+            const {endCookieSession} = await import('./cookie-session.js?v=768f5f6d27f0');
+            return endCookieSession();
         };
         var session = { state: 'loading', ready: null, user: null };
         window.SiteSession = session;

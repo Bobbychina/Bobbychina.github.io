@@ -31,6 +31,14 @@ class PublicTests(unittest.TestCase):
         for page in ('/', '/login/', '/games/'):
             self.verify(page, self.html + b'<script src="/cdn-cgi/extra.js"></script>')
 
+    def test_session_module(self):
+        route = '/assets/cookie-session.js'
+        self.verify(route, self.html, 'application/javascript')
+        with self.assertRaises(ValueError):
+            self.verify(route, self.html, 'text/html')
+        with self.assertRaises(ValueError):
+            self.verify(route, b'stale', 'application/javascript')
+
     def test_public_contact(self):
         html = self.html.replace(b'/games/', b'mailto:contact@example.org')
         (self.root / 'index.html').write_bytes(html)
