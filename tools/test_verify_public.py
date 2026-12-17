@@ -57,8 +57,18 @@ class PublicTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.verify('/account/', html.replace(missing, b''))
 
+    def test_schedule_must_match_the_actual_board(self):
+        headers={'cf-ray':'fixture','content-type':'application/json'}
+        board=(200,headers,b'{"rows":[],"matchesPerEntry":10}')
+        route='/games/tank-arena/api/leaderboard'
+        check.validate(route,self.sha,self.root,board,{'active':3,'matchesPerEntry':10})
+        with self.assertRaises(ValueError):
+            check.validate(route,self.sha,self.root,board,{'active':3,'matchesPerEntry':8})
+        check.validate(route+'?season=2',self.sha,self.root,
+                       (200,headers,b'{"rows":[],"archived":true}'))
+
     def test_external_game(self):
-        self.verify('/games/tank-arena/api/config',b'{"site":true,"script":true,"human":false,"archive":true}', 'application/json')
+        self.verify('/games/tank-arena/api/config',b'{"site":true,"script":true,"human":false,"archive":true,"schedule":{"active":3,"matchesPerEntry":10}}', 'application/json')
         with self.assertRaises(ValueError):
             self.verify('/games/tank-arena/api/config',b'{"site":true,"script":true,"human":false}', 'application/json')
         self.verify('/games/tank-arena/api/leaderboard?season=1',b'{"rows":[],"archived":true,"failed":1}', 'application/json')

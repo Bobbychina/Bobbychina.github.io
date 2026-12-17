@@ -96,12 +96,15 @@ function navigation(current) {
   return '<nav class="tabs" aria-label="主导航" data-i18n-attr="aria-label:site.copy.9bae68040509">' + items.join('') + '</nav>';
 }
 
-const hosted = [
-  ['shijing','诗境','古诗词意象研习'],
-  ['varkhaal','Varkhaal','3D 漫游'],
-  ['painted-jar','彩陶罐','交互式展览']
-];
-const cards = hosted.map(([slug,title,summary]) => {
+const hosted = JSON.parse(text('hosted/projects.json'));
+if (!Array.isArray(hosted) || !hosted.length) throw Error('Empty hosted directory');
+const seen = new Set();
+const cards = hosted.map(({slug,title,summary}) => {
+  if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || seen.has(slug)
+      || ![title,summary].every(value => typeof value === 'string' && value.trim())) {
+    throw Error('Invalid or repeated hosted project: '+slug);
+  }
+  seen.add(slug);
   text('hosted/'+slug+'/index.html'); // fail the build on a missing destination
   return '<a class="writing-row" href="/hosted/'+slug+'/"><div><h3>'+esc(title)+
     '</h3><p>'+esc(summary)+'</p></div><span aria-hidden="true">↗</span></a>';
@@ -125,7 +128,8 @@ for (const caller of ['assets/site.js', 'games/site-auth.js']) {
   update(resolve(root, caller), replaceOne(text(caller),
     /cookie-session\.js(?:\?v=[a-f0-9]+)?(?=')/, 'cookie-session.js?v=' + cookieVersion));
 }
-const scripts = ['assets/site.js','assets/blog.js','games/auth-config.js','games/site-auth.js',
+const scripts = ['assets/site.js','assets/blog.js','assets/chat.js','assets/resources.js',
+  'assets/agent-directory.js','easter-egg.js','mac-block.js','games/auth-config.js','games/site-auth.js',
   'games/site-saves.js','games/account.js','games/hall-account.js','games/showroom.js'];
 const versions = new Map(scripts.map(file=>[file, version(text(file))]));
 versions.set('i18n/i18n.js',version(engine));
@@ -157,6 +161,11 @@ if (blog) {
   const nav = navigation('/posts/').replace(' class="on" aria-current="page"',
     ' $' + '{tab === \'posts\' ? \'class="on" aria-current="page"\' : \'\'}');
   update(file, stamp(replaceOne(text(file), /<nav class="tabs"[^>]*>[\s\S]*?<\/nav>/, () => nav)));
+}
+// Standalone entry points share the same shell even without generated navigation.
+for (const page of ['games/oauth-callback.html','p2p/index.html','portal.index.html',
+                    'secret/index.html','secret/room/index.html','mail/index.html','index.next.html']) {
+  update(resolve(root,page),stamp(text(page)));
 }
 for (const file of changes) console.log(check ? 'outdated' : 'updated', file);
 if (check && changes.length) process.exitCode = 1;

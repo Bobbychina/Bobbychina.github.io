@@ -25,10 +25,30 @@ class PortalReleaseTests(unittest.TestCase):
         commit = letter * 40
         files = {key: letter.encode() for key in release.RELEASE_REQUIRED}
         files.update(extra)
+        files['hosted/projects.json'] = b'[{"slug":"example"}]'
+        files['hosted/example/index.html'] = b'example'
         files[release.VERSION] = release.json_bytes({'commit': commit})
         archive = self.base / (letter + '.tar.gz')
         release.bundle(archive, files, commit)
         return archive, commit
+
+    def test_new_entry_cannot_ship_stale_shared_assets(self):
+        data={'assets/test.js': b'abc\r\n', 'new.html': b'<script src="/assets/test.js?v=edeaaff3f177"></script>'}
+        release.check_versions(data)
+        data['assets/test.js']=b'changed'
+        with self.assertRaisesRegex(ValueError,'new.html'):
+            release.check_versions(data)
+
+    def test_hosted_projects(self):
+        data = {'hosted/projects.json':b'[{"slug":"one"},{"slug":"two"}]',
+                'hosted/one/index.html':b'x','hosted/two/index.html':b'y'}
+        release.check_hosted(data)
+        for invalid in [b'[]',b'[{"slug":"one"}]',b'[{"slug":"../two"}]',b'[{"slug":"one"},{"slug":"one"},{"slug":"two"}]']:
+            with self.assertRaises(ValueError):
+                release.check_hosted({**data,'hosted/projects.json':invalid})
+        del data['hosted/two/index.html']
+        with self.assertRaises(ValueError):
+            release.check_hosted(data)
 
     def deploy(self, letter, extra):
         release.apply(self.root, self.state, *self.package(letter, extra))
@@ -139,7 +159,7 @@ release.apply(root, state, archive, sys.argv[4])
         self.assertEqual(targets, [self.root / release.VERSION])
         active = json.loads((self.state / release.ACTIVE).read_bytes())
         self.assertEqual(active["version"], "b" * 40)
-        self.assertEqual(set(active["files"]), set(files) | {release.VERSION})
+        self.assertEqual(set(active["files"]), set(files) | {release.VERSION, 'hosted/example/index.html'})
         (self.root / "games/index.html").write_bytes(b"outdated")
         self.deploy("c", files)
         self.assertEqual((self.root / "games/index.html").read_bytes(), files["games/index.html"])

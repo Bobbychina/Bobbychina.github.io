@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark"><style>html{color-scheme:light;background:#f7efdd}html[data-theme="dark"]{color-scheme:dark;background:#242233}</style><script>try{document.documentElement.dataset.theme=localStorage.getItem('site-theme')==='dark'?'dark':'light'}catch{}</script>
 
-<script src="/mac-block.js"></script>   <!-- macOS 拦截：同步执行、紧跟 charset（见文件头注释） -->
+<script src="/mac-block.js?v=2ed26358b5ca"></script>   <!-- macOS 拦截：同步执行、紧跟 charset（见文件头注释） -->
 <!-- CSP：本页不加载任何第三方脚本；script/style 需要 'unsafe-inline' 是因为部分脚本是内联的（单文件产物同样如此）。
      connect-src 放行：自己的 Worker（直连）、**Cloudflare Pages 中继**（部分网络把 *.workers.dev 整段黑洞，
      账号/存档/榜单都得靠它，见 functions/[[path]].js）、api.github.com（Gist 云存档）+ 本地联调用的 127.0.0.1。
@@ -16,7 +16,7 @@
 <!-- i18n 引擎：解析期同步执行（勿加 defer/async），词典文件由它按语言同步引入；同源脚本，CSP 已放行
      ⚠️ ?v= 与 i18n.js 里的 VER 必须同时跳：改词典不跳号 = 线上还被缓存成旧词典，
      新词条会显示成 key（2026-10-09 踩过一次，表现为"i18n 没生效"）。 -->
-<script src="/i18n/i18n.js?v=7d9c86fa1e26"></script>
+<script src="/i18n/i18n.js?v=15785994eb73"></script>
 <title>GAMES · Bobbychina</title>
 <meta name="description" content="Bobbychina 网页游戏厅：词锋对决、墨狂、数学灵感、末日生存、赛车与更多浏览器游戏。" data-i18n-attr="content:games.catalog.meta">
 <!-- 分享卡：与主页同一张 1200×630（渲染脚本 archive/sessions/2026-09/scripts/render-og.js）；本页此前没有任何 og:* -->

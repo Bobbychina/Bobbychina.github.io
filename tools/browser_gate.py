@@ -1,6 +1,7 @@
 """Render actual tracked entry pages with an anonymous local session before shipping."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
+import json
 import os
 import shutil
 import subprocess
@@ -13,7 +14,7 @@ PAGES = {
     '/': ['#intro-title','#hosted a[href="/hosted/"]'],
     '/games/': ['#game-shelf','#game-preview[open] a[href="/games/tank-arena/"]'],
     '/login/': ['#id','#pw','#btn'],
-    '/hosted/': [f'a[href="/hosted/{name}/"]' for name in ('shijing','painted-jar','varkhaal')],
+    '/hosted/': ['a[href="/hosted/'+row['slug']+'/"]' for row in json.loads((ROOT/'hosted/projects.json').read_bytes())],
 }
 CHECK = """
 <script>

@@ -1,5 +1,6 @@
 """Verify what the public hostname actually serves. Do not use a loopback address."""
 import argparse
+import hashlib
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -19,7 +20,6 @@ ROUTES = {
     "/login/": "login/index.html",
     "/account/": "account/index.html",
     "/hosted/": "hosted/index.html",
-    **{f"/hosted/{slug}/":f"hosted/{slug}/index.html" for slug in ("shijing","varkhaal","painted-jar")},
 }
 
 
@@ -94,7 +94,7 @@ def request(path):
         return int(blocks[-1]), headers, output.read_bytes()
 
 
-def validate(route, commit, root, response):
+def validate(route, commit, root, response, schedule=None):
     status, headers, body = response
     if status != 200 or headers.get("cf-mitigated"):
         raise ValueError(f"HTTP {status}")
@@ -106,23 +106,31 @@ def validate(route, commit, root, response):
         if (mime != 'application/json' or not isinstance(board,dict) or not isinstance(board.get('rows'),list)
                 or board.get('unavailable')):
             raise ValueError("league unavailable")
-        if route.endswith('season=1'):
+        if '?season=' in route:
             if board.get('archived') is not True:
                 raise ValueError("missing archive")
-        elif board.get('matchesPerEntry') != 8 or board.get('failed'):
+        elif (type(board.get('matchesPerEntry')) is not int or board['matchesPerEntry']<2
+              or (schedule and board['matchesPerEntry']!=schedule['matchesPerEntry'])
+              or board.get('archived') or board.get('failed')):
             raise ValueError("unexpected schedule")
         return
     if route == "/games/tank-arena/api/config":
         caps = json.loads(body)
         if mime!="application/json" or not isinstance(caps,dict) or caps.get("archive") is not True or caps.get("site") is not True or caps.get("script") is not True or caps.get("human") is not False:
             raise ValueError("wrong tank service")
+        info=caps.get('schedule')
+        if (not isinstance(info,dict) or type(info.get('active')) is not int or not 2<=info['active']<=999
+                or type(info.get('matchesPerEntry')) is not int or info['matchesPerEntry']<2):
+            raise ValueError("invalid schedule")
+        if schedule is not None:
+            schedule.update(info)
         return
     if route == "/portal-version.json":
         if mime != "application/json" or json.loads(body) != {"commit": commit}:
             raise ValueError("unexpected release")
         return
     expected = (root / ROUTES[route]).read_bytes()
-    if route == "/assets/cookie-session.js":
+    if route.endswith(".js"):
         if mime not in ("application/javascript", "text/javascript") or body != expected:
             raise ValueError("unexpected session module")
         return
@@ -150,8 +158,11 @@ def validate(route, commit, root, response):
         raise ValueError("unexpected HTML")
 
 
-def probe(route, commit, root, runner=False):
+def probe(route, commit, root, runner=False, schedule=None):
     path = route + ("?v=" + commit if route == "/portal-version.json" else "")
+    if route.endswith(('.js','.css')):
+        content=(root/ROUTES[route]).read_bytes().replace(b'\r\n',b'\n')
+        path+='?v='+hashlib.sha256(content).hexdigest()[:12]
     attempts = 1 if runner else 3
     for attempt in range(attempts):
         try:
@@ -161,7 +172,7 @@ def probe(route, commit, root, runner=False):
                     and headers.get("cf-mitigated") == "challenge"):
                 print(f"::warning::{route} → 403 (Cloudflare challenge on runner). Public check verified 200.")
                 return True
-            validate(route, commit, root, response)
+            validate(route, commit, root, response, schedule)
             print(f"{route} → 200 (verified)", flush=True)
             return True
         except (ValueError, OSError, subprocess.SubprocessError) as error:
@@ -183,7 +194,19 @@ def main():
     if args.runner and args.verified_commit != args.commit:
         parser.error("runner requires successful public verification of this commit")
     root = Path.cwd() if args.runner else Path("/var/www/portal")
-    results = [probe(route, args.commit, root, args.runner) for route in (*ROUTES, '/games/tank-arena/api/config', '/games/tank-arena/api/leaderboard', '/games/tank-arena/api/leaderboard?season=1')]
+    for project in json.loads((root/'hosted/projects.json').read_bytes()):
+        slug = project['slug']
+        if not re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', slug):
+            raise ValueError('invalid hosted project')
+        ROUTES[f'/hosted/{slug}/'] = f'hosted/{slug}/index.html'
+    for asset in ('assets/site.js','games/site-auth.js','i18n/i18n.js'):
+        ROUTES['/'+asset]=asset
+    schedule={}
+    api='/games/tank-arena/api/'
+    results=[probe(api+'config',args.commit,root,args.runner,schedule)]
+    routes=[*ROUTES,api+'leaderboard']
+    routes.extend(api+'leaderboard?season='+str(n) for n in range(1,schedule.get('active',1)))
+    results.extend(probe(route,args.commit,root,args.runner,schedule) for route in routes)
     if not all(results):
         return 1
     if not args.runner:

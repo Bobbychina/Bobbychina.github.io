@@ -4,6 +4,8 @@ import { text, version } from './catalog.mjs';
 export function injectSiteAuth(html, { saves = true } = {}) {
   const eol = html.includes('\r\n') ? '\r\n' : '\n';
   html = html.replace(/\r\n/g, '\n');
+  html = html.replace(/(src=["']\/)((?:mac-block|easter-egg)\.js)(?:\?v=[^"']*)?(?=["'])/g,
+    (_,prefix,file)=>prefix+file+'?v='+version(text(file)));
   const shellScript = /<script\b[^>]*\bsrc=["']\/games\/(?:auth-config|site-auth|site-saves)\.js(?:\?[^"']*)?["'][^>]*>\s*<\/script>\s*/gi;
   const account = /<script\b[^>]*\bsrc=["']\/games\/account\.js(?:\?[^"']*)?["'][^>]*>\s*<\/script>/i;
   const existing = html.match(account);

@@ -360,7 +360,7 @@ test('game hall uses site session and game authorization consistently', async t 
     await page.goto('https://bobbycn.cc/');
     await page.locator('#hosted a[href="/hosted/"]').click();
     await page.waitForURL('**/hosted/');
-    for(const slug of ['shijing','varkhaal','painted-jar']){
+    for(const {slug} of JSON.parse(await readFile(path.join(root,'hosted/projects.json'),'utf8'))){
       assert.ok(await page.locator('main a[href="/hosted/'+slug+'/"]').isVisible());
     }
     await page.goto('https://bobbycn.cc/login/');

@@ -25,6 +25,7 @@ export function translations() {
     if (!dictionaries[lang]) throw Error('Missing dictionary: ' + lang);
     return source;
   });
+  sources.push(text('i18n/errors.js')); // loaded with the same version by i18n.js
   return { dictionaries, hash: version(sources.join('\n')) };
 }
 

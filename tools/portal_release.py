@@ -34,10 +34,9 @@ PUBLIC_FILES = set((
 REQUIRED = {'index.html', 'games/index.html', 'assets/site.js', 'assets/site.css'}
 RELEASE_REQUIRED = REQUIRED | {
     'assets/cookie-session.js',
-    'hosted/index.html', 'hosted/shijing/index.html', 'hosted/painted-jar/index.html',
-    'hosted/varkhaal/index.html','login/index.html','account/index.html',
+    'hosted/index.html', 'hosted/projects.json','login/index.html','account/index.html',
     'games/hall-account.js', 'games/account.js', 'games/site-auth.js', 'games/auth-config.js',
-    'games/site-saves.js', 'games/showroom.js', 'i18n/i18n.js', 'i18n/zh-CN.js', 'i18n/zh-TW.js', 'i18n/en.js',
+    'games/site-saves.js', 'games/showroom.js', 'i18n/i18n.js', 'i18n/zh-CN.js', 'i18n/zh-TW.js', 'i18n/en.js','i18n/errors.js',
 }
 
 
@@ -82,6 +81,33 @@ def bundle(filename, data, version):
     return hashes
 
 
+def check_versions(data):
+    # Only shared site dependencies. Games and hosted projects own their bundles.
+    refs = re.compile(rb"""(?:src|href)=["']/((?:assets/[\w.-]+\.(?:js|css)|i18n/i18n\.js|games/[\w.-]+\.js|(?:mac-block|easter-egg)\.js))([^"']*)["']""", re.I)
+    for name, body in data.items():
+        if not name.endswith('.html') or name.startswith('hosted/') and name!='hosted/index.html':
+            continue
+        for raw, query in refs.findall(body):
+            asset=raw.decode('ascii')
+            if asset not in data or query != b'?v='+digest(data[asset].replace(b'\r\n',b'\n'))[:12].encode():
+                raise ValueError(f'Stale or missing asset: {name} -> {asset}')
+
+
+def check_hosted(data):
+    projects = json.loads(data['hosted/projects.json'])
+    if not isinstance(projects, list) or not projects:
+        raise ValueError('empty hosted projects')
+    destinations = set()
+    for item in projects:
+        slug = item['slug']
+        if not re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', slug) or slug in destinations:
+            raise ValueError('invalid hosted project')
+        destinations.add(slug)
+    tracked = {k.split('/')[1] for k in data if re.fullmatch('hosted/[^/]+/index.html', k)}
+    if tracked != destinations:
+        raise ValueError('hosted directory and package disagree')
+
+
 def pack(root, filename, version):
     if not re.fullmatch('[0-9a-f]{40}', version):
         raise ValueError('A full commit SHA is required')
@@ -96,6 +122,8 @@ def pack(root, filename, version):
     missing = RELEASE_REQUIRED - data.keys()
     if missing:
         raise ValueError('Missing tracked site files: ' + ', '.join(sorted(missing)))
+    check_hosted(data)
+    check_versions(data)
     data[VERSION] = json_bytes({'commit': version})
     bundle(filename, data, version)
     print(f'Packed {len(data)} static files, {sum(map(len, data.values()))} bytes, commit {version}')
@@ -247,6 +275,7 @@ def apply(root, state, filename, expected=None):
     if expected is not None:
         if not RELEASE_REQUIRED <= data.keys() or version != expected or VERSION not in data or json.loads(data[VERSION]) != {'commit': expected}:
             raise ValueError('Incorrect release version or incomplete package')
+        check_hosted(data)
     active = state / ACTIVE
     previous_data = active.read_bytes() if active.exists() else None
     previous = json.loads(previous_data) if previous_data is not None else {'version': 'initial', 'files': {}}
