@@ -53,7 +53,7 @@
           this.emit('status', { text: '房间已创建。把 10 位房间码发给朋友，等待加入。' });
         } else {
           this.session = this.getSession(this.code);
-          await this.connectGuest(epoch);
+          await this.joinWithLookupRetry(epoch);
         }
         this.startStats(epoch);
       } catch (error) {
@@ -221,6 +221,18 @@
       remote?.close();
       if (!this.closed) this.emit('status', { text: '对方已离开，房间仍然开放，可以重新邀请。' });
     }
+    async joinWithLookupRetry(epoch) {
+      const retryDelays = [850, 1700];
+      for (let attempt = 0; ; attempt++) {
+        try { await this.connectGuest(epoch); return; }
+        catch (error) {
+          if (error.type !== 'peer-unavailable' || attempt >= retryDelays.length || this.closed || this.epoch !== epoch) throw error;
+          this.emit('status', { text: '信令暂未找到房间，正在重新查询…' });
+          await new Promise(resolve => setTimeout(resolve, retryDelays[attempt]));
+          if (this.closed || this.epoch !== epoch) throw new Error('连接已取消。');
+        }
+      }
+    }
     connectGuest(epoch, retry = false) {
       return new Promise((resolve, reject) => {
         const connection = this.peer.connect('ink-duel-v2-' + this.code, {
@@ -234,7 +246,12 @@
           connection.close();
         }, retry ? Math.max(1000, Math.min(8000, this.reconnectUntil - Date.now())) : 25000);
         const peerError = error => {
-          if (!welcomed && error.type === 'peer-unavailable') { this.cancel(timer); reject(new Error(errorText(error))); connection.close(); }
+          if (!welcomed && error.type === 'peer-unavailable') {
+            this.cancel(timer);
+            this.peer?.off('error', peerError);
+            reject(Object.assign(new Error(errorText(error)), { type: error.type }));
+            connection.close();
+          }
         };
         this.peer.on('error', peerError);
         connection.on('data', value => {
