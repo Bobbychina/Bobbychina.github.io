@@ -31,6 +31,20 @@ class PublicTests(unittest.TestCase):
         for page in ('/', '/login/', '/games/'):
             self.verify(page, self.html + b'<script src="/cdn-cgi/extra.js"></script>')
 
+    def test_blog_shared_versions(self):
+        import hashlib
+        body = '<title>Blog</title>'
+        for name in check.BLOG_SHARED:
+            file = self.root/name
+            file.parent.mkdir(exist_ok=True)
+            file.write_bytes(b'test')
+            url='/'+name+'?v='+hashlib.sha256(b'test').hexdigest()[:12]
+            body += ('<script src="'+url+'"></script>' if name.endswith('.js')
+                     else '<link rel="stylesheet" href="'+url+'">')
+        self.verify('/posts/',body.encode())
+        with self.assertRaisesRegex(ValueError,'stale blog'):
+            self.verify('/posts/',body.replace('blog.js?v=', 'blog.js?old=').encode())
+
     def test_session_module(self):
         route = '/assets/cookie-session.js'
         self.verify(route, self.html, 'application/javascript')

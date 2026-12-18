@@ -32,6 +32,23 @@ class PortalReleaseTests(unittest.TestCase):
         release.bundle(archive, files, commit)
         return archive, commit
 
+    def test_public_failure_uses_only_its_own_transaction(self):
+        a, first = self.package('a', {'assets/old.js': b'a'})
+        b, second = self.package('b', {'assets/new.js': b'b'})
+        release.apply(self.root, self.state, a, first, '1')
+        release.apply(self.root, self.state, b, second, '2')
+        with self.assertRaisesRegex(ValueError, 'superseded'):
+            release.rollback_failed(self.root, self.state, second, 'wrong')
+        release.rollback_failed(self.root, self.state, second, '2')
+        self.assertEqual((self.root/'assets/old.js').read_bytes(), b'a')
+        self.assertFalse((self.root/'assets/new.js').exists())
+        with self.assertRaisesRegex(ValueError, 'superseded'):
+            release.rollback_failed(self.root, self.state, second, '2')
+        release.apply(self.root, self.state, b, second, '3')
+        (self.root/'assets/new.js').write_bytes(b'independent')
+        with self.assertRaisesRegex(ValueError, 'does not match'):
+            release.rollback_failed(self.root, self.state, second, '3')
+
     def test_new_entry_cannot_ship_stale_shared_assets(self):
         data={'assets/test.js': b'abc\r\n', 'new.html': b'<script src="/assets/test.js?v=edeaaff3f177"></script>'}
         release.check_versions(data)

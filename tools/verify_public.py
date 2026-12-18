@@ -11,6 +11,8 @@ import tempfile
 import time
 
 
+BLOG_SHARED = ('assets/site.css','assets/atelier.css','assets/tidal.css',
+               'assets/tidal-journal.css','assets/site.js','i18n/i18n.js','assets/blog.js')
 ROUTES = {
     "/portal-version.json": "portal-version.json",
     "/": "index.html",
@@ -30,6 +32,7 @@ class Document(HTMLParser):
         super().__init__()
         self.title = ""
         self.in_title = False
+        self.styles = set()
         self.scripts = set()
         self.ids = {}
         self.links = set()
@@ -56,6 +59,8 @@ class Document(HTMLParser):
             self.links.add(href)
         if tag == "title":
             self.in_title = True
+        if tag == 'link' and attr.get('rel') == 'stylesheet':
+            self.styles.add(attr.get('href'))
         if tag == "script":
             source = dict(attrs).get("src") or ""
             if source.startswith("/") and not source.startswith(("//", "/cdn-cgi/")):
@@ -124,6 +129,16 @@ def validate(route, commit, root, response, schedule=None):
             raise ValueError("invalid schedule")
         if schedule is not None:
             schedule.update(info)
+        return
+    if route == '/posts/':
+        page = Document(body)
+        if mime != 'text/html' or not page.title:
+            raise ValueError('missing public blog')
+        for name in BLOG_SHARED:
+            data = (root/name).read_bytes().replace(b'\r\n', b'\n')
+            url = '/' + name + '?v=' + hashlib.sha256(data).hexdigest()[:12]
+            if url not in (page.styles if name.endswith('.css') else page.scripts):
+                raise ValueError('stale blog dependency ' + name)
         return
     if route == "/portal-version.json":
         if mime != "application/json" or json.loads(body) != {"commit": commit}:
@@ -199,12 +214,14 @@ def main():
         if not re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', slug):
             raise ValueError('invalid hosted project')
         ROUTES[f'/hosted/{slug}/'] = f'hosted/{slug}/index.html'
-    for asset in ('assets/site.js','games/site-auth.js','i18n/i18n.js'):
+    for asset in (*BLOG_SHARED,'games/site-auth.js'):
         ROUTES['/'+asset]=asset
     schedule={}
     api='/games/tank-arena/api/'
     results=[probe(api+'config',args.commit,root,args.runner,schedule)]
     routes=[*ROUTES,api+'leaderboard']
+    if args.commit and (args.runner or (root/'assets/blog-assets.json').exists()):
+        routes.append('/posts/')
     routes.extend(api+'leaderboard?season='+str(n) for n in range(1,schedule.get('active',1)))
     results.extend(probe(route,args.commit,root,args.runner,schedule) for route in routes)
     if not all(results):

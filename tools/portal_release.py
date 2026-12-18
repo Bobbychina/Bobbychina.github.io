@@ -108,6 +108,15 @@ def check_hosted(data):
         raise ValueError('hosted directory and package disagree')
 
 
+BLOG_FILES = ('assets/site.css','assets/atelier.css','assets/tidal.css','assets/tidal-journal.css',
+              'i18n/i18n.js','assets/site.js','assets/blog.js')
+
+
+def blog_assets(data):
+    versions = {name: digest(data[name].replace(b'\r\n', b'\n'))[:12] for name in BLOG_FILES}
+    return json_bytes({'schema': 1, 'files': versions})
+
+
 def pack(root, filename, version):
     if not re.fullmatch('[0-9a-f]{40}', version):
         raise ValueError('A full commit SHA is required')
@@ -124,6 +133,7 @@ def pack(root, filename, version):
         raise ValueError('Missing tracked site files: ' + ', '.join(sorted(missing)))
     check_hosted(data)
     check_versions(data)
+    data['assets/blog-assets.json'] = blog_assets(data)
     data[VERSION] = json_bytes({'commit': version})
     bundle(filename, data, version)
     print(f'Packed {len(data)} static files, {sum(map(len, data.values()))} bytes, commit {version}')
@@ -267,7 +277,7 @@ def recover(root, state):
     return True
 
 
-def apply(root, state, filename, expected=None):
+def apply(root, state, filename, expected=None, run=None):
     recover(root, state)
     data, version = read_bundle(filename, legacy=expected is None)
     if not REQUIRED <= data.keys():
@@ -305,22 +315,51 @@ def apply(root, state, filename, expected=None):
         changed = {name: value for name, value in data.items() if value != old.get(name)}
         install(root, changed, retire)
         verify(root, hashes, retire)
-        atomic(active, json_bytes({'version': version, 'files': hashes, 'transaction': stamp}), 0o600)
+        atomic(active, json_bytes({'version': version, 'files': hashes, 'transaction': stamp, 'run': run}), 0o600)
     finally:
         recover(root, state)
     print(f'VERIFIED commit={version} files={len(data)} updated={len(changed)} retired={len(retire)}')
 
 
+def rollback_failed(root, state, commit, run):
+    """Called under portal.lock. Never roll back a later run, even of the same SHA."""
+    recover(root, state)
+    active = json.loads((state / ACTIVE).read_bytes())
+    if not run or active.get('run') != run or active['version'] != commit:
+        raise ValueError('Release superseded or not installed')
+    stamp = active['transaction']
+    if not re.fullmatch(r'\d{8}-\d{6}-\d{6}', stamp):
+        raise ValueError('Invalid transaction')
+    snapshot = state / f'portal-{stamp}.tar.gz'
+    old, previous = read_bundle(snapshot)
+    if (not re.fullmatch('[a-f0-9]{40}', previous) or VERSION not in old
+            or json.loads(old[VERSION]) != {'commit': previous}):
+        raise ValueError('No verified predecessor')
+    verify(root, active['files'], old.keys() - active['files'].keys())
+    del old
+    apply(root, state, snapshot)
+    print('RESTORED=' + previous)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     tasks = parser.add_subparsers(dest='mode', required=True)
+    tasks.add_parser('blog-assets')
     for name in ('pack', 'deploy'):
         command = tasks.add_parser(name)
         command.add_argument('archive', type=Path)
         command.add_argument('commit')
+        if name == 'deploy':
+            command.add_argument('--run')
+    failed = tasks.add_parser('rollback-failed')
+    failed.add_argument('commit')
+    failed.add_argument('run')
     tasks.add_parser('rollback').add_argument('target', nargs='?')
     tasks.add_parser('recover')
     args = parser.parse_args()
+    if args.mode == 'blog-assets':
+        print(blog_assets({name: Path(name).read_bytes() for name in BLOG_FILES}).decode())
+        return
     if args.mode == 'pack':
         return pack(Path.cwd(), args.archive, args.commit)
 
@@ -333,7 +372,9 @@ def main():
                 print('No interrupted release')
             return
         if args.mode == 'deploy':
-            return apply(PORTAL, STATE, args.archive, args.commit)
+            return apply(PORTAL, STATE, args.archive, args.commit, args.run)
+        if args.mode == 'rollback-failed':
+            return rollback_failed(PORTAL, STATE, args.commit, args.run)
         if (STATE / TRANSITION).exists():
             if not args.target:
                 print('Interrupted release. Run recovery before choosing a snapshot.')
