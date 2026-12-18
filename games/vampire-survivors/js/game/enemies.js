@@ -441,7 +441,7 @@
             var e = found[k];
             if (e.dead || e.boss) continue;                 // Boss 不被酸滩烫，免得变成白嫖手段
             if (!U.circleHit(e.x, e.y, e.radius, z.x, z.y, z.radius)) continue;
-            Enemies.hurt(game, e, z.damage, false, 0, 0);
+            Enemies.hurt(game, e, z.damage, false, 0, 0, 'acidSpray');
           }
         }
       } else if (p.alive && p.invuln <= 0) {
@@ -564,7 +564,7 @@
           var t=U.clamp(((p.x-v.ox)*v.vx+(p.y-v.oy)*v.vy)/v.len2,0,1);
           hit=Math.hypot(p.x-v.ox-t*v.vx,p.y-v.oy-t*v.vy)<p.radius+19;
         }
-        if(hit)VS.Player.takeDamage(p,18+4*g.level,g,e.x,e.y,{source:e.name});
+        if(hit)VS.Player.takeDamage(p,18+4*g.level,g,e.x,e.y,{source:e.name, cause:'vanguard'});
         VS.Effects.burst(g.fx,v.x,v.y,'#efaa7e',10,{speed:130,life:.32});
         v.next=4.5;continue;
       }
@@ -778,7 +778,7 @@
         var rr = p.radius + r;
         var cdx = p.x - e.x, cdy = p.y - e.y;
         if (cdx * cdx + cdy * cdy <= rr * rr) {
-          VS.Player.takeDamage(p,e.damage,game,e.x,e.y,{source:e.name||e.type});
+          VS.Player.takeDamage(p,e.damage,game,e.x,e.y,{source:e.name||e.type, cause:e.type});
         }
       }
     }
@@ -800,7 +800,9 @@
     if (game.player.lifesteal > 0 && game.player.alive) {
       var recovery = game.player.lifesteal;
       if (game.mode === 'campaign' && game.level >= 3) recovery *= .65;
+      var beforeHeal = game.player.hp;
       game.player.hp = Math.min(game.player.maxHp, game.player.hp + recovery);
+      if (VS.Balance) VS.Balance.recovered(game.player, 'kill', game.player.hp - beforeHeal);
     }
 
     /* Boss 死亡：更大的爆炸、掉落一大把经验石、结算奖励 */

@@ -151,7 +151,9 @@
     var t = len > 0 ? U.clamp(((x - ax) * dx + (y - ay) * dy) / len, 0, 1) : 0;
     return U.dist2(x, y, ax + t * dx, ay + t * dy);
   }
-  function damage(game, amount, x, y) { VS.Player.takeDamage(game.player, amount, game, x, y); }
+  function damage(game, amount, x, y, cause) {
+    VS.Player.takeDamage(game.player, amount, game, x, y, {cause: cause});
+  }
   function clearOwned(game, uid) {
     Object.keys(LIMIT).forEach(function (key) {
       var list = game.encounters[key];
@@ -194,7 +196,7 @@
         item = state.shots[i]; var ox = item.x, oy = item.y;
         item.x += item.vx * dt; item.y += item.vy * dt; item.life -= dt;
         if (segmentD2(p.x, p.y, ox, oy, item.x, item.y) <= Math.pow(item.r + p.radius, 2)) {
-          damage(game, item.damage, item.x, item.y); U.swapRemove(state.shots, i);
+          damage(game, item.damage, item.x, item.y, 'shot'); U.swapRemove(state.shots, i);
         } else if (item.life <= 0) U.swapRemove(state.shots, i);
       }
       for (i = state.zones.length - 1; i >= 0; i--) {
@@ -203,7 +205,7 @@
         item.life -= dt; item.cd -= dt;
         if (item.cd <= 0) {
           item.cd = 0.6;
-          if (U.circleHit(p.x, p.y, p.radius, item.x, item.y, item.r)) damage(game, item.damage, item.x, item.y);
+          if (U.circleHit(p.x, p.y, p.radius, item.x, item.y, item.r)) damage(game, item.damage, item.x, item.y, item.owner === 'siege' ? 'siege' : item.owner === 'field' ? 'field' : 'zone');
         }
         if (item.life <= 0) U.swapRemove(state.zones, i);
       }
@@ -213,7 +215,7 @@
         item.r += item.speed * dt; item.life -= dt;
         var a = Math.atan2(p.y - item.y, p.x - item.x);
         var diff = Math.atan2(Math.sin(a - item.gap), Math.cos(a - item.gap));
-        if (Math.abs(Math.sqrt(U.dist2(p.x, p.y, item.x, item.y)) - item.r) <= item.width + p.radius && Math.abs(diff) > item.gapSize / 2) damage(game, item.damage, item.x, item.y);
+        if (Math.abs(Math.sqrt(U.dist2(p.x, p.y, item.x, item.y)) - item.r) <= item.width + p.radius && Math.abs(diff) > item.gapSize / 2) damage(game, item.damage, item.x, item.y, 'ring');
         if (item.life <= 0) U.swapRemove(state.rings, i);
       }
       for (i = state.beams.length - 1; i >= 0; i--) {
@@ -221,7 +223,7 @@
         if (item.delay > 0) continue;
         item.angle += item.sweep * dt; item.life -= dt;
         if (segmentD2(p.x, p.y, item.x, item.y, item.x + Math.cos(item.angle) * item.length,
-          item.y + Math.sin(item.angle) * item.length) <= Math.pow(item.width / 2 + p.radius, 2)) damage(game, item.damage, item.x, item.y);
+          item.y + Math.sin(item.angle) * item.length) <= Math.pow(item.width / 2 + p.radius, 2)) damage(game, item.damage, item.x, item.y, 'beam');
         if (item.life <= 0) U.swapRemove(state.beams, i);
       }
     }

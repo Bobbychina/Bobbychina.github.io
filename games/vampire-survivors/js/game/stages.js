@@ -28,7 +28,7 @@
     p.stageSpeedMul = state.cold >= rule.slowAt ? rule.speedMul : 1;
     state.damageCd = Math.max(0, state.damageCd - dt);
     if (state.cold >= rule.maxCold && state.damageCd <= 0) {
-      VS.Player.takeDamage(p, rule.damage, game); state.damageCd = rule.damageEvery;
+      VS.Player.takeDamage(p, rule.damage, game, undefined, undefined, {cause:'stage'}); state.damageCd = rule.damageEvery;
     }
   }
   function forge(state, dt, game, elapsed, rule) {
