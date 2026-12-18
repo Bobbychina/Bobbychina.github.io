@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="在 Bobbychina 游戏厅反馈问题、提出建议，提交后会自动发布为公开的 GitHub Issue。">
+  <meta name="referrer" content="same-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('site-theme')==='dark'?'dark':'light'}catch{}</script>
+  <script src="/mac-block.js?v=2ed26358b5ca"></script>
+  <script src="/i18n/i18n.js?v=15785994eb73"></script>
+  <title>游戏反馈 | Bobbychina</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/assets/site.css?v=7ed28d27df9d">
+  <link rel="stylesheet" href="/assets/atelier.css?v=738f63e3f996">
+  <link rel="stylesheet" href="/assets/tidal.css?v=0e8b4e350d8b">
+  <link rel="stylesheet" href="/assets/game-feedback.css?v=a5c4036238c3">
+  <script defer src="/assets/site.js?v=f2d0c111f2d8"></script>
+  <script defer src="/games/feedback.js?v=dec8afee1b37"></script>
+</head>
+<body class="feedback-page">
+<div class="wrap">
+  <header class="top site-header">
+    <div class="toprow">
+      <a class="name" href="/" aria-label="Bobbychina 首页" data-i18n-attr="aria-label:site.copy.25097b84dd1d">Bobbychina<span class="brand-dot">.</span></a>
+      <nav class="tabs" aria-label="主导航" data-i18n-attr="aria-label:site.copy.9bae68040509"><a href="/" data-i18n="nav.projects">项目</a><a href="/games/" class="on" aria-current="page" data-i18n="nav.games">游戏厅</a><a href="/posts/" data-i18n="nav.posts">文章</a><a href="/resources/" data-i18n="nav.resources">资源</a><a href="/#about" data-i18n="nav.about">关于</a><a href="/sponsor/" data-i18n="sponsor.nav">赞助</a></nav>
+      <div class="header-actions">
+        <span data-i18n-switch></span>
+        <button class="iconbtn" id="btnTheme" type="button" aria-label="切换深浅色" data-i18n-attr="aria-label:site.copy.9970c97a4fb5">切换主题</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1 data-copy="title">游戏反馈</h1>
+      <p data-copy="intro">遇到问题，或有新玩法想推荐？在这里告诉我，不用登录 GitHub。</p>
+      <figure>
+        <div id="covers">
+          <img src="/assets/games/screens/racing3d-1-small.webp" alt="">
+          <img src="/assets/games/screens/tank-arena-1-small.webp" alt="">
+          <img src="/assets/games/screens/blacktop-21-1-small.webp" alt="">
+        </div>
+        <img id="cover" src="/assets/games/screens/racing3d-1-small.webp" hidden alt="">
+        <figcaption><a id="back" href="/games/" data-copy="back">返回游戏厅</a></figcaption>
+      </figure>
+    </div>
+    <div class="submission">
+      <noscript>请开启 JavaScript 后提交反馈。也可以在 <a href="https://github.com/Bobbychina/Bobbychina.github.io/issues">GitHub</a> 查看或提交公开问题。</noscript>
+      <form id="feedback" method="post" action="/api/games/feedback" autocomplete="off">
+        <label for="game" data-copy="game">哪款游戏？</label>
+        <select id="game" name="game" autocomplete="off">
+          <option value="hall" data-i18n="games.h1">游戏厅</option>
+          <option value="racing3d" data-cover="/assets/games/screens/racing3d-1-small.webp?v=20261212-hall2" data-i18n="games.racing.title">极速椭圆 · 3D 赛车</option>
+          <option value="lexicon-arena" data-cover="/assets/games/screens/lexicon-arena-1-small.webp?v=20261125-spaceport1" data-i18n="games.lexicon.title">词锋对决 · Lexicon Arena</option>
+          <option value="tank-arena" data-cover="/assets/games/screens/tank-arena-1-small.webp" data-i18n="games.tank.title">坦克大战</option>
+          <option value="zombie-survival" data-cover="/assets/games/screens/zombie-survival-1-small.webp?v=20261125-spaceport1" data-i18n="games.zombie.title">丧尸末日生存 v4.0 · 余烬</option>
+          <option value="vampire-survivors" data-cover="/assets/games/screens/vampire-survivors-1-small.webp?v=20261125-spaceport1" data-i18n="games.vs.title">吸血鬼幸存者 · Vampire Survivors</option>
+          <option value="manhattan-blue" data-cover="/assets/games/screens/manhattan-blue-1-small.webp" data-i18n="games.blue.title">曼哈顿蓝调</option>
+          <option value="stock" data-cover="/assets/games/screens/stock-1-small.webp?v=20261125-spaceport1">StockGameOnlinePro</option>
+          <option value="ink-fury" data-cover="/assets/games/screens/ink-fury-1-small.webp?v=20261125-spaceport1" data-i18n="games.ink.title">墨狂 · INK / FURY</option>
+          <option value="blacktop-21" data-cover="/assets/games/screens/blacktop-21-1-small.webp" data-i18n="games.blacktop.title">BLACKTOP 21 · 半场街球</option>
+          <option value="math-inspiration" data-cover="/assets/games/screens/math-inspiration-1-small.webp?v=20261125-spaceport1" data-i18n="games.math.title">数学灵感：公理纪元</option>
+          <option value="blockline" data-cover="/assets/games/screens/blockline-1-small.webp?v=20261125-spaceport1" data-i18n="games.blockline.title">Blockline · Minecraft 命令方块模拟器</option>
+        </select>
+        <fieldset class="kinds">
+          <legend data-copy="type">反馈类型</legend>
+          <div class="choices">
+            <label><input type="radio" name="kind" value="bug" checked><span data-copy="bug">遇到问题</span></label>
+            <label><input type="radio" name="kind" value="idea"><span data-copy="idea">提建议</span></label>
+            <label><input type="radio" name="kind" value="other"><span data-copy="other">其他</span></label>
+          </div>
+        </fieldset>
+        <div class="message-head">
+          <label for="message" data-copy="detail">具体情况（必填）</label>
+          <span id="count">0 / 1200</span>
+        </div>
+        <textarea id="message" name="message" rows="5" required maxlength="1200" autocomplete="off" aria-describedby="privacy error"></textarea>
+        <p id="privacy" data-copy="privacy">请勿填写姓名、联系方式、密码或存档密钥。</p>
+        <label class="consent">
+          <input type="checkbox" id="publish" name="publish" required autocomplete="off">
+          <span data-copy="consent">我同意把这条反馈发布为公开的 GitHub Issue，任何人都能看到。</span>
+        </label>
+        <div class="send-row">
+          <div>
+            <div id="verification"></div>
+            <p id="check-state" role="status"></p>
+            <button id="reload-check" type="button" hidden data-copy="reload">重新验证</button>
+          </div>
+          <button type="submit" id="send" disabled data-copy="send">公开提交反馈</button>
+        </div>
+        <p id="error" role="alert"></p>
+      </form>
+      <section id="receipt" hidden aria-labelledby="confirmed">
+        <h2 id="confirmed" tabindex="-1" data-copy="confirmed">反馈已公开</h2>
+        <p data-copy="received">谢谢你的反馈。你可以通过下面的链接查看处理进展。</p>
+        <a id="issue" target="_blank" rel="noopener noreferrer"></a>
+        <button type="button" id="again" data-copy="again">再写一条</button>
+      </section>
+      <a class="all-issues" href="https://github.com/Bobbychina/Bobbychina.github.io/issues" target="_blank" rel="noopener noreferrer" data-copy="issues">在 GitHub 查看所有公开反馈</a>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -51,11 +51,6 @@
       "label": "games.src",
       "href": "https://github.com/Bobbychina/zombie-survival",
       "external": true
-    },
-    {
-      "label": "games.zombie.bug",
-      "href": "https://github.com/Bobbychina/zombie-survival/issues",
-      "external": true
     }
   ]
 }

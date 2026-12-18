@@ -12,7 +12,9 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {
     '/': ['#intro-title','#hosted a[href="/hosted/"]'],
-    '/games/': ['#game-shelf','#game-preview[open] a[href="/games/tank-arena/"]'],
+    '/games/': ['#game-shelf','#game-preview[open] a[href="/games/tank-arena/"]',
+                '.catalog-tools a[href="/games/feedback/"]','#game-preview[open] a[href="/games/feedback/?game=tank-arena"]'],
+    '/games/feedback/': ['#game','#message','#publish','#send'],
     '/login/': ['#id','#pw','#btn'],
     '/hosted/': ['a[href="/hosted/'+row['slug']+'/"]' for row in json.loads((ROOT/'hosted/projects.json').read_bytes())],
 }

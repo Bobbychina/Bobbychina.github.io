@@ -15,7 +15,15 @@ node tools/build-pages.mjs
 node tools/sync-auth-shell.mjs --write
 ```
 
-生成器替换 10 个入口中的公共导航、游戏厅卡片和共享脚本、样式的版本号。其余页面布局、每款游戏自己的代码和离线文件保留。需要同时更新博客模板时，在第一条命令后加 `--blog=../bobbychina-blog`。发布博客还需独立构建，模板本身不依赖主站工作区。
+生成器替换 11 个入口中的公共导航、游戏厅卡片、反馈选项和共享脚本、样式的版本号。其余页面布局、每款游戏自己的代码和离线文件保留。需要同时更新博客模板时，在第一条命令后加 `--blog=../bobbychina-blog`。发布博客还需独立构建，模板本身不依赖主站工作区。
+
+### 游戏反馈
+
+`/games/feedback/` 默认选中游戏厅。详情入口使用 `?game=<id>`，由目录统一生成。新增游戏时，在发布前同步更新反馈服务的游戏 ID 允许列表。页面文案在 `games/feedback.js`，随站点语言切换。不要在前端或静态包中配置 GitHub 凭据。
+
+先启用独立服务的同源 `POST /api/games/feedback`，再发布静态页面。写入目标固定为 `Bobbychina/Bobbychina.github.io` 的公开 Issues。用同一份草稿重试会保留随机编号，确认成功后点击「再写一条」会换编号。结果不确定时先查看公开列表，刷新或重新打开页面会丢失草稿及编号。
+
+配置好已有的 `PLAYWRIGHT_MODULE` 与 `BROWSER_EXE` 后运行 `node --test tools/feedback-browser.test.mjs`。默认在浏览器中拦截所有请求。测试可选的 `FEEDBACK_TEST_PORT` 只用于本机模拟了 GitHub 和验证码的测试进程。回退页面不会删除已发出的 Issue。
 
 ## 游戏源码和共享账号库
 

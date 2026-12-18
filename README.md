@@ -70,9 +70,9 @@
 
 ## 反馈
 
-有 bug、想提建议、或者哪个页面在手机上炸了：**<https://github.com/Bobbychina/Bobbychina.github.io/issues>**
+在游戏厅打开「问题反馈」就能报错或提建议。从游戏详情打开时，页面会选好对应的游戏。玩家无需账号，勾选同意并通过人机验证后，网站会把内容发布到[公开反馈列表](https://github.com/Bobbychina/Bobbychina.github.io/issues)。请勿填写个人信息、口令或存档密钥。
 
-游戏本身的玩法/存档问题提到游戏仓库：**<https://github.com/Bobbychina/zombie-survival/issues>**
+也可以直接到 [GitHub](https://github.com/Bobbychina/Bobbychina.github.io/issues) 提交。丧尸末日生存的开发问题仍可在[游戏仓库](https://github.com/Bobbychina/zombie-survival/issues)跟进。
 
 ## 当前状态
 
@@ -80,7 +80,7 @@
 已知情况：
 
 - **手机端做了基础适配**（按钮 ≥44px、字号下限、无横向滚动），但游戏仍以键鼠为设计目标，地图操作和快捷键在手机上不如电脑顺手；手机上会弹一条提醒。
-- 访问计数是自己 Worker 上的匿名计数（无 Cookie、不存 IP）；除此之外页面不加载任何第三方脚本。
+- 访问计数使用本站 Worker。游戏反馈等需要人机验证的页面会加载 Cloudflare Turnstile。
 - 当前站点账号与云存档入口按 `games/auth-config.js` 的 `site` 配置连接主站 API。仓库保留部分历史 Worker 路线；不要把旧额度提示当成现有后端架构或套餐承诺。
 
 ## 许可

@@ -21,6 +21,18 @@ test('each game has a translated, directly linked static card and changelog', ()
   }
 });
 
+test('all games point to the guest form with matching localized options', () => {
+  const hall = text('games/index.html');
+  const page = text('games/feedback/index.html');
+  assert.ok(hall.includes('href="/games/feedback/"'));
+  assert.equal(hall.match(/href="\/games\/feedback\/\?game=/g).length, games.length);
+  assert.deepEqual([...page.matchAll(/<option value="([^"]+)"/g)].map(m => m[1]), ['hall', ...games.map(g => g.id)]);
+  for (const { id } of games) assert.ok(hall.includes('href="/games/feedback/?game=' + id + '"'));
+  assert.match(page, /<input type="checkbox" id="publish" name="publish" required/);
+  assert.ok(!page.includes('ARCADE_FEEDBACK_GITHUB_TOKEN'));
+  assert.ok(!hall.includes('github.com/Bobbychina/zombie-survival/issues'));
+});
+
 test('invalid inputs fail before overwriting a generated page', () => {
   const invalid = (mutate, expected) => {
     const copy = structuredClone(games);

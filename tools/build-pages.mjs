@@ -30,6 +30,7 @@ function card(g) {
   const badges = g.badges.map(({label:key, style}) => label('span',key,` class="badge${style ? ' ' + style : ''}"`));
   const actions = g.actions.map(({label:key, href, external}, i) => label('a',key,
     ` class="btn${i ? '' : ' ok'}" href="${esc(href)}"${external ? ' target="_blank" rel="noopener"' : ''}`));
+  actions.push(label('a', 'site.footer.issues', ' class="btn" href="/games/feedback/?game=' + id + '"'));
   const updates = g.updates.map(date => `              <li>
                 <time datetime="${date}">${date}</time>
                 ${label('h3',`games.changes.${id}.${date}.title`)}
@@ -78,6 +79,13 @@ function hall(source) {
   source = replaceOne(source, /(<div class="grid" id="game-shelf">)[\s\S]*?(\n    <div class="game soon">)/,
     (_, start, end) => start + '\n' + games.map(card).join('\n') + end);
   return replaceOne(source, /data-legacy-game="[^"]*"/, `data-legacy-game="${migration.id}"`);
+}
+
+function feedback(source) {
+  const options = games.map(game => '          ' + label('option', game.title,
+    ' value="' + game.id + '" data-cover="' + esc(thumbnail(game.shots[0].image)) + '"'));
+  return replaceOne(source, /(<option value="hall"[^>]*>[^<]*<\/option>)[\s\S]*?(\n        <\/select>)/,
+    (_, first, end) => first + '\n' + options.join('\n') + end);
 }
 
 const links = [
@@ -130,7 +138,7 @@ for (const caller of ['assets/site.js', 'games/site-auth.js']) {
 }
 const scripts = ['assets/site.js','assets/blog.js','assets/chat.js','assets/resources.js',
   'assets/agent-directory.js','easter-egg.js','mac-block.js','games/auth-config.js','games/site-auth.js',
-  'games/site-saves.js','games/account.js','games/hall-account.js','games/showroom.js'];
+  'games/site-saves.js','games/account.js','games/hall-account.js','games/showroom.js','games/feedback.js'];
 const versions = new Map(scripts.map(file=>[file, version(text(file))]));
 versions.set('i18n/i18n.js',version(engine));
 function stamp(source) {
@@ -139,9 +147,10 @@ function stamp(source) {
   return styles.replace(/(<script\b[^>]*\bsrc="\/)([^?"]+)(?:\?v=[^"]*)?"/g, (full, start, file) =>
     versions.has(file) ? `${start}${file}?v=${versions.get(file)}"` : full);
 }
-for (const page of ['/', '/games/', '/resources/', '/sponsor/', '/account/', '/login/', '/register/', '/reset-password/', '/verify-email/', '/chat/']) {
+for (const page of ['/', '/games/', '/games/feedback/', '/resources/', '/sponsor/', '/account/', '/login/', '/register/', '/reset-password/', '/verify-email/', '/chat/']) {
   const file = resolve(root, page.slice(1) + 'index.html');
-  const source = replaceOne(text(file), /<nav class="tabs"[^>]*>[\s\S]*?<\/nav>/, () => navigation(page));
+  const section = page === '/games/feedback/' ? '/games/' : page;
+  const source = replaceOne(text(file), /<nav class="tabs"[^>]*>[\s\S]*?<\/nav>/, () => navigation(section));
   if(page==='/') {
     const home=replaceOne(source, /<section id="hosted"[^>]*>[\s\S]*?<\/section>/,()=>directory);
     update(file,stamp(home));
@@ -153,7 +162,8 @@ for (const page of ['/', '/games/', '/resources/', '/sponsor/', '/account/', '/l
       '<meta name="viewport" content="width=device-width,initial-scale=1"><title>代部署项目 · Bobbychina</title>'+
       styles+'<script src="/i18n/i18n.js"></script><script src="/assets/site.js" defer></script></head>'+
       header+'<main>'+listing+'</main></div></body></html>\n'));
-  } else update(file, stamp(page === '/games/' ? hall(source) : source));
+  } else if (page === '/games/feedback/') update(file, stamp(feedback(source)));
+  else update(file, stamp(page === '/games/' ? hall(source) : source));
 }
 if (blog) {
   // The blog builder is separately mounted and must also work without a portal checkout.
