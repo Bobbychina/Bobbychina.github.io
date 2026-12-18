@@ -209,5 +209,5 @@
   requestAnimationFrame(draw);
   const hash = new URLSearchParams(location.hash.slice(1));
   if (P.roomCode(hash.get('room'))) $('room-code').value = P.roomCode(hash.get('room'));
-  window.InkOnline = Object.freeze({ version: '2.1.0', transport, get room() { return room; }, get snapshot() { return snapshot; }, get route() { return route; } });
+  window.InkOnline = Object.freeze({ version: '2.1.1', transport, get room() { return room; }, get snapshot() { return snapshot; }, get route() { return route; } });
 })();
