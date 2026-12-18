@@ -40,9 +40,9 @@
     var p = game.player, found = targets(game, p.x, p.y, radius, 1, focus);
     return found.length ? Math.atan2(found[0].y - p.y, found[0].x - p.x) : Math.atan2(p.facing.y, p.facing.x);
   }
-  function hurt(game, e, damage, crit, kx, ky) {
+  function hurt(game, e, damage, crit, source) {
     var before = e.hp;
-    VS.Enemies.hurt(game, e, damage, crit, kx || 0, ky || 0);
+    VS.Enemies.hurt(game, e, damage, crit, 0, 0, source);
     return Math.max(0, before - Math.max(0, e.hp));
   }
   function pull(e, x, y, distance) {
@@ -52,12 +52,12 @@
     var step = distance >= 0 ? Math.min(distance, Math.max(0, len - 4)) : distance;
     e.x += dx / len * step; e.y += dy / len * step;
   }
-  function blast(game, x, y, radius, damage, crit, st) {
+  function blast(game, x, y, radius, damage, crit, st, source) {
     query(game, x, y, radius, hits);
     for (var i = 0; i < hits.length; i++) {
       var e = hits[i];
       if (e.dead || !U.circleHit(x, y, radius, e.x, e.y, e.radius)) continue;
-      if (hurt(game, e, damage, crit) > 0 && st && st.slowMul) VS.Enemies.slow(e, st.slowMul, st.slowTime);
+      if (hurt(game, e, damage, crit, source || 'mine') > 0 && st && st.slowMul) VS.Enemies.slow(e, st.slowMul, st.slowTime);
     }
   }
   function flash(state, x, y, radius, color) {
@@ -70,7 +70,7 @@
       var e = hits[i];
       if (e.dead || segmentDistance2(e.x, e.y, x, y, bx, by) > Math.pow(width + e.radius, 2)) continue;
       var mul = st && st.executeBelow && e.hp <= e.maxHp * st.executeBelow ? 1 + st.executeBonus : 1;
-      if (hurt(game, e, damage * mul, crit) > 0 && st && st.knockback && !e.boss) {
+      if (hurt(game, e, damage * mul, crit, st ? 'lance' : 'prism') > 0 && st && st.knockback && !e.boss) {
         pull(e, x, y, -st.knockback * (e.elite ? 0.3 : 1));
       }
     }
@@ -78,7 +78,7 @@
   function shot(state, x, y, angle, st, damage, crit) {
     insert(state.projectiles, { x: x, y: y, vx: Math.cos(angle) * st.speed, vy: Math.sin(angle) * st.speed,
       r: st.radius, life: st.life, damage: damage, crit: crit, pierce: st.pierce || 1, hitIds: [],
-      eliteBonus: st.eliteBonus || 0, color: st.color || '#8edbd4' }, L.projectiles);
+      source: st.shard ? 'mine' : 'drone', eliteBonus: st.eliteBonus || 0, color: st.color || '#8edbd4' }, L.projectiles);
   }
   function burn(state, e, damage, st, depth) {
     if (e.dead) return;
@@ -139,7 +139,7 @@
         var e = hits[i], dist = Math.sqrt(U.dist2(p.x, p.y, e.x, e.y));
         var diff = Math.atan2(Math.sin(Math.atan2(e.y - p.y, e.x - p.x) - angle), Math.cos(Math.atan2(e.y - p.y, e.x - p.x) - angle));
         if (e.dead || dist > st.range + e.radius || Math.abs(diff) > st.angle / 2 + Math.asin(Math.min(1, e.radius / Math.max(1, dist)))) continue;
-        if (hurt(game, e, roll.dmg, roll.crit) > 0) burn(state, e, burnRoll.dmg, st, 0);
+        if (hurt(game, e, roll.dmg, roll.crit, 'flame') > 0) burn(state, e, burnRoll.dmg, st, 0);
       }
       insert(state.slashes, { x: p.x, y: p.y, angle: angle, st: st, cone: true, done: true, delay: 0, life: st.life }, L.slashes);
       if (st.scorchLife) insert(state.scorches, { x: p.x + Math.cos(angle) * st.range * 0.65,
@@ -163,7 +163,7 @@
         var e = hits[j];
         if (e.dead || pr.hitIds.indexOf(e.uid) >= 0 || segmentDistance2(e.x, e.y, ox, oy, pr.x, pr.y) > Math.pow(pr.r + e.radius, 2)) continue;
         pr.hitIds.push(e.uid); pr.pierce--;
-        hurt(game, e, pr.damage * (e.elite || e.boss ? 1 + pr.eliteBonus : 1), pr.crit);
+        hurt(game, e, pr.damage * (e.elite || e.boss ? 1 + pr.eliteBonus : 1), pr.crit, pr.source);
       }
       if (pr.life <= 0 || pr.pierce <= 0) U.swapRemove(state.projectiles, i);
     }
@@ -183,11 +183,11 @@
         var e = hits[j];
         if (e.dead || ids.indexOf(e.uid) >= 0 || segmentDistance2(e.x, e.y, ox, oy, s.x, s.y) > Math.pow(st.radius * p.areaMul + e.radius, 2)) continue;
         ids.push(e.uid);
-        if (hurt(game, e, s.damage, s.crit) <= 0) continue;
+        if (hurt(game, e, s.damage, s.crit, 'sickle') <= 0) continue;
         if (st.pull) pull(e, s.x, s.y, st.pull);
         if (s.returning && st.healOnReturn && s.healed < st.healCap) {
           var heal = Math.min(st.healOnReturn, st.healCap - s.healed);
-          VS.Player.heal(p, heal, game); s.healed += heal;
+          VS.Player.heal(p, heal, game, 'weapon'); s.healed += heal;
         }
       }
       if (s.life <= 0 || (s.returning && U.dist2(s.x, s.y, p.x, p.y) <= Math.pow(st.speed * dt + p.radius, 2))) U.swapRemove(state.sickles, i);
@@ -206,7 +206,7 @@
           if (other !== m && other.arm <= 0 && U.dist2(m.x, m.y, other.x, other.y) <= st.chainRadius * st.chainRadius) other.triggered = true;
         }
         for (var k = 0; k < (st.shards || 0); k++) shot(state, m.x, m.y, k * Math.PI * 2 / st.shards,
-          { speed: 310, radius: 3, life: 0.85, pierce: 1, color: '#ffd0a5' }, m.damage * st.shardDamageMul, m.crit);
+          { shard: true, speed: 310, radius: 3, life: 0.85, pierce: 1, color: '#ffd0a5' }, m.damage * st.shardDamageMul, m.crit);
         VS.Audio.play('nova'); U.swapRemove(state.mines, i);
       } else if (m.life <= 0) U.swapRemove(state.mines, i);
     }
@@ -236,7 +236,7 @@
             record.count++;
             if (record.count % st.staticEvery === 0) damage *= 1 + st.staticDamageMul;
           }
-          hurt(game, e, damage, roll.crit);
+          hurt(game, e, damage, roll.crit, 'totem');
           insert(state.arcs, { x: t.x, y: t.y - 15, bx: e.x, by: e.y, life: 0.14 }, 64);
         }
       }
@@ -256,10 +256,10 @@
       }
       if (o.cd <= 0) {
         o.cd = st.tick / game.player.attackSpeedMul;
-        blast(game, o.x, o.y, radius, o.damage, o.crit);
+        blast(game, o.x, o.y, radius, o.damage, o.crit, null, 'gravity');
       }
       if (o.life <= 0) {
-        if (st.collapseDamageMul) { blast(game, o.x, o.y, radius, o.damage * st.collapseDamageMul, o.crit); flash(state, o.x, o.y, radius, '#d7bdff'); }
+        if (st.collapseDamageMul) { blast(game, o.x, o.y, radius, o.damage * st.collapseDamageMul, o.crit, null, 'gravity'); flash(state, o.x, o.y, radius, '#d7bdff'); }
         U.swapRemove(state.orbs, i);
       }
     }
@@ -268,7 +268,7 @@
     for (var i = state.burns.length - 1; i >= 0; i--) {
       var b = state.burns[i], e = b.enemy;
       b.life -= dt; b.cd -= dt;
-      if (!e.dead && b.cd <= 0) { b.cd = b.st.tick; hurt(game, e, b.damage, false); }
+      if (!e.dead && b.cd <= 0) { b.cd = b.st.tick; hurt(game, e, b.damage, false, 'flame'); }
       if (e.dead && b.st.spreadRadius && b.depth < b.st.spreadDepth) {
         query(game, e.x, e.y, b.st.spreadRadius, spreadHits);
         for (var j = 0; j < spreadHits.length; j++) {
@@ -303,7 +303,7 @@
     }
     for (var k = state.scorches.length - 1; k >= 0; k--) {
       var sc = state.scorches[k]; sc.life -= dt; sc.cd -= dt;
-      if (sc.cd <= 0) { blast(game, sc.x, sc.y, sc.r, sc.damage, false); sc.cd = sc.tick; }
+      if (sc.cd <= 0) { blast(game, sc.x, sc.y, sc.r, sc.damage, false, null, 'flame'); sc.cd = sc.tick; }
       if (sc.life <= 0) U.swapRemove(state.scorches, k);
     }
   }
@@ -329,7 +329,7 @@
         if (w.cd <= 0) { cast(state, game, w, st); w.cd = st.cooldown / game.player.attackSpeedMul; }
         if (w.id === 'drone' && st.repairEvery) {
           state.repairT -= dt;
-          if (state.repairT <= 0) { VS.Player.heal(game.player, st.repairHp, game); state.repairT = st.repairEvery; }
+          if (state.repairT <= 0) { VS.Player.heal(game.player, st.repairHp, game, 'weapon'); state.repairT = st.repairEvery; }
         }
       }
       updateShots(state, dt, game); updateSickles(state, dt, game); updateMines(state, dt, game);

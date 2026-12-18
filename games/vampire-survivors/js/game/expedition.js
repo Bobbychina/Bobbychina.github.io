@@ -149,7 +149,7 @@
     if(targets.length<(automatic?7:1))return false;
     targets.sort(function(a,b){return VS.Utils.dist2(p.x,p.y,a.x,a.y)-VS.Utils.dist2(p.x,p.y,b.x,b.y);});
     var power=[38,85,180,360][Math.min(3,g.level)];
-    targets.slice(0,8).forEach(function(e){VS.Enemies.hurt(g,e,power,false,(e.x-p.x)*3,(e.y-p.y)*3);});
+    targets.slice(0,8).forEach(function(e){VS.Enemies.hurt(g,e,power,false,(e.x-p.x)*3,(e.y-p.y)*3,'lantern');});
     s.flares++;s.nextFlare=t+11;s.flareEffect={x:p.x,y:p.y,at:t};
     VS.Effects.text(g.fx,p.x,p.y-34,'引灯','#ffe2a5');
     return true;

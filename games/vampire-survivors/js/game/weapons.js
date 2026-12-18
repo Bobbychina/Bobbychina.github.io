@@ -163,7 +163,7 @@
         pierce: st.pierce,
         life: BOLT_LIFE,
         hitIds: [],
-        kind: 'bolt',
+        kind: 'bolt', telemetrySource: st.pet ? 'pet' : 'bolt',
         ricochet: !!st.ricochet,
         color: st.color || C.WEAPONS.bolt.color
       });
@@ -239,11 +239,11 @@
         if (!U.circleHit(pr.x, pr.y, pr.r, e.x, e.y, e.radius)) continue;
 
         pr.hitIds.push(e.uid);
-        VS.Enemies.hurt(game, e, pr.damage, pr.crit, pr.vx * 0.12, pr.vy * 0.12);
+        VS.Enemies.hurt(game, e, pr.damage, pr.crit, pr.vx * 0.12, pr.vy * 0.12, pr.telemetrySource || pr.kind);
         if (pr.slowMul) VS.Enemies.slow(e, pr.slowMul, pr.slowTime);
         if (pr.shatterRadius) {
           damageArea(game, pr.x, pr.y, pr.shatterRadius, pr.damage * pr.shatterDamageMul,
-            pr.crit, pr.slowMul, pr.slowTime);
+            pr.crit, pr.slowMul, pr.slowTime, null, 'frost');
           addBlast(state, pr.x, pr.y, pr.shatterRadius, pr.color, true);
         }
 
@@ -283,14 +283,14 @@
 
       var before = e.hp;
       var d = rollDamage(game, st.damage);
-      VS.Enemies.hurt(game, e, d.dmg, d.crit, 0, 0);
+      VS.Enemies.hurt(game, e, d.dmg, d.crit, 0, 0, 'garlic');
       if (st.slowMul) VS.Enemies.slow(e, st.slowMul, st.slowTime);
       if (e.hp < before) hits++;
     }
 
     // 让渲染层画出一次脉冲
     state.auraPulse = { x: p.x, y: p.y, r: radius, life: 0.22, maxLife: 0.22, color: st.color };
-    if (hits > 0 && st.healPerTarget) VS.Player.heal(p, Math.min(st.healCap, hits * st.healPerTarget), game);
+    if (hits > 0 && st.healPerTarget) VS.Player.heal(p, Math.min(st.healCap, hits * st.healPerTarget), game, 'weapon');
 
     if (hits > 0) VS.Audio.play('hit');
   }
@@ -329,7 +329,7 @@
 
         e.orbitCd = st.hitCooldown;
         var d = rollDamage(game, st.damage);
-        VS.Enemies.hurt(game, e, d.dmg, d.crit, 0, 0);
+        VS.Enemies.hurt(game, e, d.dmg, d.crit, 0, 0, 'orbit');
       }
     }
   }
@@ -388,7 +388,7 @@
           nv.hitIds.push(e.uid);
           var kx = (e.x - nv.x), ky = (e.y - nv.y);
           var kl = Math.sqrt(kx * kx + ky * ky) || 1;
-          VS.Enemies.hurt(game, e, nv.damage, nv.crit, (kx / kl) * 90, (ky / kl) * 90);
+          VS.Enemies.hurt(game, e, nv.damage, nv.crit, (kx / kl) * 90, (ky / kl) * 90, 'nova');
         }
       }
 
@@ -513,7 +513,7 @@
       pts.push({ x: current.x, y: current.y });
 
       var roll = rollDamage(game, st.damage);
-      VS.Enemies.hurt(game, current, roll.dmg, roll.crit, (current.x - p.x) * 0.05, (current.y - p.y) * 0.05);
+      VS.Enemies.hurt(game, current, roll.dmg, roll.crit, (current.x - p.x) * 0.05, (current.y - p.y) * 0.05, 'chain');
       VS.Effects.burst(game.fx, current.x, current.y, '#ffe066', 8, { speed: 150, life: 0.3, size: 2.8 });
 
       /* 找下一跳：离当前目标最近、且没打过的 */
@@ -541,7 +541,7 @@
     state.blasts.push({ x: x, y: y, r: radius, color: color, icy: icy, life: 0.4, maxLife: 0.4 });
   }
 
-  function damageArea(game, x, y, radius, damage, crit, slowMul, slowTime, targets) {
+  function damageArea(game, x, y, radius, damage, crit, slowMul, slowTime, targets, source) {
     // 独立于弹道查询的 scratch，冰锥碎裂不会覆盖外层命中列表。
     var found = targets;
     if (!found) {
@@ -551,7 +551,7 @@
     for (var i = 0, length = found.length; i < length; i++) {
       var e = found[i];
       if (e.dead || !U.circleHit(x, y, radius, e.x, e.y, e.radius)) continue;
-      VS.Enemies.hurt(game, e, damage, crit, e.x - x, e.y - y);
+      VS.Enemies.hurt(game, e, damage, crit, e.x - x, e.y - y, source || 'meteor');
       if (slowMul) VS.Enemies.slow(e, slowMul, slowTime);
     }
   }
@@ -712,7 +712,7 @@
       var p = game.player, roll = rollDamage(game, base);
       addBlast(game.weapons, p.x, p.y, radius, color, false);
       // 闪避与受伤可能发生在本帧空间网格重建之前，换关后网格还可能指向上一关。
-      damageArea(game, p.x, p.y, radius, roll.dmg, roll.crit, null, 0, game.enemies.list);
+      damageArea(game, p.x, p.y, radius, roll.dmg, roll.crit, null, 0, game.enemies.list, 'gear');
     },
 
     evolve: function (player, id) {
@@ -818,7 +818,7 @@
         speed: base.speed,
         radius: base.radius,
         pierce: base.pierce,
-        noProjBonus: true,
+        noProjBonus: true, pet: true,
         muzzle: 4,
         color: '#d9f0ff'
       };

@@ -304,7 +304,7 @@
         if (h.life <= 0) { U.swapRemove(hearts, j); continue; }
 
         if (p.alive && U.circleHit(p.x, p.y, p.radius, h.x, h.y, h.radius)) {
-          var healed = VS.Player.heal(p, h.heal, game);
+          var healed = VS.Player.heal(p, h.heal, game, 'heart');
           VS.Effects.text(game.fx, h.x, h.y, '+' + Math.round(healed) + ' HP', '#7ee787', { life: 0.7, size: 13 });
           U.swapRemove(hearts, j);
         }

@@ -187,7 +187,7 @@
   function rewardLevels(game, count) {
     if (count <= 0) return;
     var coins = VS.Shop.levelReward(game, count);
-    if (game.hunter === 'warden') VS.Player.heal(game.player, 6 * count, game);
+    if (game.hunter === 'warden') VS.Player.heal(game.player, 6 * count, game, 'warden');
     if (game.fx) VS.Effects.text(game.fx, game.player.x, game.player.y - 28,
       '等级 +' + count + ' · +' + coins + ' 金币', '#ffd166', { life: 1.1, size: 15 });
   }
@@ -201,7 +201,7 @@
     if (c.kind === 'gear') return VS.Gear.buy(game, c.id);
     if (c.kind === 'forge') return VS.EndlessForge.buy(game, c.id);
     if (c.kind === 'supply') {
-      if (c.id === 'heal') VS.Player.heal(p, p.maxHp * 0.3, game);
+      if (c.id === 'heal') VS.Player.heal(p, p.maxHp * 0.3, game, 'shop');
     } else if (c.kind === 'evolution') {
       return VS.Weapons.evolve(p, c.id);
     } else if (c.kind === 'weapon-up') {

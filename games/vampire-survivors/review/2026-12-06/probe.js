@@ -54,9 +54,9 @@ function seen(id) {if(!newKinds.has(id)){newKinds.add(id);event('new_content',{i
 function instrumentation() {
   const orig=V.Enemies.hurt;
   V.Enemies.hurt=function(game,e,amt,crit,x,y,isMain) {
-    const old=Math.max(0,e.hp); const result=orig(game,e,amt,crit,x,y);
+    const old=Math.max(0,e.hp); const result=orig(game,e,amt,crit,x,y,isMain);
     const actual=Math.min(old,Math.max(0,old-e.hp));
-    damage+=actual;if(isMain)mainDamage+=actual;
+    damage+=actual;if(isMain===true||isMain===game.player.weapons[0]?.id)mainDamage+=actual;
     if(old>0&&e.dead&&(e.boss||e.elite))event(e.boss?'boss_kill':'elite_kill',{id:e.type,uid:e.uid});
     return result;
   };

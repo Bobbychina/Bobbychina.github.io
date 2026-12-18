@@ -222,7 +222,7 @@
         var dist = Math.hypot(p.x - cx, p.y - cy);
         if (dist <= (m.laser.width || 26) / 2 + p.radius) {
           l.tick = 0.25;                                   // 同一条激光里的连续伤害节流
-          VS.Player.takeDamage(p, (m.laser.dmg || 30) * (ai.enraged ? cfg().ENRAGE.SHOT_DMG_MUL : 1), game, cx, cy);
+          VS.Player.takeDamage(p, (m.laser.dmg || 30) * (ai.enraged ? cfg().ENRAGE.SHOT_DMG_MUL : 1), game, cx, cy, {cause:'laser'});
         }
       }
     }
@@ -252,7 +252,7 @@
       if (mt.t > 0) continue;
       var pl = game.player;
       if (pl.alive && Math.hypot(pl.x - mt.x, pl.y - mt.y) <= mt.radius) {
-        VS.Player.takeDamage(pl, mt.dmg, game, mt.x, mt.y);
+        VS.Player.takeDamage(pl, mt.dmg, game, mt.x, mt.y, {cause:'meteor'});
       }
       VS.Effects.burst(game.fx, mt.x, mt.y, m.tone, 18, { speed: 220, life: 0.5, size: 3.4 });
       game.shake = Math.max(game.shake || 0, 4);
@@ -373,7 +373,7 @@
       var rr = p.radius + s.r;
       var dx = p.x - s.x, dy = p.y - s.y;
       if (dx * dx + dy * dy <= rr * rr) {
-        var dealt = VS.Player.takeDamage(p, s.dmg, game, s.x, s.y);
+        var dealt = VS.Player.takeDamage(p, s.dmg, game, s.x, s.y, {cause:'bossShot'});
         if (dealt > 0) {                                   // 无敌帧里穿过，不白吃也不白消
           list[i] = list[list.length - 1]; list.pop();
         }

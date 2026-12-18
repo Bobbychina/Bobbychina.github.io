@@ -157,7 +157,11 @@
       /* --- 生命回复 --- */
       if (p.hp < p.maxHp) {
         var regen = p.gear ? VS.Gear.regen(p) : p.regen;
-        if (regen > 0) p.hp = Math.min(p.maxHp, p.hp + regen * dt);
+        if (regen > 0) {
+          var beforeRegen = p.hp;
+          p.hp = Math.min(p.maxHp, p.hp + regen * dt);
+          if (VS.Balance) VS.Balance.recovered(p, 'regen', p.hp - beforeRegen);
+        }
       }
 
       /* --- 计时器 --- */
