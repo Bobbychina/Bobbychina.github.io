@@ -32,6 +32,7 @@ jobs:
           node --test tools/site-sdk.test.mjs tools/i18n.test.mjs tools/mac-access.test.mjs tools/catalog.test.mjs tools/save-flow.test.mjs tools/legacy-sync.test.mjs tools/account-session.test.mjs tools/sync-account.test.mjs
           python3 tools/test_portal_release.py
           python3 tools/test_verify_public.py
+          python3 tools/test_status_sample.py
           python3 tools/test_deploy_flow.py
           python3 tools/browser_gate.py
 

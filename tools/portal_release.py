@@ -24,7 +24,7 @@ TRANSITION = 'portal-transition.json'
 ACTIVE = 'portal-active.json'
 PUBLIC_DIRS = set((
     '.well-known account assets chat games hosted i18n login mail og p2p register '
-    'reset-password resources secret sponsor verify-email'
+    'reset-password resources secret sponsor status verify-email'
 ).split())
 PUBLIC_FILES = set((
     'index.html index.next.html portal.index.html apple-touch-icon.png beta-notice.js '
@@ -150,7 +150,7 @@ def pack(root, filename, version):
         if kind != 'blob' or mode not in ('100644', '100755'):
             raise ValueError(f'Not a regular tracked file: {name}')
         data[name] = tracked_bytes(checked_path(root, name), blob)
-    missing = RELEASE_REQUIRED - data.keys()
+    missing = (RELEASE_REQUIRED | {'status/index.html','status/status.js'}) - data.keys()
     if missing:
         raise ValueError('Missing tracked site files: ' + ', '.join(sorted(missing)))
     check_hosted(data)

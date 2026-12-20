@@ -1,0 +1,10 @@
+[Unit]
+Description=Minute samples for Bobbychina status
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Unit=bobbycn-status.service
+
+[Install]
+WantedBy=timers.target

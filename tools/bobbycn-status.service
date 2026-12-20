@@ -1,0 +1,18 @@
+[Unit]
+Description=Check Bobbychina public routes
+
+[Service]
+Type=oneshot
+User=bobbycn-status
+ExecStart=/usr/bin/python3 -IB /opt/bobbycn-status/status_sample.py
+TimeoutStartSec=40s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/www/portal/status-data
+CapabilityBoundingSet=
+UMask=0022
+MemoryMax=96M
+CPUQuota=20%
+TasksMax=24

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="查看 Bobbychina 主站、博客、游戏厅、坦克和赛车联机服务在最近 24 小时的检查结果。">
+<title>服务状态 | Bobbychina</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+/* Hallmark: custom / Bobbychina / paper and ink / status timeline */
+/* Critique: prioritize the latest result, keep gaps distinct from failures. */
+:root{--paper:#f7efdd;--ink:#282538;--dim:#655f61;--line:#c6bda9;--up:#146c56;--down:#af3e27;--gap:#dbd3c1;--body:system-ui,"Microsoft YaHei",sans-serif;--number:ui-monospace,monospace}
+:root[data-theme=dark]{--paper:#242233;--ink:#fff4dd;--dim:#c1b9b5;--line:#5e596a;--up:#78daba;--down:#ff9880;--gap:#484555}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--body)}
+main,header,footer{width:min(92%,940px);margin:auto}
+header,footer,.row,.scale,.heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer{padding:20px 0}
+a{color:inherit;text-underline-offset:5px}
+header a:first-child{font-weight:800;text-decoration:none;font-size:21px}
+:focus-visible{outline:3px solid var(--up);outline-offset:4px}
+h1{text-wrap:balance;font-size:clamp(36px,6vw,62px);line-height:1.15;overflow-wrap:break-word;min-width:0;letter-spacing:-.04em;margin:0}
+.heading{margin:44px 0 12px;flex-wrap:wrap}
+button{background:var(--ink);color:var(--paper);border:0;border-radius:7px;padding:12px 20px;font:inherit;cursor:pointer}
+button:active{filter:brightness(.86)}button:disabled{opacity:.65}
+p,footer,.scale,small{font-size:14px;color:var(--dim)}
+p{margin:8px 0 24px}
+h2{font-size:19px;margin:0}
+article,footer{border-top:1px solid var(--line)}
+article{padding:12px 0 16px}
+.row b{color:var(--dim);font-size:15px}
+[data-state="+"]{color:var(--up)!important}
+[data-state="-"]{color:var(--down)!important}
+.track{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:4px;margin-top:8px}
+.track button{padding:0;height:24px;border-radius:3px;background:var(--gap)}
+.track [data-state="+"]{background:var(--up)}
+.track [data-state="-"]{background:repeating-linear-gradient(120deg,var(--down) 0 4px,var(--paper) 4px 6px)}
+.track [data-partial]{opacity:.58}
+.scale{margin-bottom:12px;font:13px var(--number)}
+details{margin:12px 0 24px;font-size:14px}
+summary{cursor:pointer}
+#inspection{min-height:24px;margin:0 0 12px}
+@media(max-width:540px){.heading{margin-top:20px}.track{gap:2px}.row{gap:4px}.row small{display:block;font-size:12px}.row{flex-wrap:wrap}.row small{order:3;width:100%}h2{font-size:17px}footer{flex-wrap:wrap}}
+</style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('site-theme')||'light'}catch{}</script>
+<script defer src="/status/status.js"></script>
+</head>
+<body>
+<header><a href="/">Bobbychina</a><a href="/">返回主页</a></header>
+<main>
+<div class="heading"><h1 id="summary" aria-live="polite">服务状态</h1><button type="button" id="refresh" hidden>刷新</button></div>
+<p id="updated">近 24 小时，每分钟检查一次。需要启用 JavaScript 才能查看采样结果。</p>
+<div class="scale"><span>24 小时前</span><span>12 小时前</span><span>现在</span></div>
+<section id="services" aria-label="各服务的每小时检查结果"></section>
+<p id="inspection">选择任意时间格，查看该小时的采样详情。</p>
+<details><summary>如何读这张图？</summary><p>每格代表过去一小时。绿色表示已有检查均通过，浅绿表示样本不全，斜纹表示至少一次失败，灰色表示没有有效样本。通过率只计算有明确结果的检查。连接超时、采样中断或访问验证不会算作正常。数据来自单个采样点，无法代表每位访客的网络体验。</p></details>
+</main>
+<footer><span>时间按本地时区显示</span><a href="/games/">游戏厅</a><a href="/posts/">博客</a></footer>
+</body></html>

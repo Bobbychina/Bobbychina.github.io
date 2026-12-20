@@ -189,7 +189,7 @@ def validate(route, commit, root, response, schedule=None):
             raise ValueError('unexpected feedback form or consent')
     required = {"/games/feedback/": ["feedback", "message", "publish", "send"], "/": ["intro-title","hosted"], "/games/": ["game-shelf","tank-arena"],
                 "/login/": ["id","pw","btn"], "/account/": ["identity","btnOut"],
-                "/hosted/": ["hosted-title"]}[route]
+                "/hosted/": ["hosted-title"], "/status/": ["summary","refresh","services"]}[route]
     if not actual.words or actual.words != page.words:
         raise ValueError("missing or stale main content")
     if any(key not in actual.ids or actual.ids[key] != page.ids.get(key) for key in required):
@@ -240,6 +240,9 @@ def main():
         parser.error("runner requires successful public verification of this commit")
     root = Path.cwd() if args.runner else Path("/var/www/portal")
     ROUTES.update(feedback_routes(root, args.restored))
+    status = {'/status/':'status/index.html','/status/status.js':'status/status.js'}
+    if not args.restored or any((root/name).exists() for name in status.values()):
+        ROUTES.update(status)
     for project in json.loads((root/'hosted/projects.json').read_bytes()):
         slug = project['slug']
         if not re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', slug):
