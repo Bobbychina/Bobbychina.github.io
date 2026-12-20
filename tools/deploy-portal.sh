@@ -26,9 +26,10 @@ rebind_if_changed() {
   if [[ -n "$before" && -n "$after" && "$before" != "$after" ]]; then
     ssh "${opts[@]}" "$remote" 'sudo docker restart bobbycn-agent-directory >/dev/null' || return 1
   fi
+  before=$after
 }
 public_check() {
-  ssh "${opts[@]}" "$remote" "python3 -I -B - '$1'" < tools/verify_public.py | tee -a "$GITHUB_STEP_SUMMARY"
+  ssh "${opts[@]}" "$remote" "python3 -I -B - '$1' ${2:-}" < tools/verify_public.py | tee -a "$GITHUB_STEP_SUMMARY"
 }
 rollback() {
   trap - ERR
@@ -37,7 +38,7 @@ rollback() {
   previous=$(printf '%s\n' "$result" | sed -n 's/^RESTORED=//p')
   [[ "$previous" =~ ^[a-f0-9]{40}$ ]] || exit 1
   rebind_if_changed
-  public_check "$previous"
+  public_check "$previous" --restored
   echo "已回退并验证 $previous" >> "$GITHUB_STEP_SUMMARY"
   exit 1
 }
@@ -48,5 +49,13 @@ rebind_if_changed || rollback
 public_check "$GITHUB_SHA" || rollback
 python3 tools/verify_public.py "$GITHUB_SHA" --runner \
   --verified-commit "$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+record_checks() {
+  ssh "${opts[@]}" "$remote" "sudo python3 -I - record-checks '$GITHUB_SHA' '$run_id'" < tools/portal_release.py
+}
+# Only an ambiguous SSH disconnect can replay this idempotent acknowledgement.
+if ! summary=$(record_checks || { [[ $? == 255 ]] && record_checks; }); then
+  rollback
+fi
+printf '%s\n' "$summary" | tee -a "$GITHUB_STEP_SUMMARY"
 trap - ERR
 echo "源站及运行器检查完成 $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

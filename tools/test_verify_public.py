@@ -146,6 +146,34 @@ class PublicTests(unittest.TestCase):
                         check.main()
             request.assert_not_called()
 
+    def test_legacy_rollback_requires_all_feedback_files_absent(self):
+        self.assertEqual(check.feedback_routes(self.root, True), {})
+        self.assertEqual(len(check.feedback_routes(self.root, False)), 3)
+        (self.root/'games/feedback.js').write_bytes(b'a')
+        self.assertEqual(len(check.feedback_routes(self.root, True)), 3)
+
+    def test_feedback_public_contract_never_submits(self):
+        self.enterContext(patch.dict(check.ROUTES, check.FEEDBACK_ROUTES))
+        (self.root/'games/feedback').mkdir(exist_ok=True)
+        route = '/games/feedback/'
+        page = (b'<title>Feedback</title><script src="/games/feedback.js"></script><main>'
+                b'<form id="feedback" method="post" action="/api/games/feedback">'
+                b'<input id="publish" name="publish" type="checkbox" required>'
+                b'<textarea id="message"></textarea><button id="send">Post</button></form></main>')
+        (self.root/check.ROUTES[route]).write_bytes(page)
+        self.verify(route, page)
+        for bad in [page.replace(b'required', b'checked required'), page.replace(b'required', b''),
+                    page.replace(b'/api/games/feedback', b'/other'), page.replace(b'post', b'get')]:
+            with self.assertRaises(ValueError):
+                self.verify(route, bad)
+
+    def test_windows_checkout_does_not_mask_a_changed_public_response(self):
+        (self.root/'assets/site.css').write_bytes(b'a\r\nb')
+        with patch('sys.platform', 'win32'):
+            self.verify('/assets/site.css', b'a\nb', 'text/css')
+            with self.assertRaises(ValueError):
+                self.verify('/assets/site.css', b'a\r\nb', 'text/css')
+
     def test_failed_request_cannot_pass(self):
         with patch.object(check, 'request', side_effect=TimeoutError()), patch.object(check.time, 'sleep'):
             with patch('builtins.print'):

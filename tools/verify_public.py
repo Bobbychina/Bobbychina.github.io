@@ -25,6 +25,20 @@ ROUTES = {
 }
 
 
+FEEDBACK_ROUTES = {
+    "/games/feedback/": "games/feedback/index.html",
+    "/games/feedback.js": "games/feedback.js",
+    "/assets/game-feedback.css": "assets/game-feedback.css",
+}
+
+
+def feedback_routes(root, restored):
+    # Only a rollback to a pre-feedback release may omit all three probes.
+    if restored and not any((root/name).exists() for name in FEEDBACK_ROUTES.values()):
+        return {}
+    return FEEDBACK_ROUTES
+
+
 class Document(HTMLParser):
     """A CDN may add its own markup. The title and referenced site scripts must survive."""
     def __init__(self, data, region="main"):
@@ -35,6 +49,8 @@ class Document(HTMLParser):
         self.styles = set()
         self.scripts = set()
         self.ids = {}
+        self.feedback_forms = []
+        self.consent = []
         self.links = set()
         self.words = []
         self.in_main = self.ignored = False
@@ -49,6 +65,10 @@ class Document(HTMLParser):
             self.ignored = True
         if "id" in attr:
             self.ids[attr["id"]] = (tag,attr.get("type"))
+        if tag == 'form' and attr.get('id') == 'feedback':
+            self.feedback_forms.append((attr.get('method', '').lower(), attr.get('action')))
+        if tag == 'input' and attr.get('id') == 'publish':
+            self.consent.append((attr.get('type'), attr.get('name'), 'required' in attr, 'checked' in attr))
         if tag == "a" and attr.get("href"):
             href = attr["href"]
             # Cloudflare randomizes the mask on each public mailto link.
@@ -145,6 +165,9 @@ def validate(route, commit, root, response, schedule=None):
             raise ValueError("unexpected release")
         return
     expected = (root / ROUTES[route]).read_bytes()
+    if sys.platform == 'win32' and route.endswith(('.js', '.css')):
+        # Convert local checkout bytes only. Never normalize the CDN response.
+        expected = expected.replace(b'\r\n', b'\n')
     if route.endswith(".js"):
         if mime not in ("application/javascript", "text/javascript") or body != expected:
             raise ValueError("unexpected session module")
@@ -159,7 +182,12 @@ def validate(route, commit, root, response, schedule=None):
         if mime!='text/html' or not page.title or actual.title!=page.title or len(body)<len(expected)*0.95:
             raise ValueError('missing project')
         return
-    required = {"/": ["intro-title","hosted"], "/games/": ["game-shelf","tank-arena"],
+    if route == '/games/feedback/':
+        if (actual.feedback_forms != [('post', '/api/games/feedback')] or
+                actual.consent != [('checkbox', 'publish', True, False)] or
+                not page.styles <= actual.styles):
+            raise ValueError('unexpected feedback form or consent')
+    required = {"/games/feedback/": ["feedback", "message", "publish", "send"], "/": ["intro-title","hosted"], "/games/": ["game-shelf","tank-arena"],
                 "/login/": ["id","pw","btn"], "/account/": ["identity","btnOut"],
                 "/hosted/": ["hosted-title"]}[route]
     if not actual.words or actual.words != page.words:
@@ -201,7 +229,9 @@ def probe(route, commit, root, runner=False, schedule=None):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("commit")
-    parser.add_argument("--runner", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--runner", action="store_true")
+    mode.add_argument("--restored", action="store_true")
     parser.add_argument("--verified-commit")
     args = parser.parse_args()
     if not re.fullmatch("[0-9a-f]{40}", args.commit):
@@ -209,6 +239,7 @@ def main():
     if args.runner and args.verified_commit != args.commit:
         parser.error("runner requires successful public verification of this commit")
     root = Path.cwd() if args.runner else Path("/var/www/portal")
+    ROUTES.update(feedback_routes(root, args.restored))
     for project in json.loads((root/'hosted/projects.json').read_bytes()):
         slug = project['slug']
         if not re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', slug):

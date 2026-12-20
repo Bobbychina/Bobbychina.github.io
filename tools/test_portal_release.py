@@ -49,6 +49,56 @@ class PortalReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'does not match'):
             release.rollback_failed(self.root, self.state, second, '3')
 
+    def test_receipt_is_bound_to_run_files_and_verified_rollback(self):
+        self.deploy('a', {})
+        archive, sha = self.package('b', {})
+        release.apply(self.root, self.state, archive, sha, '20-1')
+        def record(run='20-1'):
+            release.record_checks(self.root, self.state, sha, run)
+        for run in ('21-1', '../20-1'):
+            with self.assertRaises(ValueError):
+                record(run)
+        folder = self.state/'portal-checks'
+        self.assertFalse(folder.exists())
+        record()
+        proof = folder/'20-1.json'
+        original = proof.read_bytes()
+        data = json.loads(original)
+        self.assertEqual(data['previous'], 'a'*40)
+        self.assertEqual(data['commit'], sha)
+        self.assertEqual(data['files'], len(json.loads((self.state/release.ACTIVE).read_bytes())['files']))
+        record()
+        self.assertEqual(proof.read_bytes(), original)
+        proof.write_text('{}', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'Conflicting'):
+            record()
+        self.assertEqual(proof.read_bytes(), b'{}')
+        (self.root/'index.html').write_bytes(b'drift')
+        with self.assertRaisesRegex(ValueError, 'does not match'):
+            record()
+
+    def test_bad_snapshot_cannot_produce_receipt(self):
+        self.deploy('a', {})
+        archive, sha = self.package('b', {})
+        release.apply(self.root, self.state, archive, sha, '20-1')
+        next(self.state.glob('portal-*.tar.gz')).unlink()
+        with self.assertRaises(FileNotFoundError):
+            release.record_checks(self.root, self.state, sha, '20-1')
+        self.assertFalse((self.state/'portal-checks').exists())
+
+    def test_pack_uses_git_bytes_or_fails(self):
+        path = self.root/'index.html'
+        for body in [b'abc\n', b'a\r\nb', b'image\x00\r\n']:
+            blob = subprocess.check_output(['git','hash-object','--stdin'], input=body).decode().strip()
+            path.write_bytes(body)
+            self.assertEqual(release.tracked_bytes(path, blob), body)
+            if body == b'abc\n':
+                path.write_bytes(b'abc\r\n')
+                self.assertEqual(release.tracked_bytes(path, blob), body)
+            path.write_bytes(body+b'edited')
+            with self.assertRaises(ValueError):
+                release.tracked_bytes(path, blob)
+
     def test_new_entry_cannot_ship_stale_shared_assets(self):
         data={'assets/test.js': b'abc\r\n', 'new.html': b'<script src="/assets/test.js?v=edeaaff3f177"></script>'}
         release.check_versions(data)

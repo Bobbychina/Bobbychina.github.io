@@ -33,7 +33,7 @@ PUBLIC_FILES = set((
 ).split()) | {VERSION}
 REQUIRED = {'index.html', 'games/index.html', 'assets/site.js', 'assets/site.css'}
 RELEASE_REQUIRED = REQUIRED | {
-    'assets/cookie-session.js',
+    'assets/cookie-session.js', 'games/feedback/index.html', 'games/feedback.js', 'assets/game-feedback.css',
     'hosted/index.html', 'hosted/projects.json','login/index.html','account/index.html',
     'games/hall-account.js', 'games/account.js', 'games/site-auth.js', 'games/auth-config.js',
     'games/site-saves.js', 'games/showroom.js', 'i18n/i18n.js', 'i18n/zh-CN.js', 'i18n/zh-TW.js', 'i18n/en.js','i18n/errors.js',
@@ -117,17 +117,39 @@ def blog_assets(data):
     return json_bytes({'schema': 1, 'files': versions})
 
 
+def tracked_bytes(path, blob):
+    """Use the committed bytes even with a CRLF checkout. Reject other edits."""
+    data = path.read_bytes()
+    def matches(content):
+        header = f'blob {len(content)}\0'.encode()
+        return hashlib.sha1(header + content, usedforsecurity=False).hexdigest() == blob
+    if matches(data):
+        return data
+    if b'\r\n' in data:
+        normalized = data.replace(b'\r\n', b'\n')
+        if matches(normalized):
+            return normalized
+    raise ValueError(f'Content differs from approved commit: {path.name}')
+
+
 def pack(root, filename, version):
     if not re.fullmatch('[0-9a-f]{40}', version):
         raise ValueError('A full commit SHA is required')
-    files = subprocess.check_output(['git', 'ls-files', '-z'], cwd=root).decode().split('\0')
+    if subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root).decode().strip() != version:
+        raise ValueError('Commit is not checked out')
+    files = subprocess.check_output(['git', 'ls-tree', '-rz', version], cwd=root)
     data = {}
-    for name in files:
+    for row in files.decode().split('\0'):
+        if not row:
+            continue
+        meta, name = row.split('\t', 1)
+        mode, kind, blob = meta.split()
         # Only the independent service owns this route. Keep legacy bundles readable for rollback.
         if not public(name) or name.startswith('games/tank-arena/'):
             continue
-        path = checked_path(root, name)
-        data[name] = path.read_bytes()
+        if kind != 'blob' or mode not in ('100644', '100755'):
+            raise ValueError(f'Not a regular tracked file: {name}')
+        data[name] = tracked_bytes(checked_path(root, name), blob)
     missing = RELEASE_REQUIRED - data.keys()
     if missing:
         raise ValueError('Missing tracked site files: ' + ', '.join(sorted(missing)))
@@ -321,8 +343,8 @@ def apply(root, state, filename, expected=None, run=None):
     print(f'VERIFIED commit={version} files={len(data)} updated={len(changed)} retired={len(retire)}')
 
 
-def rollback_failed(root, state, commit, run):
-    """Called under portal.lock. Never roll back a later run, even of the same SHA."""
+def checked_release(root, state, commit, run):
+    """Check the exact deployment and rollback package while holding portal.lock."""
     recover(root, state)
     active = json.loads((state / ACTIVE).read_bytes())
     if not run or active.get('run') != run or active['version'] != commit:
@@ -336,7 +358,37 @@ def rollback_failed(root, state, commit, run):
             or json.loads(old[VERSION]) != {'commit': previous}):
         raise ValueError('No verified predecessor')
     verify(root, active['files'], old.keys() - active['files'].keys())
-    del old
+    return active, snapshot, previous
+
+
+def record_checks(root, state, commit, run):
+    """Record passed public checks, not an assertion that this run is still live."""
+    if not re.fullmatch(r'[0-9a-f]{40}', commit) or not re.fullmatch(r'[0-9]+-[0-9]+', run):
+        raise ValueError('Invalid release identity')
+    active, snapshot, previous = checked_release(root, state, commit, run)
+    files = active['files']
+    if not RELEASE_REQUIRED <= files.keys() or files.get(VERSION) != digest(json_bytes({'commit': commit})):
+        raise ValueError('Incomplete active release')
+    record = {
+        'schema': 1, 'commit': commit, 'run': run, 'transaction': active['transaction'],
+        'files': len(files), 'manifestSha256': digest(json_bytes(files)),
+        'previous': previous, 'rollbackSha256': digest(snapshot.read_bytes()),
+    }
+    # Only portal.lock writers touch this private directory. A repeated acknowledgement
+    # must keep its original timestamp, even when an SSH response was lost.
+    target = state / 'portal-checks' / (run + '.json')
+    if target.exists():
+        existing = json.loads(target.read_bytes())
+        if not existing.pop('checkedAt', None) or existing != record:
+            raise ValueError('Conflicting check receipt')
+    else:
+        atomic(target, json_bytes(dict(record, checkedAt=datetime.now(timezone.utc).isoformat())), 0o600)
+    print(f"Checked {commit} ({run}), {len(files)} files, manifest {record['manifestSha256']}")
+
+
+def rollback_failed(root, state, commit, run):
+    """Never roll back a later run, even of the same SHA."""
+    _, snapshot, previous = checked_release(root, state, commit, run)
     apply(root, state, snapshot)
     print('RESTORED=' + previous)
 
@@ -351,9 +403,10 @@ def main():
         command.add_argument('commit')
         if name == 'deploy':
             command.add_argument('--run')
-    failed = tasks.add_parser('rollback-failed')
-    failed.add_argument('commit')
-    failed.add_argument('run')
+    for name in ('rollback-failed', 'record-checks'):
+        command = tasks.add_parser(name)
+        command.add_argument('commit')
+        command.add_argument('run')
     tasks.add_parser('rollback').add_argument('target', nargs='?')
     tasks.add_parser('recover')
     args = parser.parse_args()
@@ -373,6 +426,8 @@ def main():
             return
         if args.mode == 'deploy':
             return apply(PORTAL, STATE, args.archive, args.commit, args.run)
+        if args.mode == 'record-checks':
+            return record_checks(PORTAL, STATE, args.commit, args.run)
         if args.mode == 'rollback-failed':
             return rollback_failed(PORTAL, STATE, args.commit, args.run)
         if (STATE / TRANSITION).exists():
