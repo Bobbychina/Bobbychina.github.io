@@ -9,6 +9,18 @@ import verify_public as check
 
 
 class PublicTests(unittest.TestCase):
+    def test_status_feed(self):
+        import time, json
+        now=int(time.time()//60)
+        def verify(rows):
+            body=json.dumps(dict(keys=['home','blog','games','tank','racing'],rows=rows)).encode()
+            check.validate('/status-data/day.json', '', None,
+                           (200,{'cf-ray':'fixture','content-type':'application/json'},body))
+        verify([[now,'+?--+']])
+        for bad in ([],[[now-3,'+++++']],[[now,'bad']],[[now,'+++++']]*2):
+            with self.assertRaises(ValueError):
+                verify(bad)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

@@ -126,6 +126,22 @@ def validate(route, commit, root, response, schedule=None):
     if not headers.get("cf-ray"):
         raise ValueError("public CDN response missing")
     mime = headers.get("content-type", "").split(";")[0].strip()
+    if route == '/status-data/day.json':
+        data = json.loads(body)
+        if (mime != 'application/json' or not isinstance(data,dict)
+                or set(data) != {'keys','rows'} or data['keys'] != ['home','blog','games','tank','racing']
+                or not isinstance(data['rows'],list) or not 1 <= len(data['rows']) <= 1440):
+            raise ValueError('invalid status feed')
+        now = int(time.time()//60)
+        last = now - 1443
+        for row in data['rows']:
+            if (not isinstance(row,list) or len(row)!=2 or type(row[0]) is not int
+                    or row[0]<=last or not isinstance(row[1],str) or not re.fullmatch(r'[+?-]{5}',row[1])):
+                raise ValueError('invalid status sample')
+            last = row[0]
+        if not -1 <= now-last <= 2:
+            raise ValueError('stale status feed')
+        return
     if route.startswith("/games/tank-arena/api/leaderboard"):
         board = json.loads(body)
         if (mime != 'application/json' or not isinstance(board,dict) or not isinstance(board.get('rows'),list)
@@ -203,7 +219,7 @@ def validate(route, commit, root, response, schedule=None):
 
 def probe(route, commit, root, runner=False, schedule=None):
     path = route + ("?v=" + commit if route == "/portal-version.json" else "")
-    if route.endswith(('.js','.css')):
+    if route.endswith(('.js','.css')) and route != '/status/status.js':
         content=(root/ROUTES[route]).read_bytes().replace(b'\r\n',b'\n')
         path+='?v='+hashlib.sha256(content).hexdigest()[:12]
     attempts = 1 if runner else 3
@@ -254,6 +270,8 @@ def main():
     api='/games/tank-arena/api/'
     results=[probe(api+'config',args.commit,root,args.runner,schedule)]
     routes=[*ROUTES,api+'leaderboard']
+    if '/status/' in ROUTES:
+        routes.append('/status-data/day.json')
     if args.commit and (args.runner or (root/'assets/blog-assets.json').exists()):
         routes.append('/posts/')
     routes.extend(api+'leaderboard?season='+str(n) for n in range(1,schedule.get('active',1)))

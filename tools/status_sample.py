@@ -50,9 +50,9 @@ PROBES = {
 def sample(probe):
     try:
         return '+' if probe() else '-'
-    except PermissionError:
+    except (PermissionError, subprocess.TimeoutExpired):
         return '?'
-    except (OSError, subprocess.TimeoutExpired, KeyError, ValueError, TypeError):
+    except (OSError, KeyError, ValueError, TypeError):
         return '-'
 
 

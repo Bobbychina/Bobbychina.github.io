@@ -29,6 +29,10 @@ class Sampling(unittest.TestCase):
                 run.return_value.stdout=body
                 self.assertEqual(s.sample(s.PROBES['home']),expected)
 
+    def test_outer_timeout(self):
+        with patch.object(s.subprocess,'run',side_effect=s.subprocess.TimeoutExpired('curl',10)):
+            self.assertEqual(s.sample(s.blog),'?')
+
     def test_tank(self):
         with patch.object(s,'request',side_effect=[
             b'{"site":true,"script":true,"schedule":{"matchesPerEntry":8}}',
