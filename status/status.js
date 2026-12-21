@@ -1,9 +1,5 @@
 'use strict';
-const services = {
-  home: ['主站', '/'], blog: ['博客与文章接口', '/posts/'],
-  games: ['游戏厅', '/games/'], tank: ['坦克对战与榜单', '/games/tank-arena/'],
-  racing: ['赛车联机中继', '/games/racing3d/']
-};
+let services = {};
 const el = id => document.getElementById(id);
 const minute = () => Math.floor(Date.now()/60000);
 const clock = t => new Date(t*60000).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
@@ -16,7 +12,7 @@ function parse(data) {
   const samples = new Map();
   for (const [t, codes] of data.rows) {
     if (!Number.isSafeInteger(t) || t>minute()+1 || typeof codes!=='string' ||
-        !/^[+?-]{5}$/.test(codes) || samples.has(t)) throw Error('sample');
+        !/^[+?-]+$/.test(codes) || codes.length!==data.keys.length || samples.has(t)) throw Error('sample');
     samples.set(t,codes);
   }
   return samples;
@@ -26,7 +22,7 @@ function draw(samples, unavailable=false) {
   const now=minute(), latest=Math.max(...samples.keys());
   const fresh=!unavailable && now-latest<=2;
   const end=Math.max(now,latest);
-  const current=fresh?samples.get(latest):'?????';
+  const current=fresh?samples.get(latest):'?'.repeat(Object.keys(services).length);
   const failed=current.split('-').length-1;
   el('summary').textContent=!fresh?'状态暂不可用':failed?failed+' 项检查失败':
       current.includes('?')?'部分服务状态未知':'所有服务正常';
@@ -37,7 +33,7 @@ function draw(samples, unavailable=false) {
   const focus=document.activeElement;
   const previous=list.contains(focus)?focus.id:null;
   list.replaceChildren();
-  Object.entries(services).forEach(([key,[title,path]],i)=>{
+  Object.entries(services).forEach(([key,{title,link:path}],i)=>{
     const row=document.createElement('article');
     row.innerHTML='<div class="row"><h2><a></a></h2><small></small><b></b></div><div class="track"></div>';
     const [link,rate,state,track]=row.querySelectorAll('a,small,b,.track');
@@ -86,6 +82,15 @@ async function update(){
   const ctrl=new AbortController();
   const timeout=setTimeout(()=>ctrl.abort(),10000);
   try {
+    {
+      const catalog=await fetch('/status/services.json',{cache:'no-store',credentials:'omit',signal:ctrl.signal});
+      if(!catalog.ok)throw Error('catalog');
+      const items=await catalog.json();
+      if(!items || !Object.keys(items).length || !Object.entries(items).every(([id,item])=>
+        /^[a-z][a-z0-9-]*$/.test(id) && typeof item.title==='string' && /^\/[a-z0-9/-]*$/.test(item.link) && !item.link.startsWith('//')))throw Error('catalog');
+      if(JSON.stringify(services)!==JSON.stringify(items))last=new Map();
+      services=items;
+    }
     const response=await fetch('/status-data/day.json',{cache:'no-store',credentials:'omit',signal:ctrl.signal});
     if(!response.ok)throw Error('unavailable');
     last=parse(await response.json());

@@ -2,8 +2,8 @@
 
 网站页脚链接到 /status/。每分钟由 bobbycn-status.timer 触发一次独立的非特权服务。探针从站点所在服务器经 HTTPS 请求公开域名，不读取后台凭据、访问日志、服务器资源或用户会话。若整站无法访问，状态页也可能打不开。
 
-部署时将 status_sample.py 安装在 /opt/bobbycn-status，由 root 持有，创建无登录权限的 bobbycn-status 用户，仅授权写入 /var/www/portal/status-data。将同名 service、timer 安装在系统 unit 目录。先手动启动一次并验证 day.json，再启动 timer，确认下一分钟数据增长，最后发布静态包。状态目录不归静态包管理。更新采样器需要独立核对已批准提交，静态发布不会执行 tools 内的代码。
+升级前暂停采样 timer，等待现有 service 退出并备份原文件。部署时将同一提交的 tools/status_sample.py 和 status/services.json 一起安装在 /opt/bobbycn-status 下，文件名保持 status_sample.py 和 services.json。失败时恢复原脚本、对应清单和静态包，再恢复 timer。两个文件由 root 持有，创建无登录权限的 bobbycn-status 用户，仅授权写入 /var/www/portal/status-data。将同名 service、timer 安装在系统 unit 目录。先手动启动一次并验证 day.json，再启动 timer，确认下一分钟数据增长，最后发布静态包。状态目录不归静态包管理。更新采样器需要独立核对已批准提交，静态发布不会执行 tools 内的代码。
 
 JSON 只包含服务顺序、UTC 分钟时间戳和结果串。+ 为检查通过，- 为明确错误响应或格式不符，? 为超时、连接失败、403、429 或响应超限。按时间截断为 1440 分钟，不补历史。若顺序或字段变更，必须同步变更页面解析和历史文件版本。单次采样中断时保留上一份文件，页面在超过两分钟后显示过期。手动刷新只读取最近快照，不触发探针。
 
-发布失败由原静态回退流程恢复旧版，停用新增 timer 与 service，撤下本批采集器并保留验收证据。不得覆盖其他页面或复用原后台采集账号。
+升级失败时同步恢复静态包和原采样器，确认原定时器仍在采样并保留验收证据。不得覆盖其他页面或复用原后台采集账号。

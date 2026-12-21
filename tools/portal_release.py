@@ -150,7 +150,7 @@ def pack(root, filename, version):
         if kind != 'blob' or mode not in ('100644', '100755'):
             raise ValueError(f'Not a regular tracked file: {name}')
         data[name] = tracked_bytes(checked_path(root, name), blob)
-    missing = (RELEASE_REQUIRED | {'status/index.html','status/status.js'}) - data.keys()
+    missing = (RELEASE_REQUIRED | {'status/index.html','status/status.js','status/services.json'}) - data.keys()
     if missing:
         raise ValueError('Missing tracked site files: ' + ', '.join(sorted(missing)))
     check_hosted(data)

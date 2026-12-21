@@ -14,7 +14,7 @@ class PublicTests(unittest.TestCase):
         now=int(time.time()//60)
         def verify(rows):
             body=json.dumps(dict(keys=['home','blog','games','tank','racing'],rows=rows)).encode()
-            check.validate('/status-data/day.json', '', None,
+            check.validate('/status-data/day.json', '', self.root,
                            (200,{'cf-ray':'fixture','content-type':'application/json'},body))
         verify([[now,'+?--+']])
         for bad in ([],[[now-3,'+++++']],[[now,'bad']],[[now,'+++++']]*2):

@@ -1,0 +1,7 @@
+{
+  "home": {"title":"主站","link":"/","paths":["/"]},
+  "blog": {"title":"博客与文章接口","link":"/posts/","paths":["/api/blog/health","/posts/latest.json"]},
+  "games": {"title":"游戏厅","link":"/games/","paths":["/games/"]},
+  "tank": {"title":"坦克对战与榜单","link":"/games/tank-arena/","paths":["/games/tank-arena/api/config","/games/tank-arena/api/leaderboard"]},
+  "racing": {"title":"赛车联机中继","link":"/games/racing3d/","paths":["/games/racing3d/relay/health"]}
+}

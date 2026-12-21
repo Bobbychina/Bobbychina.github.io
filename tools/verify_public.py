@@ -126,17 +126,23 @@ def validate(route, commit, root, response, schedule=None):
     if not headers.get("cf-ray"):
         raise ValueError("public CDN response missing")
     mime = headers.get("content-type", "").split(";")[0].strip()
+    if route == '/status/services.json':
+        if mime != 'application/json' or body != (root/'status/services.json').read_bytes().replace(b'\r\n',b'\n'):
+            raise ValueError('unexpected status catalog')
+        return
     if route == '/status-data/day.json':
+        catalog = root/'status/services.json'
+        keys = list(json.loads(catalog.read_bytes())) if catalog.exists() else ['home','blog','games','tank','racing']  # pre-catalog rollback
         data = json.loads(body)
         if (mime != 'application/json' or not isinstance(data,dict)
-                or set(data) != {'keys','rows'} or data['keys'] != ['home','blog','games','tank','racing']
+                or set(data) != {'keys','rows'} or data['keys'] != keys
                 or not isinstance(data['rows'],list) or not 1 <= len(data['rows']) <= 1440):
             raise ValueError('invalid status feed')
         now = int(time.time()//60)
         last = now - 1443
         for row in data['rows']:
             if (not isinstance(row,list) or len(row)!=2 or type(row[0]) is not int
-                    or row[0]<=last or not isinstance(row[1],str) or not re.fullmatch(r'[+?-]{5}',row[1])):
+                    or row[0]<=last or not isinstance(row[1],str) or len(row[1])!=len(keys) or not re.fullmatch(r'[+?-]+',row[1])):
                 raise ValueError('invalid status sample')
             last = row[0]
         if not -1 <= now-last <= 2:
@@ -259,6 +265,8 @@ def main():
     status = {'/status/':'status/index.html','/status/status.js':'status/status.js'}
     if not args.restored or any((root/name).exists() for name in status.values()):
         ROUTES.update(status)
+        if not args.restored or (root/'status/services.json').exists():
+            ROUTES['/status/services.json']='status/services.json'
     for project in json.loads((root/'hosted/projects.json').read_bytes()):
         slug = project['slug']
         if not re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', slug):

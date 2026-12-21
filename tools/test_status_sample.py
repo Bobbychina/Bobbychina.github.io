@@ -8,6 +8,17 @@ import status_sample as s
 
 
 class Sampling(unittest.TestCase):
+    def test_installed_pair(self):
+        import runpy
+        from shutil import copyfile
+        with TemporaryDirectory() as directory:
+            script = Path(directory)/'status_sample.py'
+            copyfile(s.__file__, script)
+            with self.assertRaises(FileNotFoundError):
+                runpy.run_path(str(script))
+            copyfile(s.CATALOG, script.with_name('services.json'))
+            self.assertEqual(runpy.run_path(str(script))['SERVICES'], s.SERVICES)
+
     def test_window_and_missing_minutes(self):
         with TemporaryDirectory() as directory:
             path = Path(directory)/'day.json'
@@ -16,6 +27,13 @@ class Sampling(unittest.TestCase):
             s.record(path,1540,'+?+-+')
             self.assertEqual(json.loads(path.read_bytes())['rows'],
                              [[101,'+++++'],[1539,'+++++'],[1540,'+?+-+']])
+
+    def test_reorder_and_missing_service(self):
+        with TemporaryDirectory() as directory:
+            path=Path(directory)/'day.json'
+            path.write_text(json.dumps({'keys':['tank','home','old'],'rows':[[100,'+-+']]}))
+            s.record(path,101,'+++++')
+            self.assertEqual(json.loads(path.read_bytes())['rows'][0],[100,'-??+?'])
 
     def test_blocked(self):
         with patch.object(s,'request',side_effect=PermissionError):

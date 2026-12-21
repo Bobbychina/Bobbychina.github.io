@@ -10,7 +10,15 @@ ROOT = 'https://bobbycn.cc'
 OUTPUT = Path('/var/www/portal/status-data/day.json')
 
 
+CATALOG = Path(__file__).resolve().with_name('services.json')
+if not CATALOG.exists() and Path(__file__).parent.name == 'tools':
+    CATALOG = Path(__file__).resolve().parents[1]/'status/services.json'
+SERVICES = json.loads(CATALOG.read_bytes())
+
+
 def request(path):
+    if not path.startswith('/') or path.startswith('//'):
+        raise ValueError('not a local service path')
     # No cookies, redirects, environment proxy, or curl config. Bound the full response.
     result = subprocess.run(['curl', '-q', '--noproxy', '*', '--max-time', '8',
                              '--max-filesize', '2097152', '--fail', '--silent',
@@ -24,8 +32,8 @@ def request(path):
 
 
 def tank():
-    config = json.loads(request('/games/tank-arena/api/config'))
-    board = json.loads(request('/games/tank-arena/api/leaderboard'))
+    config = json.loads(request(SERVICES['tank']['paths'][0]))
+    board = json.loads(request(SERVICES['tank']['paths'][1]))
     return (config['site'] is True and config['script'] is True and
             config['schedule']['matchesPerEntry'] == board['matchesPerEntry'] and
             isinstance(board['rows'], list) and
@@ -33,18 +41,21 @@ def tank():
 
 
 def blog():
-    health = json.loads(request('/api/blog/health'))
+    health = json.loads(request(SERVICES['blog']['paths'][0]))
     return (health['service'] == 'bobbycn-blog' and health['status'] == 'ok'
-            and isinstance(json.loads(request('/posts/latest.json')), list))
+            and isinstance(json.loads(request(SERVICES['blog']['paths'][1])), list))
 
 
-PROBES = {
-    'home': lambda: b'id="intro-title"' in request('/'),
+CHECKS = {
+    'home': lambda: b'id="intro-title"' in request(SERVICES['home']['paths'][0]),
     'blog': blog,
-    'games': lambda: b'id="hall-title"' in request('/games/'),
+    'games': lambda: b'id="hall-title"' in request(SERVICES['games']['paths'][0]),
     'tank': tank,
-    'racing': lambda: request('/games/racing3d/relay/health').strip() == b'oval-relay-v1',
+    'racing': lambda: request(SERVICES['racing']['paths'][0]).strip() == b'oval-relay-v1',
 }
+
+
+PROBES = {key: CHECKS[key] for key in SERVICES}
 
 
 def sample(probe):
@@ -61,13 +72,17 @@ def record(path, minute, results):
     history = {}
     if path.exists():
         previous = json.loads(path.read_bytes())
-        if previous['keys'] != keys:
-            raise ValueError('unexpected service order')
+        old = previous['keys']
+        if not old or not all(isinstance(k,str) for k in old) or len(set(old)) != len(old):
+            raise ValueError('invalid service identifiers')
         for t, codes in previous['rows']:
-            if type(t) != int or len(codes) != len(keys) or set(codes) - set('+-?'):
+            if type(t) != int or not isinstance(codes,str) or len(codes) != len(old) or set(codes) - set('+-?'):
                 raise ValueError('invalid history')
             if minute - 1440 < t <= minute:
-                history[t] = codes
+                by_id = dict(zip(old,codes))
+                history[t] = ''.join(by_id.get(k,'?') for k in keys)
+    if len(results)!=len(keys) or set(results)-set('+-?'):
+        raise ValueError('invalid results')
     history[minute] = results
     tmp = path.with_suffix('.tmp')
     tmp.write_text(json.dumps(dict(keys=keys, rows=sorted(history.items())),
