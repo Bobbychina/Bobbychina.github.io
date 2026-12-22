@@ -15,6 +15,11 @@
 <link rel="stylesheet" href="/assets/tidal.css?v=0e8b4e350d8b">
 <link rel="stylesheet" href="/assets/tidal-home.css?v=3ad48021d41c">
 <script src="/assets/agent-directory.js?v=3da05a5f867c" defer></script>
+<style>
+.intro-actions .text-link { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
+html:not([lang="zh-TW"]) .status-tw, html[lang="en"] .status-cn,
+html[lang="zh-TW"] .status-cn, html:not([lang="en"]) .status-en { display: none; }
+</style>
 </head>
 <body class="home-page"><div class="wrap">
 <header class="top site-header">
@@ -24,7 +29,7 @@
  </header>
 <main>
  <section class="home-intro" aria-labelledby="intro-title">
-  <div class="intro-copy"><p class="section-label" data-i18n="home.reset.kicker">个人站 / BOBBYCHINA</p><h1 id="intro-title" data-i18n-html="home.reset.title">游戏、工具，<br>还有一些<span>开发记录。</span></h1><p class="lead" data-i18n="home.reset.intro">你好，我是 Bobbychina。一名喜欢 Minecraft、做游戏和折腾工具的学生。这里放着我和伙伴们做的东西，以及开发过程中的记录。</p><div class="intro-actions"><a class="btn primary" href="/games/" data-i18n="home.cta.play">进游戏厅玩</a><a class="text-link" href="/posts/" data-i18n="home.reset.read">阅读文章 →</a></div></div>
+  <div class="intro-copy"><p class="section-label" data-i18n="home.reset.kicker">个人站 / BOBBYCHINA</p><h1 id="intro-title" data-i18n-html="home.reset.title">游戏、工具，<br>还有一些<span>开发记录。</span></h1><p class="lead" data-i18n="home.reset.intro">你好，我是 Bobbychina。一名喜欢 Minecraft、做游戏和折腾工具的学生。这里放着我和伙伴们做的东西，以及开发过程中的记录。</p><div class="intro-actions"><a class="btn primary" href="/games/" data-i18n="home.cta.play">进游戏厅玩</a><a class="text-link" href="/posts/" data-i18n="home.reset.read">阅读文章 →</a><a class="text-link" href="/status/"><span class="status-cn">服务状态 →</span><span class="status-tw">服務狀態 →</span><span class="status-en">Service status →</span></a></div></div>
  </section>
  <section id="games" class="home-section" aria-labelledby="games-title"><div class="section-heading"><div><p class="section-label" data-i18n="home.reset.playlabel">PLAY</p><h2 id="games-title" data-i18n="nav.games">游戏厅</h2></div><a class="text-link" href="/games/" data-i18n="home.reset.allgames">全部游戏 →</a></div>
   <div class="quick-games">
