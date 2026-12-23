@@ -136,7 +136,7 @@ for (const caller of ['assets/site.js', 'games/site-auth.js']) {
   update(resolve(root, caller), replaceOne(text(caller),
     /cookie-session\.js(?:\?v=[a-f0-9]+)?(?=')/, 'cookie-session.js?v=' + cookieVersion));
 }
-const scripts = ['assets/site.js','assets/blog.js','assets/chat.js','assets/resources.js',
+const scripts = ['assets/latest-posts.js','assets/site.js','assets/blog.js','assets/chat.js','assets/resources.js',
   'assets/agent-directory.js','easter-egg.js','mac-block.js','games/auth-config.js','games/site-auth.js',
   'games/site-saves.js','games/account.js','games/hall-account.js','games/showroom.js','games/feedback.js'];
 const versions = new Map(scripts.map(file=>[file, version(text(file))]));
