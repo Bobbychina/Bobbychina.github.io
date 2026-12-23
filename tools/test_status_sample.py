@@ -60,8 +60,29 @@ class Sampling(unittest.TestCase):
     def test_blog(self):
         health=b'{"service":"bobbycn-blog","status":"ok","writingProtocol":3}'
         for index, code in [(b'[]','+'),(b'<html>','-'),(b'{}','-')]:
-            with patch.object(s,'request',side_effect=[health,index]):
+            with patch.object(s,'request',side_effect=[health,index,
+                    b'<link rel="canonical" href="https://bobbycn.cc/posts/"><main class="journal-index"><span>0</span><ul class="journal-entries"></ul></main></html>']):
                 self.assertEqual(s.sample(s.blog),code)
+
+
+    def test_missing_list_body(self):
+        for body in [b'', b'<main></main>', b'<main class="journal-index"><span>1</span></main>']:
+            page = b'<link rel="canonical" href="https://bobbycn.cc/posts/">' + body + b'</html>'
+            with patch.object(s, 'request', side_effect=[b'{"service":"bobbycn-blog","status":"ok"}',b'[]',page]):
+                self.assertEqual(s.sample(s.blog), '-')
+
+    def test_article_chain(self):
+        health = b'{"service":"bobbycn-blog","status":"ok"}'
+        index = b'[{"slug":"demo"}]'
+        article = b'<link rel="canonical" href="https://bobbycn.cc/posts/demo/"><body data-slug="demo"><article data-i18n-ignore></article></body></html>'
+        for page, expected in [(article, '+'), (article[:-10], '-'), (b'home', '-'),
+                               (OSError(), '-'), (PermissionError(), '?')]:
+            with patch.object(s,'request',side_effect=[health,index,page]) as probe:
+                self.assertEqual(s.sample(s.blog), expected)
+                probe.assert_called_with('/posts/demo/')
+        with patch.object(s,'request',side_effect=[health,b'[{"slug":"../admin"}]']) as probe:
+            self.assertEqual(s.sample(s.blog), '-')
+            self.assertEqual(probe.call_count,2)
 
 
 if __name__ == '__main__':

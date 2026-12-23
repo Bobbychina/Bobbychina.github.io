@@ -2,6 +2,7 @@
 import concurrent.futures
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import time
@@ -42,8 +43,28 @@ def tank():
 
 def blog():
     health = json.loads(request(SERVICES['blog']['paths'][0]))
-    return (health['service'] == 'bobbycn-blog' and health['status'] == 'ok'
-            and isinstance(json.loads(request(SERVICES['blog']['paths'][1])), list))
+    if health['service'] != 'bobbycn-blog' or health['status'] != 'ok':
+        return False
+    index = json.loads(request(SERVICES['blog']['paths'][1]))
+    if not isinstance(index, list):
+        return False
+    # Zero published posts is valid after withdrawing the last article.
+    path = '/posts/'
+    if index:
+        slug = index[0]['slug']
+        if not isinstance(slug, str) or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9-]{0,119}', slug):
+            return False
+        path += slug + '/'
+    page = request(path)
+    canonical = f'<link rel="canonical" href="{ROOT}{path}">'.encode()
+    if canonical not in page or b'</html>' not in page:
+        return False
+    if index:
+        return b'<article ' in page and b'</article>' in page and f'data-slug="{slug}"'.encode() in page
+    main = re.search(rb'<main class="journal-index">(.*?)</main>', page, re.S)
+    return bool(main and b'<span>0</span>' in main[1]
+                and re.search(rb'<ul class="journal-entries">\s*</ul>', main[1])
+                and b'class="journal-entry"' not in main[1])
 
 
 CHECKS = {
