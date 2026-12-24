@@ -5,9 +5,9 @@
   else root.InkOnlineProtocol = api;
 })(typeof globalThis === 'object' ? globalThis : this, function () {
   'use strict';
-  const VERSION = 2;
+  const VERSION = 3;
   const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-  const CHARACTERS = Object.freeze({ nameless: '无名', panshan: '磐山', mingxiao: '鸣霄' });
+  const CHARACTERS = Object.freeze({ nameless: '无名', panshan: '磐山', mingxiao: '鸣霄', duchuan: '渡川', tingyu: '听雨' });
   const EDGES = ['jump', 'dive', 'dash', 'attackPress', 'heavy', 'skill2', 'ultimate'];
   function roomCode(value) {
     const code = String(value || '').trim().toUpperCase().replace(/[\s-]/g, '');

@@ -8,6 +8,7 @@ import threading
 import time
 import unittest
 import uuid
+from contextlib import closing
 import server
 
 def report(revision=1):
@@ -37,10 +38,16 @@ class TestReceiver(unittest.TestCase):
         self.assertEqual(self.request(first),204)
         self.assertEqual(self.request(second),204)
         self.assertEqual(self.request(first),204)
-        with sqlite3.connect(self.db) as c:
+        with closing(sqlite3.connect(self.db)) as c, c:
             rows=c.execute("SELECT revision,report FROM reports").fetchall()
         self.assertEqual(len(rows),1);self.assertEqual(rows[0][0],2)
         self.assertEqual(json.loads(rows[0][1]),second)
+    def test_compatible_opt_in_builds(self):
+        for build in ("2.1.3", "2.1.4", "2.1.5", "2.1.6", "3.0.0"):
+            with self.subTest(build=build):
+                self.assertEqual(self.request({**report(), "build": build}), 204)
+        self.assertEqual(self.request({**report(), "build": "unlisted"}), 400)
+
     def test_reject_private_fields_and_public_reads(self):
         data=report(); data["build"]="2.1.2"; self.assertEqual(self.request(data),400)
         data=report(); data["attempt"]["ip"]="192.0.2.1"
@@ -51,19 +58,19 @@ class TestReceiver(unittest.TestCase):
         self.assertEqual(self.request(report(),path="/another"),404)
         self.assertEqual(self.request(method="GET"),405)
         self.assertEqual(self.request({"body":"x"*9000}),413)
-        with sqlite3.connect(self.db) as c: self.assertEqual(c.execute("SELECT COUNT(*) FROM reports").fetchone()[0],0)
+        with closing(sqlite3.connect(self.db)) as c, c: self.assertEqual(c.execute("SELECT COUNT(*) FROM reports").fetchone()[0],0)
     def test_retention_and_cap(self):
         data=report();self.storage.append(data)
-        with sqlite3.connect(self.db) as c: c.execute("UPDATE reports SET received=?",(int(time.time())-server.RETENTION_SECONDS-10,))
+        with closing(sqlite3.connect(self.db)) as c, c: c.execute("UPDATE reports SET received=?",(int(time.time())-server.RETENTION_SECONDS-10,))
         self.storage.prune()
         old=server.MAX_ROWS; server.MAX_ROWS=2
         try:
             for _ in range(3): self.storage.append(report())
-            with sqlite3.connect(self.db) as c: self.assertEqual(c.execute("SELECT COUNT(*) FROM reports").fetchone()[0],2)
+            with closing(sqlite3.connect(self.db)) as c, c: self.assertEqual(c.execute("SELECT COUNT(*) FROM reports").fetchone()[0],2)
         finally: server.MAX_ROWS=old
         self.storage.prune()
-        with sqlite3.connect(self.db) as c: c.execute("DELETE FROM reports")
-        with sqlite3.connect(self.db) as c:self.assertEqual(c.execute("SELECT COUNT(*) FROM reports").fetchone()[0],0)
+        with closing(sqlite3.connect(self.db)) as c, c: c.execute("DELETE FROM reports")
+        with closing(sqlite3.connect(self.db)) as c, c:self.assertEqual(c.execute("SELECT COUNT(*) FROM reports").fetchone()[0],0)
     def test_rate_limit(self):
         self.http.bucket=0
         self.assertEqual(self.request(report()),429)

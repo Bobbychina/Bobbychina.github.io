@@ -7,3 +7,17 @@
 .connection-diagnostics{margin:14px 0 20px;padding:10px 0;border-top:1px solid var(--line)}.connection-diagnostics textarea{display:block;width:100%;resize:vertical;padding:10px;border:1px solid var(--line);background:#f7f4ec;color:var(--ink);font:12px/1.5 Consolas,monospace}.diagnostic-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px}.diagnostic-actions button{font-size:12px;min-height:36px;padding:6px 12px}
 
 .diagnostics-opt{margin-top:12px}
+
+.style-hint {font-size:13px;color:var(--muted);margin:12px 0 0;line-height:1.6}
+@media (min-width:751px) {
+  main:has(#room:not([hidden]) #battle:not([hidden])) {padding-top:8px}
+  main:has(#room:not([hidden]) #battle:not([hidden])) :is(.masthead,.status:not(.error),.room-bar .eyebrow) {display:none}
+  #room:has(#battle:not([hidden])) .room-bar {padding:5px 0 9px}
+  #room:has(#battle:not([hidden])) #invite-code {font-size:20px}
+  #battle .scoreboard {padding:8px 0}
+  #battle .score progress {margin:5px 0}
+  #battle .battle-footer {padding:6px 0}
+  #battle .battle-footer p {margin:0}
+  /* Reserve space for consent, room status, the scores and the action bar. */
+  #battle .arena {width:min(100%,calc((100dvh - 236px) * 16 / 9));min-width:320px;margin-inline:auto}
+}

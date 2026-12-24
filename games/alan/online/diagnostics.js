@@ -2,7 +2,7 @@
   'use strict';
   // Only explicit, finite categories are recorded. Never retain URLs, room IDs,
   // session tokens, names, SDP, candidate strings, IPs or raw exception messages.
-  const BUILD = '2.1.6';
+  const BUILD = '3.0.0';
   const EVENTS = new Set([
     'attempt','config-invalid','room-code-invalid','engine-start','engine-ready','engine-error','engine-timeout',
     'signal-start','signal-open','signal-error','signal-timeout','signal-disconnected','signal-reconnect',

@@ -5,6 +5,7 @@ import json
 import sqlite3
 import re
 import time
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 MAX_BODY = 8192
@@ -23,7 +24,7 @@ ATTEMPT_KEYS = {"attemptId", "role", "signal", "turnConfigured", "icePolicy", "w
 def validate(data):
     if not isinstance(data, dict) or set(data) != {"schema", "build", "revision", "attempt"}:
         return False
-    if type(data["schema"]) is not int or data["schema"] != 1 or data["build"] not in ("2.1.3", "2.1.4", "2.1.5", "2.1.6"):
+    if type(data["schema"]) is not int or data["schema"] != 1 or data["build"] not in ("2.1.3", "2.1.4", "2.1.5", "2.1.6", "3.0.0"):
         return False
     if type(data["revision"]) is not int or not 1 <= data["revision"] <= 1000000:
         return False
@@ -66,16 +67,16 @@ def validate(data):
 class Storage:
     def __init__(self, path):
         self.path = path
-        with sqlite3.connect(self.path) as conn:
+        with closing(sqlite3.connect(self.path)) as conn, conn:
             conn.execute("CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY, attempt_id TEXT UNIQUE NOT NULL, revision INTEGER NOT NULL, received INTEGER NOT NULL, report TEXT NOT NULL)")
             conn.execute("CREATE INDEX IF NOT EXISTS reports_received ON reports(received)")
         self.prune()
     def prune(self):
-        with sqlite3.connect(self.path) as conn:
+        with closing(sqlite3.connect(self.path)) as conn, conn:
             conn.execute("PRAGMA secure_delete=ON")
             conn.execute("DELETE FROM reports WHERE received < ?", (int(time.time()) - RETENTION_SECONDS,))
     def append(self, data):
-        with sqlite3.connect(self.path) as conn:
+        with closing(sqlite3.connect(self.path)) as conn, conn:
             conn.execute("PRAGMA secure_delete=ON")
             conn.execute("DELETE FROM reports WHERE received < ?", (int(time.time()) - RETENTION_SECONDS,))
             conn.execute("""INSERT INTO reports(attempt_id,revision,received,report) VALUES (?,?,?,?)

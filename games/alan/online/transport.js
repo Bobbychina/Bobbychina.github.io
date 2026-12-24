@@ -148,7 +148,7 @@
     }
     rejectConnection(connection, text) {
       connection.on('error', () => {});
-      const reject = () => { this.wire(connection, { type: 'rejected', text }); this.later(() => connection.close(), 200); };
+      const reject = () => { this.wire(connection, { type: 'rejected', text, v: connection.metadata?.v === 2 ? 2 : P.VERSION }); this.later(() => connection.close(), 200); };
       connection.open ? reject() : connection.once('open', reject);
       this.later(() => connection.close(), 5000);
     }
@@ -183,7 +183,7 @@
       const meta = connection.metadata;
       if (this.closed || this.epoch !== epoch || !meta || meta.v !== P.VERSION || !/^[0-9a-f]{32}$/.test(meta.session || '')) {
         if (!this.closed && this.epoch === epoch) this.diagnostics.record('incoming-rejected', 'version');
-        this.rejectConnection(connection, '联机版本不一致，请双方使用新版“线上联机.cmd”。'); return;
+        this.rejectConnection(connection, '联机版本不一致。请双方刷新墨狂网页，再创建房间。'); return;
       }
       if (this.guestToken && (meta.session !== this.guestToken || this.remote?.open || this.guestConnecting)) {
         this.diagnostics.record('incoming-rejected', 'busy');
@@ -309,7 +309,17 @@
         connection.on('open', () => { if (!this.closed && this.epoch === epoch && this.remote === connection) this.diagnostics.record('channel-open'); });
         let sawRoom = false, sawSnapshot = false;
         connection.on('data', value => {
-          if (this.epoch !== epoch || this.remote !== connection || !value || value.v !== P.VERSION) return;
+          if (this.epoch !== epoch || this.remote !== connection || !value) return;
+          if (value.type === 'rejected' && (!welcomed || value.v === P.VERSION)) {
+            const reason = value.v === P.VERSION ? value.text : '双方的论剑版本不同，请刷新页面后重新建房。';
+            this.diagnostics.record('welcome-rejected');
+            this.cancel(timer);
+            reject(new Error(reason));
+            this.close();
+            this.emit('failure', reason);
+            return;
+          }
+          if (value.v !== P.VERSION) return;
           if (this.handleLatency(connection, value)) return;
           this.lastReceiveAt = Date.now();
           if (value.type === 'welcome') {
@@ -321,11 +331,6 @@
             if (value.packet.type === 'room' && !sawRoom) { sawRoom = true; this.diagnostics.record('first-room'); }
             if (value.packet.type === 'snapshot' && !sawSnapshot) { sawSnapshot = true; this.diagnostics.record('first-snapshot'); }
             this.emit('packet', value.packet);
-          }
-          else if (value.type === 'rejected') {
-            this.diagnostics.record('welcome-rejected');
-            this.cancel(timer); this.everConnected = false; reject(new Error(value.text));
-            this.close(); this.emit('failure', value.text);
           }
         });
         connection.on('error', error => { if (!this.closed && this.epoch === epoch && this.remote === connection) this.diagnostics.error('channel-error', error); if (!welcomed) { this.cancel(timer); reject(error); } });

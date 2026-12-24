@@ -6,7 +6,7 @@
 
 const currentScript = document.currentScript;
 const scriptURL = currentScript && currentScript.src ? currentScript.src : location.href;
-const WORKER_URL = new URL('worker.js', scriptURL).href;
+const WORKER_URL = new URL('worker.js?v=3.0.0', scriptURL).href;
 
 const sockets = new Map();
 let worker = null;

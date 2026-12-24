@@ -2,15 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { EventEmitter } from 'node:events';
+import protocol from '../games/alan/online/protocol.js';
 import { webcrypto } from 'node:crypto';
 
 const latencySource=fs.readFileSync(new URL('../games/alan/online/latency.js', import.meta.url),'utf8');
 const diagnosticsSource = fs.readFileSync(new URL('../games/alan/online/diagnostics.js', import.meta.url), 'utf8');
 const source = fs.readFileSync(new URL('../games/alan/online/transport.js', import.meta.url), 'utf8');
-function setup() {
+function setup({ realTimers = false } = {}) {
   const delays = [];
-  const sandbox = { window: { crypto: webcrypto, InkOnlineLocal: { close() {} } }, EventTarget, CustomEvent, clearTimeout() {},
+  const sandbox = { window: { InkOnlineProtocol: protocol, crypto: webcrypto, InkOnlineLocal: { close() {} } }, EventTarget, CustomEvent, clearTimeout() {},
     setTimeout(callback, ms) { delays.push(ms); queueMicrotask(callback); } };
+  if (realTimers) Object.assign(sandbox, { setTimeout, clearTimeout });
   vm.runInNewContext(diagnosticsSource, sandbox);
   vm.runInNewContext(latencySource, sandbox);
   vm.runInNewContext(source, sandbox);
@@ -63,7 +66,7 @@ test('diagnostics track all retry stages without storing room IDs or arbitrary e
   d.record('unexpected-private-data', 'secret-pass');
   const serialized = d.export();
   const report = JSON.parse(serialized);
-  assert.equal(report.build, '2.1.6');
+  assert.equal(report.build, '3.0.0');
   assert.equal(report.attempts[0].signal, 'custom');
   assert.equal(report.attempts[0].turnConfigured, true);
   assert.equal(report.attempts[0].events.filter(e => e.event === 'lookup-retry').length, 2);
@@ -154,4 +157,67 @@ test('late response cannot mark a newer pending snapshot as sent',async()=>{
   assert.equal(d.uploadState,'sending');resolve[0](true);await Promise.resolve();await Promise.resolve();
   assert.notEqual(d.uploadState,'sent');resolve[1](true);
   for(let i=0;i<4;i++)await Promise.resolve();assert.equal(d.uploadState,'sent');
+});
+
+test('a rejected guest sees one failure even if the host speaks v2',async()=>{
+  for (const version of [2,protocol.VERSION]) {
+    const connection=Object.assign(new EventEmitter(),{close(){}});
+    const peer=Object.assign(new EventEmitter(),{connect:()=>connection,destroy(){}});
+    const { transport: t } = setup({ realTimers: true });
+    const reasons=[];
+    t.openPeer=async()=>peer;
+    t.getSession=()=>'0'.repeat(32);
+    t.addEventListener('failure',e=>reasons.push(e.detail));
+    const request=t.start('guest',{}, {},'ABCD234567');
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(connection.listenerCount('data'),1);
+    connection.emit('data',{v:version,type:'rejected',text:'房间已满'});
+    const reason=version===2?/双方的论剑版本不同/:/房间已满/;
+    await assert.rejects(request,reason);
+    assert.equal(reasons.length,1);
+    assert.match(reasons[0],reason);
+    assert.equal(t.closed,true);
+    assert.equal(t.timers.size,0);
+    const events=JSON.parse(t.diagnostics.export()).attempts[0].events;
+    assert.equal(events.filter(row=>row.event==='welcome-rejected').length,1);
+    assert.equal(t.diagnostics.uploadState,'disabled');
+  }
+});
+
+test('the v3 host sends a readable rejection to v2 without opening a seat',async()=>{
+  const {transport}=setup();
+  const packets=[];
+  const connection=Object.assign(new EventEmitter(),{
+    open:true,metadata:{v:2,session:'0'.repeat(32)},send(value){packets.push(value);},close(){}
+  });
+  transport.diagnostics.begin('host');
+  const before=transport.remote;
+  await transport.acceptGuest(connection,transport.epoch);
+  assert.equal(packets.length,1);
+  assert.equal(packets[0].v,2);
+  assert.equal(packets[0].type,'rejected');
+  assert.match(packets[0].text,/版本不一致/);
+  assert.equal(transport.remote,before);
+  const events=JSON.parse(transport.diagnostics.export()).attempts[0].events;
+  assert.ok(events.some(row=>row.event==='incoming-rejected' && row.value==='version'));
+});
+
+test('rejecting a reconnect clears the prior session without another retry', async () => {
+  const { transport } = setup({ realTimers: true });
+  const connection = Object.assign(new EventEmitter(), { close() { this.emit('close'); } });
+  transport.peer = Object.assign(new EventEmitter(), { connect: () => connection, destroy() {} });
+  transport.code = 'ABCD234567';
+  transport.everConnected = true;
+  transport.reconnectUntil = Date.now() + 10000;
+  transport.diagnostics.begin('guest');
+  const events = [];
+  for (const type of ['lost', 'failure']) transport.addEventListener(type, () => events.push(type));
+  const pending = transport.connectGuest(transport.epoch, true);
+  connection.emit('data', { v: protocol.VERSION, type: 'rejected', text: '座位已释放' });
+  await assert.rejects(pending, /座位已释放/);
+  assert.deepEqual(events, ['failure']);
+  assert.equal(transport.everConnected, false);
+  assert.equal(transport.remote, null);
+  assert.equal(transport.reconnectUntil, 0);
+  assert.equal(transport.timers.size, 0);
 });

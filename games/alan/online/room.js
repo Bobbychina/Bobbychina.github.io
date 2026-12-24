@@ -3,7 +3,7 @@
 
 const { Duel } = root.InkOnlineCombat;
 
-const CHARACTERS = Object.freeze(['nameless', 'panshan', 'mingxiao']);
+const CHARACTERS = Object.freeze(['nameless', 'panshan', 'mingxiao', 'duchuan', 'tingyu']);
 const EDGE_KEYS = Object.freeze([
   'jump',
   'dive',
@@ -173,7 +173,7 @@ class MatchRoom {
       return;
     }
     if (!CHARACTERS.includes(message.character)) {
-      this._error(slot, '只能选择无名、磐山或鸣霄');
+      this._error(slot, '只能选择无名、磐山、鸣霄、渡川或听雨');
       return;
     }
     this.players[slot].character = message.character;

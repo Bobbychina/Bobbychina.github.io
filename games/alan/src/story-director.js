@@ -53,7 +53,7 @@
     const frame=timeline.sample(scene.shots,game.storyTime);
     const key=`${game.runId}:${game.state}:${frame.index}`;
     if(lastCaption!==key){
-      view.meta.textContent=`追影山河 / ${String(game.levelIndex+1).padStart(2,'0')} · ${game.level.title} / ${game.state==='intro'?'入境':'余波'}`;
+      view.meta.textContent=`${game.levelIndex>=9?"逆水寻灯":"追影山河"} / ${String(game.levelIndex%9+1).padStart(2,'0')} · ${game.level.title} / ${game.state==='intro'?'入境':'余波'}`;
       view.speaker.textContent=frame.shot.speaker;
       view.words.textContent=frame.shot.text;lastCaption=key;
     }

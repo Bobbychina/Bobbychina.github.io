@@ -1,8 +1,9 @@
 (function(root){
 "use strict";
 const {InkGame}=root.InkOnlineEngine;
+root.InkRiverCombat.install(InkGame);
 const EDGE=["jump","dive","dash","attackPress","heavy","skill2","ultimate"];
-const NAMES={nameless:"无名",panshan:"磐山",mingxiao:"鸣霄"};
+const NAMES={nameless:"无名",panshan:"磐山",mingxiao:"鸣霄",duchuan:"渡川",tingyu:"听雨"};
 const STEP=1/60;
 "use strict";
 
@@ -44,6 +45,7 @@ class Duel {
         'groundY': 0x244,
         'ceiling': 0x1c2
       }, _0x19b888['platforms'] = [], _0x19b888['hazards'] = [], _0x19b888["gates"] = [], _0x19b888["checkpoints"] = [], _0x19b888['state'] = "playing", _0x19b888["energy"] = 0x64, _0x19b888['effects'] = [], _0x19b888['particles'] = [], _0x19b888["cameraX"] = 0x0;
+      _0x19b888.isDuel = true;
       const _0x269494 = _0x19b888["player"];
       Object["assign"](_0x269494, {
         'x': _0x1dd241 ? 0x352 : 0x1ae,
@@ -63,6 +65,7 @@ class Duel {
         if (this['over'] || _0xbdd1dd['hp'] <= 0x0 || _0xbdd1dd["invulnerable"] > 0x0 || ["ult", "x_ult"]['includes'](_0xbdd1dd["action"])) return !0x1;
         const _0x187940 = this["games"][0x1 - _0x1dd241],
           _0x115228 = _0xbdd1dd["action"];
+        if (root.InkRiverCombat.deflect(_0x187940)) return false;
         if (!_0x3231c2(_0xbdd1dd, _0x20c1c2, _0x52213b)) return !0x1;
         if (_0x187940["chainWindow"] = 0x0, _0x187940['buffer'] = null, _0x187940["combo"] = 0x0, _0x187940["hitsTaken"]++, _0x187940["energy"] = Math['min'](0x64, _0x187940["energy"] + (_0x20c1c2["noEnergy"] || _0x52213b["light"] ? 0x0 : 0x4)), _0x52213b["keepHeld"] || (_0xbdd1dd["held"] = !0x1, _0xbdd1dd['hp'] > 0x0 && _0x19b888["set"](_0xbdd1dd, _0xbdd1dd['z'] > _0x19b888["groundHeight"](_0xbdd1dd) || _0x20c1c2["launch"] ? "hurtAir" : "hurt"), "hurt" === _0xbdd1dd["action"] && (_0xbdd1dd["actionTime"] = Math['max'](0x0, 0.3 - Math["min"](0.3, _0xbdd1dd["stun"] || _0x20c1c2['stun'] || 0.22)))), _0xbdd1dd["escapePending"] = !0x1, _0x20c1c2['interrupt'] && InkGame["MOVES"][_0x115228]) {
           if (_0x187940["effects"] = _0x187940["effects"]["filter"](_0x3a320c => _0x3a320c["source"] !== _0xbdd1dd), _0x19b888['fx']('interrupt', _0xbdd1dd['x'], 0x244 - _0xbdd1dd['z'] - 0x44 * _0xbdd1dd["visualScale"] / 0.6, 0.32), _0xbdd1dd["ultTargets"]) {

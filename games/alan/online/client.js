@@ -326,6 +326,13 @@
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
+  function describeStyle() {
+    const blurb={duchuan:'渡川　枪尖命中增伤，J 挑枪，I 追刺，L 贯江。',tingyu:'听雨　J 迎击反打（论剑 180），I 飞伞两击，L 伞阵。'}[$('character').value];
+    $('styleHint').textContent=blurb||'';
+    $('styleHint').hidden=!blurb;
+  }
+  $('character').addEventListener('change',describeStyle);
+  describeStyle();
   const hash = new URLSearchParams(location.hash.slice(1));
   if (P.roomCode(hash.get('room'))) $('room-code').value = P.roomCode(hash.get('room'));
   window.InkOnline = Object.freeze({ version: window.InkOnlineBuild, transport, get room() { return room; }, get snapshot() { return snapshot; }, get route() { return route; } });
