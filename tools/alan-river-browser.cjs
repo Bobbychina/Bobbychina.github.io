@@ -86,14 +86,26 @@ async function versus(tab, shot) {
   });
   await new Promise(ok=>signal.listen(0,'127.0.0.1',ok));
   try {
-    const host=await tab(),guest=await tab();
+    const host=await tab(1280,720),guest=await tab();
     for(const p of [host,guest]){
       p.setDefaultTimeout(15000);
       await p.addInitScript(()=>{const RTC=RTCPeerConnection;window.RTCPeerConnection=class extends RTC{constructor(opts){super({...opts,iceServers:[]});}};});
-      await p.goto(url+'online/');await p.click('#connection-settings summary');await p.fill('#signal-url','http://127.0.0.1:'+signal.address().port);
+      await p.goto(url+'online/');
+      assert.equal(await p.locator('#diagnostics-auto').isChecked(),false);
+      assert.equal(await p.locator('#managed-turn-panel').isHidden(),true);
+      const build=await p.locator('meta[name=ink-online-version]').getAttribute('content');
+      assert.equal(build,'3.0.0');
+      assert.equal(await p.evaluate(()=>InkOnline.version),build);
+      for(const selector of ['#character','#room-character']) {
+        const roster=await p.locator(selector+' option').evaluateAll(list=>list.map(el=>el.value));
+        assert.deepEqual(roster,['nameless','panshan','mingxiao','duchuan','tingyu']);
+      }
+      await p.click('#connection-settings summary');await p.fill('#signal-url','http://127.0.0.1:'+signal.address().port);
       await p.click('#connection-settings summary');
     }
     await host.selectOption('#character','duchuan');await guest.selectOption('#character','tingyu');
+    assert.match(await host.locator('#styleHint').innerText(),/渡川/);
+    assert.match(await guest.locator('#styleHint').innerText(),/听雨/);
     await host.click('#create');await host.locator('#invite-code').waitFor();
     const code=await host.evaluate(()=>InkOnline.transport.code);
     await guest.fill('#room-code',code);await guest.click('#join');
@@ -102,6 +114,17 @@ async function versus(tab, shot) {
     await host.selectOption('#room-character','duchuan');await guest.waitForFunction(()=>InkOnline.room.players[0].character==='duchuan');
     for(const p of [host,guest])await p.click('#ready');
     await guest.waitForFunction(()=>InkOnline.room?.state==='playing'&&!!InkOnline.snapshot);
+    for (const p of [host,guest]) {
+      await p.waitForFunction(()=>InkOnline.transport.latency.result().p95!==null);
+      assert.ok(await p.locator('#surrender').evaluate(el=>el.getBoundingClientRect().bottom<=window.innerHeight));
+      assert.match(await p.locator('#latency-status').innerText(),/RTT/);
+      assert.equal(await p.evaluate(()=>InkOnline.transport.diagnostics.uploadState),'disabled');
+    }
+    const report=await guest.evaluate(()=>JSON.parse(InkOnline.transport.diagnostics.export()));
+    const events=report.attempts.at(-1).events.map(row=>row.event);
+    for (const event of ['welcome-received','first-room','first-snapshot']) {
+      assert.equal(events.filter(key=>key===event).length,1);
+    }
     const read=p=>p.evaluate(()=>InkOnline.snapshot.players.map(a=>[a.character,Math.round(a.hp),Math.round(a.x),a.action]));
     let first=await read(host);console.log('start',first);assert.deepEqual(first.map(a=>a.slice(0,2)),[['duchuan',280],['tingyu',230]]);
     await shot(host,'duel');await host.keyboard.press('i');await guest.waitForFunction(()=>InkOnline.snapshot.players[0].x>620);await guest.keyboard.press('i');

@@ -13,6 +13,7 @@ const js=buildSync({
 const icon='data:image/svg+xml;base64,'+Buffer.from(read('bridge.svg')).toString('base64')
 const html=read('index.html')
   .replace('./bridge.svg',icon)
+  .replace('./impact.wav','data:audio/wav;base64,'+fs.readFileSync(path.join(dir,'impact.wav')).toString('base64'))
   .replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+read('style.css')+'</style>')
   .replaceAll('href="../"','href=""')
   .replace('data-i="back">游戏厅','id="restart">回到屋顶')

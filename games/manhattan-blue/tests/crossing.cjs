@@ -1,11 +1,12 @@
 // Continuous DUMBO - Manhattan - DUMBO loop. Only browser input, no quick starts.
-module.exports=async({page,game,ready,click,press,wait,delay,down,up,photo,state,report,clear,stats,assert})=>{
+module.exports=async({page,game,ready,click,turn,keyboardOnly,press,wait,delay,down,up,photo,state,report,clear,stats,assert})=>{
   await page.goto(game)
   report.env=await ready()
   await click();await press('h')
   const {width,height}=page.viewportSize()
   let mx=width/2,my=height/2
   const look=async (yaw,pitch=-.05)=>{
+    if(keyboardOnly)return turn(yaw,pitch)
     const s=await state()
     const delta=yaw-s.yaw
     mx+=Math.round(Math.atan2(Math.sin(delta),Math.cos(delta))/.00215)
@@ -36,6 +37,16 @@ module.exports=async({page,game,ready,click,press,wait,delay,down,up,photo,state
     await clear()
     await down('Shift');await down('w')
     try{
+      if(keyboardOnly && Math.hypot(x-a.x,z-a.z)>140){
+        while(true){
+          const current=await state()
+          if(Math.hypot(x-current.x,z-current.z)<98)break
+          await look(Math.atan2(x-current.x,current.z-z))
+          await delay(880)
+          if(Math.hypot(x-current.x,z-current.z)>=Math.hypot(x-a.x,z-a.z)+3)throw Error('Route drift')
+          if(current.tick-a.tick>Math.hypot(x-a.x,z-a.z)*13+500)throw Error('Blocked route')
+        }
+      }
       await wait(([x,z])=>Math.hypot(read().x-x,read().z-z)<1.39,[x,z],Math.hypot(x-a.x,z-a.z)*85+3600)
     }catch(e){await log('blocked '+label);throw e}
     await up('w');await up('Shift')
@@ -84,7 +95,16 @@ module.exports=async({page,game,ready,click,press,wait,delay,down,up,photo,state
   await down('Shift');await down('w')
   await wait(()=>read().z< -518)
   await up('w');await up('Shift')
+  // Catch the roof we just left. A straight 24 m drop is now fatal.
+  if(keyboardOnly)await press('p')
+  await look(Math.PI,.68)
+  if(keyboardOnly)await press('p')
+  await wait(()=>read().y<11)
+  await down('e')
+  await wait(()=>read().anchor&&read().vy> -13)
+  await up('e')
   await wait(()=>read().y===0&&read().vz===0)
+  assert.ok((await state()).health>0)
   await run(-310,-524,'Return to street',0)
   await run(-508,-524,'Westbound',0)
   await run(-508,-241,'Seaport',0)
