@@ -7,8 +7,16 @@ varying vec3 P,N,C;
 varying vec2 U;
 varying float K;
 void main(){
-  P=(modelMatrix*vec4(position,1.)).xyz;
-  C=color;K=kind;N=mat3(modelMatrix)*normal;U=uv;
+  #ifdef USE_INSTANCING
+    P=(instanceMatrix*vec4(position,1.)).xyz;
+    C=instanceColor;K=0.;
+    mat3 basis=mat3(instanceMatrix);
+    N=basis*(normal/vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2])));
+  #else
+    P=(modelMatrix*vec4(position,1.)).xyz;
+    C=color;K=kind;N=mat3(modelMatrix)*normal;
+  #endif
+  U=uv;
   gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 }`
 const shared=`
@@ -125,6 +133,9 @@ void main(){
     c+=vec3(.38,.47,.55)*fres*.54;
   }
   vec3 col=c*lighting;
+  #ifdef USE_INSTANCING
+    col+=c*vec3(.255,.236,.205)+.053*fres;
+  #endif
   if(k==3||k==6||k==11){
     vec3 pane=texture2D(atlas,U).rgb;
     vec3 R=reflect(-V,m);

@@ -1,4 +1,5 @@
-import {Runner,target,step} from './motion.js'
+import {Crowd} from './crowd.js'
+import {Runner,target,step,respawnDelay} from './motion.js'
 import {viewpoints} from './geography.js'
 import {createView} from './view.js'
 import {fieldAudio} from './audio.js'
@@ -13,7 +14,15 @@ const strings={
   name:['曼哈顿蓝调','曼哈頓藍調','Manhattan Blue'],
   back:['游戏厅','遊戲廳','Arcade'],keys:['操作','操作','Controls'],
   loading:['正在铺设街道…','正在鋪設街道…','Loading the waterfront…'],
-  ready:['点击画面，按 W 起跑。瞄准屋沿按住左键摆荡。按 2 上桥，按 3 从曼哈顿起跑。','點擊畫面，按 W 起跑。瞄準屋沿按住左鍵擺盪。按 2 上橋，按 3 從曼哈頓起跑。','Click to look. W to run. Hold left click on a rooftop. 2 for the bridge, 3 for Manhattan.'],
+  ready:['点击画面，按 W 起跑。左键摆荡，右键射丝，按 ? 查看操作。','點擊畫面，按 W 起跑。左鍵擺盪，右鍵射絲，按 ? 查看操作。','Click to look. W to run. Hold left to swing, right to fire silk. Press ? for controls.'],
+  trigger:['右键 / Q','右鍵 / Q','Right click / Q'],
+  silk:['瞄准行人，准星变蓝时射丝','瞄準行人，準星變藍時射絲','Aim at a passerby. Fire silk when the reticle turns blue.'],
+  people:['显示或隐藏行人','顯示或隱藏行人','Show or hide pedestrians'],
+  empty:['行人已隐藏','行人已隱藏','Pedestrians hidden'],
+  busy:['行人已显示','行人已顯示','Pedestrians visible'],
+  hp:['生命值','生命值','Health'],
+  down:['你已倒下','你已倒下','You fell'],
+  retry:['即将返回安全落点　按 R 立即复活','即將返回安全落點　按 R 立即復活','Returning to safety. Press R to respawn now.'],
   move:['移动，方向键也能转头','移動，方向鍵也能轉頭','Move. Arrow keys look around.'],
   sprint:['按住冲刺、翻栏，斜贴墙面短跑','按住衝刺、翻欄，斜貼牆面短跑','Sprint, vault, run along a wall at an angle'],
   jump:['跳跃。迎向边沿或梯子按住攀爬','跳躍。迎向邊沿或梯子按住攀爬','Jump. Hold into a ledge or ladder to climb.'],
@@ -24,7 +33,7 @@ const strings={
   zoom:['按住拉近 / 切换声音','按住拉近 / 切換聲音','Hold to zoom / Toggle sound'],
   reset:['安全落点 / 开场屋顶','安全落點 / 開場屋頂','Last safe spot / Starting roof'],
   esc:['释放鼠标 / 操作说明','釋放滑鼠 / 操作說明','Free cursor / Controls'],
-  hint:['金环标出实际挂点，沿屋沿移动准星就能换位置。按 S 放绳。朝墙按住 W 和空格可接翻上。桥面抬头也能勾住主缆。','金環標出實際掛點，沿屋沿移動準星就能換位置。按 S 放繩。朝牆按住 W 和空白鍵可接翻上。橋面抬頭也能勾住主纜。','Aim along a roofline or bridge cable. S pays out line. Hold W and Space toward the wall to climb over the edge.'],
+  hint:['金环标出挂点，按 S 放绳。下坠时及时挂索减速可以减伤。6 秒没受伤就开始回血，倒地 3 秒后自动复活。','金環標出掛點，按 S 放繩。下墜時及時掛索減速可以減傷。6 秒沒受傷就開始回血，倒地 3 秒後自動復活。','The gold ring marks a grip. S pays out line. Slow your descent to cushion hard falls. Health recovers after 6 seconds without damage. Respawn takes 3 seconds.'],
   paused:['观景中，按 P 继续','觀景中，按 P 繼續','Looking around. P to resume.'],
   resume:['点击画面继续','點擊畫面繼續','Click to resume'],
   drag:['按住右键转头，用 E 挂索','按住右鍵轉頭，用 E 掛索','Right drag to look. Hold E to swing.'],
@@ -36,19 +45,29 @@ document.documentElement.lang=en?'en':tw?'zh-TW':'zh-CN'
 document.title=label('name')
 for(const el of document.querySelectorAll('[data-i]'))el.textContent=label(el.dataset.i)
 canvas.setAttribute('aria-label',document.title)
+const crowd=new Crowd()
+const health=$('health'),damage=$('damage'),lost=$('lost'),dot=$('dot')
+health.setAttribute('aria-label',label('hp'))
 const keys=new Set(),events=[]
+function clearInput(){
+  keys.clear()
+  ctrl.x=ctrl.z=0
+  ctrl.sprint=ctrl.hold=ctrl.brake=false
+  crowd.shot=null
+}
 const p=new Runner((k,v)=>{
-  if(k==='recover'){
-    keys.clear()
-    ctrl.x=ctrl.z=0
-    ctrl.sprint=ctrl.hold=ctrl.brake=false
-  }else audio.play(k,v)
+  if(k==='recover'||k==='respawn'||k==='death'){
+    clearInput()
+    if(k==='death')audio.play(k)
+    else {audio.stopFault();rememberPose()}
+  }else if(k!=='hurt')audio.play(k,v)
   if(k!=='step'){events.push([k,Math.round(tick*step*100)/100]);if(events.length>24)events.shift()}
 })
 // Keep high-refresh displays moving between the fixed physics samples.
 const prev={},pose={}
 function rememberPose(){prev.x=p.x;prev.y=p.y;prev.z=p.z}
 rememberPose()
+crowd.tick(p,0)
 let yaw=0,pitch=.036,fov=54,started=false,frozen=false,suspended=false,locked=false,drag=false
 let last=performance.now(),elapsed=0,tick=0,acc=0,pulse=0,aim,view
 const down=k=>keys.has(k)
@@ -76,11 +95,23 @@ function begin(){
   audio.start()
 }
 function orient(dx,dy){
+  if(p.death)return
   const sensitivity=.00215*(down('KeyF')?.52:1)
   yaw+=dx*sensitivity;pitch=clampPitch(pitch-dy*sensitivity)
 }
 function cast(){
   if(!paused() && !p.rope)p.attach(target(p,yaw,pitch,fov,innerWidth/innerHeight))
+}
+function shoot(){
+  if(!paused() && crowd.fire(p,yaw,pitch))audio.play('hook')
+}
+function reset(home,point){
+  clearInput()
+  audio.stopFault()
+  p.reset(home,point)
+  crowd.tick(p,0)
+  rememberPose()
+  frozen=false;notice('')
 }
 function halt(){
   keys.clear();p.release()
@@ -92,7 +123,10 @@ $('help').onclick=()=>help(guide.hidden)
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onmousedown=e=>{
   if(!view)return
-  if(e.button===2){begin();drag=true;return}
+  if(e.button===2){
+    if(locked){shoot();return}
+    begin();drag=true;return
+  }
   if(e.button!==0)return
   const wasLive=locked && !paused()
   begin()
@@ -126,18 +160,28 @@ addEventListener('keydown',e=>{
   if(/^Digit[1-4]$/.test(k)){
     if(!started||suspended)begin()
     const point=viewpoints[Number(k.at(-1))-2]
-    p.reset(true,point);rememberPose()
+    reset(true,point)
     yaw=point?.yaw??0;pitch=point?-.075:.036
-    frozen=false;notice('');return
+    return
   }
-  if(!/^(Key[WASDEFRP]|Home|Space|Arrow.+|Shift.+)$/.test(k))return
+  if(k==='KeyN'){
+    crowd.enabled=!crowd.enabled
+    crowd.shot=null
+    if(crowd.enabled)crowd.tick(p,0)
+    else crowd.active.length=0
+    notice(crowd.enabled?'busy':'empty',1300)
+    return
+  }
+  if(!/^(Key[WASDEFRPQ]|Home|Space|Arrow.+|Shift.+)$/.test(k))return
   if(!started||suspended)begin()
   if(k==='KeyP'){frozen=!frozen;notice(frozen?'paused':'');return}
   if(k==='KeyR'||k==='Home'){
-    p.reset(k==='Home');rememberPose()
+    reset(k==='Home')
     if(k==='Home'){yaw=0;pitch=.036}
-    frozen=false;notice('');return
+    return
   }
+  if(p.death)return
+  if(k==='KeyQ'){shoot();return}
   keys.add(k)
   if(!paused()&&k==='Space')p.jump()
   if(k==='KeyE')cast()
@@ -160,7 +204,9 @@ function update(dt){
     acc+=dt
     while(acc>=step){
       rememberPose()
-      p.tick(ctrl);tick++;acc-=step
+      p.tick(ctrl)
+      crowd.tick(p)
+      tick++;acc-=step
       if(Math.hypot(p.x-prev.x,p.y-prev.y,p.z-prev.z)>.6)rememberPose()
     }
     elapsed+=dt
@@ -168,8 +214,26 @@ function update(dt){
   const wanted=down('KeyF')?35:!started?54:reduced?64:63+Math.min(5,Math.hypot(p.vx,p.vz)*.22)
   fov+=(wanted-fov)*(1-Math.exp(-dt*6))
   audio.update(p,paused())
-  aim=!p.rope && started?target(p,yaw,pitch,fov,innerWidth/innerHeight):null
-  $('dot').hidden=!started||!guide.hidden||suspended
+  aim=!p.death && !p.rope && started?target(p,yaw,pitch,fov,innerWidth/innerHeight):null
+  dot.hidden=!started||!guide.hidden||suspended||!!p.death
+  dot.classList.toggle('focus',!dot.hidden && !!crowd.pick(p,yaw,pitch))
+  const hp=Math.ceil(p.hp)
+  health.hidden=!started||!guide.hidden||suspended
+  if(health.getAttribute('aria-valuenow')!==String(hp)){
+    health.setAttribute('aria-valuenow',hp)
+    health.classList.toggle('low',hp<=35)
+    $('hp').textContent=hp
+    $('level').style.transform='scaleX('+hp/100+')'
+  }
+  const age=p.death?respawnDelay-p.death:0
+  const dip=Math.min(1,age/(reduced?.24:.61))
+  pose.collapse=dip*dip*(3-2*dip)
+  pose.roll=reduced?0:-.92
+  lost.hidden=!p.death||age<.58||!guide.hidden||suspended
+  const red=p.death?Math.min(1,.36+age*1.24):Math.max(0,(p.hurt-5.14)*.91)
+  damage.hidden=red===0
+  damage.classList.toggle('fatal',!!p.death)
+  if(red>0)damage.style.opacity=red.toFixed(3)
   document.querySelector('nav').hidden=locked&&!suspended
 }
 function frame(t){
@@ -182,13 +246,15 @@ function frame(t){
   pose.land=reduced?0:p.land
   pose.stepOffset=p.stepOffset
   pose.rope=p.rope
-  view.draw(pose,yaw,pitch,fov,elapsed,aim,$('marker'))
+  view.draw(pose,yaw,pitch,fov,elapsed,aim,$('marker'),crowd)
   requestAnimationFrame(frame)
 }
 // Read-only snapshot for the browser regression runner. No test control paths.
 export function snapshot(){
   const {x,y,z,vx,vy,vz,onGround,mode,rope,safe}=p
   return {x,y,z,vx,vy,vz,onGround,mode,safe:{...safe},anchor:rope&&{...rope.a},aim:aim&&{...aim},
+    health:Math.ceil(p.hp),death:p.death,collapse:pose.collapse,people:crowd.snapshot(),
+    silk:crowd.shot&&{age:crowd.shot.age,hit:crowd.shot.match?.person.id??null},
     started,locked,frozen,paused:paused(),yaw,pitch,fov,tick,events:events.map(a=>a.slice())}
 }
 function fail(){

@@ -12,6 +12,18 @@
 
 直接瞄准可见屋沿，左右移动准星，金环就跟着落在相应位置。从上方能看见屋顶时也可以直接勾住屋面。按住左键或 E 收绳，松开保持惯性。需要翻上时朝墙按住 W 和空格。沿桥主缆也能选点。可选的屋面和主缆距离上限 112 米，吊臂和水塔灯的辅助选点为 73 米。墙体、桥面和屋顶设备会遮挡绳索。
 
+## 街上的行人和丝线
+
+两岸街头有行人。点击画面锁定鼠标后，用右键射丝。键盘用 Q，无需先锁定鼠标。瞄准可见的行人时，准星出现蓝圈，金环仍专门指示摆荡位置。射程 68 米，间隔约 0.36 秒。可以在摆荡中发射，也可以连续命中同一个人。N 暂时隐藏所有行人并停用射丝，再按一次恢复。行人不会挡住玩家或反击，也没有得分和任务。
+
+行走和布娃娃使用同一套 15 关节骨架。命中时丝线缠住外套，身体受冲量翻滚，触地后起身，绕过车辆回到人行道。人物沿临街路段往返，远处只更新路线上位置。布娃娃按 120 Hz 模拟，躯干和四肢用距离约束连接。碰撞按关节球与街头主要实体近似，细小构件和其他行人没有完整碰撞。
+
+## 生命与坠落
+
+开局 100 点生命。落地时只按向下的速度结算一次，16 米/秒以内无伤，30 米/秒起满血也会死亡。其间的伤害逐渐升高，带着横向速度落到楼顶可以减伤。开场直冲过女儿墙落到路面后剩 64 点。先用挂绳减速再落地更安全。连续 6 秒没受伤后，每秒恢复 9 点生命。
+
+死亡时绳索脱开，视角下沉，电流音响起，画面变红。过 3 秒自动满血回到上次安全落点，期间按 R 可以立即复活。P 会暂停模拟。选择系统减少动态效果时会取消倒地侧倾。落水仍直接回到安全位置。
+
 ## 第一次摆荡
 
 点击画面接管鼠标。正对桥塔按住 Shift 和 W，翻过开场屋顶的女儿墙。踏上湿路后抬头，对准前方右侧越过楼顶的吊臂，等金色圆环套住灯。按住左键，身体离地后可以松开 W。越过吊臂下方、视线升到对面楼的上层窗户时松开左键，让惯性把你送上水街另一侧的屋顶。过早松手会落回街面，过晚会往回荡。也能在街上面对消防梯，按住 W 和空格直接爬上楼。
@@ -23,6 +35,8 @@
 | Shift | 冲刺、越过低障碍。跳起后斜贴墙面可短暂墙跑 |
 | 空格 | 起跳、墙跑时蹬离。迎向楼沿或消防梯时按住抓边或攀爬 |
 | 左键或 E | 对准屋面、屋沿、主缆或吊臂，按住挂索、松开释放。S 放绳，A 和 D 调方向 |
+| 右键或 Q | 朝行人射丝。鼠标未锁定时右键仍用于拖动转头，射丝用 Q |
+| N | 隐藏或显示行人 |
 | P、H、F | 原地定格并转头、隐藏界面、按住拉近 |
 | R、Home | 上次安全站立点、开场屋顶 |
 | M、?、Esc | 切换声音、操作说明、释放鼠标以返回游戏厅 |
@@ -32,7 +46,7 @@
 - 以 Front Street、Washington Street、Water Street 和滨水步道为骨架。华盛顿街向北望曼哈顿大桥，向西看下曼哈顿与布鲁克林大桥。参考了[街景照片](https://commons.wikimedia.org/wiki/File:Manhattan_Bridge_from_Washington_Street,_Dumbo,_Brooklyn,_New_York.jpg)、[公园滨水区](https://brooklynbridgepark.org/places-to-see/main-street/)和[纽约市交通局的桥梁资料](https://home4.nyc.gov/html/dot/html/infrastructure/manhattan-bridge.shtml)。照片没有打进游戏。街廓、桥跨、河宽和远景比例为构图及跑酷压缩。商户名称与楼面装饰为创作。
 - 曼哈顿端参考[纽约市交通局的两岸说明](https://www.nyc.gov/html/dot/html/infrastructure/manhattan-bridge.shtml)和[双桥区滨水示意图](https://www.nyc.gov/assets/lmcr/downloads/pdf/20230724_BMCR_SANDTWOBR_CB1_LMCR_Update_v3.pdf#page=5)。街区组合、商铺、桥头楼梯、街牌与高度为游戏构图服务，不是逐门牌测绘。
 - `geography.js` 给出两岸地块、桥面、桥缆曲线和楼群。`grapple.js` 用视线与屋面、女儿墙和桥缆的交点选取挂索位置。碰撞网格负责查找绳索经过的遮挡物。`layout.js` 提供静态建筑、吊臂、消防梯和碰撞布局。`motion.js` 每秒 120 步，渲染帧间插值。挂索按当前视角和遮挡选点，用只产生拉力的弹性绳和收绳速度控制起荡。跌入河中或掉出场地会回到最近安全点，并清除当前按键，防止反复跌落。
-- `geometry.js`、`streets.js`、`river.js`、`park.js` 和 `wrist.js` 构建手套、街景和远景。`materials.js`、`shaders.js` 和 `view.js` 负责程序材质、固定日照阴影和实时镜面反射。`audio.js` 用 Web Audio 合成脚步、风声和收索声。第三方运行库 Three.js 0.179.1 随 `vendor/LICENSE` 提供。
+- `geometry.js`、`streets.js`、`river.js`、`park.js` 和 `wrist.js` 构建手套、街景和远景。`materials.js`、`shaders.js` 和 `view.js` 负责程序材质、固定日照阴影和实时镜面反射。`audio.js` 负责脚步、风声和收索声，`impact.wav` 是 Sound 生成的原创电流短音。第三方运行库 Three.js 0.179.1 随 `vendor/LICENSE` 提供。
 - 使用手工街区布局与程序细节，窗户、店铺和屋顶设施有复用。精细碰撞集中在可玩区的主实体。消防梯踏板允许从下方穿过并从上方落脚。小装饰、远景楼和桥上列车没有逐件碰撞。
 - 注册在 `catalog/manhattan-blue.json`。游戏厅沿用原站根目录约定，资源页在 `assets/games/screens/`，只有进入游戏时请求游戏模块。游戏内用相对 URL，左上角返回上一级。三语文案通过旧站现有键和版本生成器更新，未启用账号接入。
 
@@ -44,7 +58,9 @@
 node tools/build-pages.mjs --check
 node tools/sync-auth-shell.mjs
 node tools/i18n-check.mjs
-node --test games/manhattan-blue/tests/physics.test.mjs
+node --test games/manhattan-blue/tests/*.test.mjs
+node games/manhattan-blue/tests/browser.cjs OUT keys
+node games/manhattan-blue/tests/browser.cjs OUT crowd
 node games/manhattan-blue/tests/browser.cjs OUT hall
 node games/manhattan-blue/tests/browser.cjs OUT tour
 node games/manhattan-blue/tests/browser.cjs OUT waterfront
@@ -57,6 +73,15 @@ node games/manhattan-blue/tests/offline.cjs OUT/game.html OUT
 ```
 
 `OUT` 代表已有的仓库外输出目录。浏览器脚本可通过 `PLAYWRIGHT_MODULE`、`BROWSER_EXE` 和 `PREVIEW_ROOT` 指定已有的 Playwright、Chromium 和解包后的站点目录，默认以 1920×1080 运行。单文件工具可用 `ESBUILD_MODULE` 指向 esbuild。仅开发测试用这些工具。主站打包器排除 tests 和 docs，收录进入 Git 索引的游戏与封面。
+
+## 行人与摔伤版记录
+
+本次按玩家反馈加入步行、射丝、布娃娃、摔伤和复活。以旧仓库主线 `23e983b7fe1ce071e212e986640ba3900910a1d4` 为基线，本地分支 `codex/manhattan-crowd`。没有改动游戏厅入口、其他游戏、账号和部署配置。只完成本地实现与验收，回退时可在独立副本中重新使用上述基线。此次没有申请推送、合并或生产发布。
+
+- 物理、输入、音效和渲染联动，按 L2 管理。独立同模型只读审查发现连续击飞超出回程范围时寻路会读到空节点、落水后仍可能在水上行走、暂停切换显示时布娃娃会移动、极近处仍可击中隐藏模型。已修复并补充回归。当前为待审候选，正式放行仍需满足异模型或人工审查要求。
+- Node 24 下执行 `node --test games/manhattan-blue/tests/*.test.mjs` 共 25 项通过。连同不操作浏览器的旧站测试共 102 项通过。未运行另外两套使用点击的全站浏览器用例。Python 用已有 Git Bash 设置 `BASH_EXE` 和 `SHELLOPTS=igncr` 后，`python -B -X utf8 -m unittest discover -s tools -p 'test_*.py'` 47 项通过。首轮缺少 Bash 路径。页面、登录页公共文件和多语言一致性检查均退出 0。
+- 浏览器实测包括受伤、射丝、自动和手动复活、静音、游戏厅和深链接、断网单文件、键盘跨河和挂绳减速。跨河的旧测试曾直接从 24 米高处跳下，现改成回勾屋沿。射丝及跑图的具体帧时间和原始画面保存在本地验收目录。
+- 需要避免操作鼠标时设置 `NO_POINTER=1`，浏览器回归只选择 `keys`、`hall`、`crossing` 和单独的 `offline.cjs`。可选 `FILM_DIR` 指向临时录像目录。游戏厅联测用 `TANK_PUBLIC` 指向现有坦克服务的 public 目录，只映射其入口 HTML，详见 [主站运行边界](runtime-boundaries.md)。该服务不进入静态包。
 
 ## 跨河扩区记录
 

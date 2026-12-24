@@ -5,6 +5,15 @@ export { target, clearLine } from './grapple.js'
 
 export const step = 1/120
 export const radius = .39
+export const respawnDelay=3
+// Measure downward speed after the winch, wall and ladder have acted. A hard
+// landing hurts only once. A running landing on a roof can roll out some energy.
+export function fallDamage(speed,roll=false){
+  if(speed<=16)return 0
+  if(speed>=30)return 100
+  const severity=(speed-16)/14
+  return Math.max(1,Math.round(100*severity*severity*(.8+.2*severity)*(roll?.56:1)))
+}
 const height=1.74, tiny=1e-5
 const approach=(a,b,k)=>a+Math.max(-k,Math.min(k,b-a))
 const overlaps=(x,z,b,r=radius)=>x>b.x0-r+tiny && x<b.x1+r-tiny && z>b.z0-r+tiny && z<b.z1+r-tiny
@@ -59,11 +68,11 @@ export class Runner {
     if(home)this.safe={x:point.x,y:point.y,z:point.z}
     Object.assign(this,this.safe,{vx:0,vy:0,vz:0,rope:null,onGround:true,contact:null,
       coyote:.105,queued:0,wallTime:0,gripDelay:0,wall:null,climbing:false,mantle:0,
-      land:0,groundTime:0,foot:0,stepOffset:0,mode:'rest',hookGrace:0})
+      hp:100,death:0,hurt:0,land:0,groundTime:0,foot:0,stepOffset:0,mode:'rest',hookGrace:0})
   }
-  jump(){ this.queued=.145 }
+  jump(){ if(!this.death)this.queued=.145 }
   attach(a){
-    if(!a || this.rope || !clearLine(this,a))return false
+    if(this.death || !a || this.rope || !clearLine(this,a))return false
     const length=Math.hypot(a.x-this.x,a.y-this.y-1.44,a.z-this.z)
     if(length>reach+.25 || length<2.5)return false
     this.rope={a,length,winch:0}
@@ -139,6 +148,13 @@ export class Runner {
     }
   }
   tick(c,dt=step){
+    if(this.death>0){
+      this.death-=dt
+      if(this.death<1e-7){this.reset();this.onEvent('respawn')}
+      return
+    }
+    this.hurt=Math.max(0,this.hurt-dt)
+    if(!this.hurt && this.hp<100)this.hp=Math.min(100,this.hp+dt*9)
     this.wall=null
     this.land*=Math.exp(-12*dt)
     this.stepOffset*=Math.exp(-18*dt)
@@ -222,11 +238,29 @@ export class Runner {
       }
     }
     if((this.y<=floor||support?.kind==='tread') && this.vy<=0){
-      if(!grounded && this.vy<-3){
-        this.land=Math.min(.23,-this.vy*.009)
-        this.onEvent('land',-this.vy)
-      }
+      const impact=-this.vy
       this.y=floor;this.vy=0;this.onGround=true
+      if(!grounded && impact>3){
+        this.land=Math.min(.23,impact*.009)
+        this.onEvent('land',impact)
+        const roll=floor>2 && Math.hypot(this.vx,this.vz)>7
+        const damage=fallDamage(impact,roll)
+        if(damage){
+          this.hp=Math.max(0,this.hp-damage)
+          this.hurt=6
+          if(!this.hp){
+            // Stop before recording a checkpoint at the impact site.
+            this.death=respawnDelay
+            this.mode='dead'
+            this.vx=this.vz=this.queued=this.mantle=this.land=this.stepOffset=0
+            this.rope=this.contact=null
+            this.climbing=false
+            this.onEvent('death')
+            return
+          }
+          this.onEvent('hurt',damage)
+        }
+      }
       this.groundTime+=dt
       this.foot+=Math.hypot(this.vx,this.vz)*dt
       if(this.foot>2.25){this.foot-=2.25;this.onEvent('step',floor)}
