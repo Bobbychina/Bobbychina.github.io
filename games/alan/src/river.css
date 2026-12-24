@@ -1,0 +1,132 @@
+/* 墨狂 · 双卷。沿用宣纸、朱砂、卷轴与原有字号体系。 */
+:root {
+  --river-jade:#276961;
+  --river-wash:#3a776a1a;
+  --river-warm:#b555361a;
+  --river-mist:#687d68;
+}
+.books {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.books .closed-scroll-card {grid-template-columns:minmax(108px,39%) minmax(0,1fr);gap:20px;padding:26px 18px;min-height:278px}
+.books .scroll-card-copy {min-width:0}
+.books .scroll-card-copy>strong {font-size:clamp(25px,2.35vw,36px);letter-spacing:3px;overflow-wrap:break-word}
+.books .scroll-card-copy>span {line-height:1.8;font-size:12px;letter-spacing:0}
+.books .scroll-card-art {scale:.88}
+#riverBook {background:linear-gradient(118deg,var(--river-wash),transparent)}
+#riverBook .scroll-card-art {filter:hue-rotate(45deg) saturate(.76);transform:rotate(6deg)}
+#riverBook:hover .scroll-card-art {transform:translateY(-5px) rotate(3deg)}
+#riverBook .scroll-card-copy>strong,[data-character="duchuan"] .roster-avatar {color:var(--river-jade)}
+[data-character="tingyu"].is-qualified .roster-avatar {color:var(--red)}
+.character-sheet .character-roster {gap:7px}
+.character-sheet .roster-entry {min-height:72px;gap:4px;padding:4px}
+.character-sheet .roster-entry strong {font-size:17px}
+.character-sheet .roster-entry small {font-size:10px;line-height:1.24;letter-spacing:0}
+.character-sheet .roster-avatar {width:29px;height:29px;font-size:18px}
+.character-sheet .roster-trial {font-size:12px;color:var(--river-jade);padding:2px 0}
+.character-sheet .pending-qualification {font-size:11px}
+.character-showcase[data-hero="duchuan"] {background:radial-gradient(ellipse at 50% 57%,var(--river-wash),transparent 65%)}
+.character-showcase[data-hero="tingyu"] {background:radial-gradient(ellipse at 50% 57%,var(--river-warm),transparent 65%)}
+#stageMarks {gap:3px}
+#stageMarks i:nth-child(10) {margin-left:6px}
+.books button:focus-visible,.character-roster button:focus-visible {outline:2px solid var(--river-jade);outline-offset:2px}
+@media(max-width:940px){
+  .books {gap:10px}
+  .books .closed-scroll-card {grid-template-columns:89px 1fr;gap:10px;min-height:205px;padding:8px 14px}
+  .books .scroll-card-art {scale:.63}
+  .books .scroll-card-copy>strong {font-size:23px}
+}
+@media(max-width:700px){
+  .character-sheet .character-stage-layout {grid-template-columns:minmax(0,1fr);gap:10px}
+  .character-sheet .character-roster {grid-area:1/1/2/2;border-right:0}
+  .character-sheet .character-showcase {grid-area:2/1/3/2;height:280px;min-height:280px}
+  .character-sheet .character-details {grid-area:3/1/4/2}
+  .character-sheet .character-showcase>#heroPortrait {width:100%;height:100%;left:0;top:0}
+  .books {grid-template-columns:minmax(0,1fr)}
+  .books .closed-scroll-card {grid-template-columns:30% 1fr;min-height:158px;padding:12px;gap:14px}
+  .books .scroll-card-art {height:195px;width:117px;scale:.57;margin:-35px 0}
+  .books .scroll-card-copy {gap:4px}
+  .character-sheet .character-roster {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding-right:0}
+  .character-roster .roster-heading {display:none}
+  .character-sheet .roster-entry {width:100%;min-width:0;min-height:84px;padding:4px 1px}
+  .character-sheet .roster-entry strong {font-size:14px;letter-spacing:0}
+  .character-sheet .roster-entry small {font-size:9px}
+  .character-sheet .roster-trial {grid-column:span 2}
+  .character-sheet .pending-qualification {grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){
+  .books .scroll-card-art,.books .closed-scroll-card {transition:none}
+}
+
+/* Leave clear space for the account balances, the route counter and both trial actions. */
+#lobby .lobby-content {top:clamp(88px,12vh,165px);max-height:calc(100dvh - clamp(88px,12vh,165px) - 80px);overflow-y:auto;pointer-events:auto;scrollbar-width:thin}
+#lobby .lobby-actions {margin-top:clamp(10px,2.2vh,28px)}
+#lobby .progress-note {margin-top:12px}
+#lobby .title-lockup h1 {font-size:clamp(88px,16.4vh,174px)}
+#lobby .title-lockup {margin-top:14px}
+#lobby .lobby-copy {margin-top:10px}
+#lobby .lobby-subtitle {margin-top:14px}
+#lobby .title-english {margin-top:15px}
+#lobby .secondary-actions {margin-top:10px}
+#lobby .lobby-footer {bottom:3vh}
+#storyOverlay:not([hidden]) ~ #toast {visibility:hidden}
+body:has(#storyOverlay:not([hidden])) #toast,body:has(#chaptersOverlay:not([hidden])) #toast {visibility:hidden}
+@media(max-height:700px) {
+  #lobby .lobby-copy {display:none}
+  #lobby .lobby-content {top:74px;max-height:calc(100dvh - 129px)}
+  #lobby .lobby-subtitle {font-size:18px}
+}
+@media(max-width:700px){
+  #lobby .lobby-content {max-width:83%;top:90px;max-height:calc(100dvh - 153px)}
+  #lobby .title-lockup h1 {font-size:clamp(74px,24vw,114px)}
+}
+@media(max-height:520px) {
+  #lobby .lobby-content {top:66px;max-height:calc(100dvh - 100px)}
+  #lobby .eyebrow,#lobby .title-lockup,#lobby .lobby-subtitle,#lobby .title-english {display:none}
+  #lobby .lobby-actions {margin-top:0}
+}
+@media(min-width:701px) and (max-height:850px) {
+  .character-sheet .character-stage-layout {min-height:430px;padding-top:14px}
+  .character-sheet .character-showcase {min-height:430px}
+  .character-sheet .roster-entry {min-height:62px;gap:2px}
+  .character-sheet .roster-entry small {font-size:9px;letter-spacing:0}
+  .character-sheet .roster-avatar {width:24px;height:24px;font-size:15px}
+  .character-sheet .character-roster {gap:6px}
+  .character-sheet .roster-entry strong {font-size:16px}
+}
+
+#tryRiver {
+  min-height:32px;
+  padding:5px 10px;
+  border:1px solid currentColor;
+  color:var(--river-jade);
+  font-size:13px;
+  letter-spacing:.08em;
+}
+#tryRiver:hover,#tryRiver:focus-visible {background:var(--river-wash)}
+@media(max-width:700px){
+  #tryRiver {padding:4px 7px;font-size:12px;letter-spacing:0}
+  .scroll-tools:has(#tryRiver:not([hidden])) #scrollDetailProgress {display:none}
+  .scroll-tools .text-button {min-height:32px;font-size:11px}
+}
+
+/* Keep the chosen stage, its reward and the entry button together on laptops. */
+@media (min-width: 860px) and (max-height: 885px) {
+  .ink-menu-overlay:has(>.character-sheet,>.road-scroll-card) {padding-block:68px 12px}
+  .ink-menu-overlay>.character-sheet,.ink-menu-overlay>.road-scroll-card {padding-block:16px 12px}
+  .ink-menu-overlay .modal-heading h2 {margin-top:4px;font-size:32px}
+  .road-scroll-card .scroll-tools {margin-bottom:9px;min-height:38px;padding-block:4px}
+  .road-scroll-card .scroll-paper {min-height:0;padding-block:35px 14px}
+  .road-scroll-card .scroll-level-grid {padding-top:7px;row-gap:10px}
+  .road-scroll-card .scroll-level {min-height:74px;padding-block:6px}
+  .road-scroll-card .route-selection {margin-top:10px;padding-top:8px}
+  .road-scroll-card .route-selection h3 {font-size:23px;margin-block:4px}
+  .ink-menu-overlay .road-scroll-card .chapter-footer {margin-top:9px;padding-top:6px}
+  .character-v2 .character-topbar {padding-bottom:9px}
+  .character-v2 .character-summary {padding-bottom:8px}
+  .character-v2 .character-tabs {margin-top:5px}
+  .character-v2 .character-tabs>button {padding-block:8px}
+  .character-v2 .character-tab-panel {padding-top:11px;min-height:0}
+  .character-v2 .hero-attributes>div {padding-block:7px}
+  .character-v2 .character-technique {margin-top:12px}
+  .character-v2 .character-rules {margin-top:10px;padding-top:7px}
+  .character-v2 .character-bottom {margin-top:10px;padding-top:7px}
+}

@@ -3,7 +3,7 @@
   const content=window.InkStoryContent,timeline=window.InkStoryTimeline;
   const byId=id=>document.getElementById(id);
   const chapterSelect=byId('previewChapter'),phaseSelect=byId('previewPhase'),play=byId('previewPlay'),slider=byId('previewTime');
-  for(const chapter of content.chapters){const option=document.createElement('option');option.value=String(chapter.id);option.textContent=`${chapter.id+1} · ${chapter.title}`;chapterSelect.append(option);}
+  for(const chapter of content.chapters){const option=document.createElement('option');option.value=String(chapter.id);option.textContent=`卷${chapter.id>=9?"二":"一"} / ${chapter.id%9+1} · ${chapter.title}`;chapterSelect.append(option);}
   const params=new URLSearchParams(location.search);
   const requested=Number(params.get('chapter')||1)-1;
   if(Number.isInteger(requested)&&requested>=0&&requested<content.chapters.length)chapterSelect.value=String(requested);
@@ -24,7 +24,7 @@
     last=now;
     if(time>=total)setPlaying(false);
     const state=timeline.sample(shots,time),key=`${chapter.id}:${phase}:${state.index}`;
-    if(lastKey!==key){byId('previewMeta').textContent=`追影山河 / ${String(chapter.id+1).padStart(2,'0')} · ${chapter.title} / ${phase==='intro'?'入境':'余波'}`;byId('previewSpeaker').textContent=state.shot.speaker;byId('storyText').textContent=state.shot.text;lastKey=key;}
+    if(lastKey!==key){byId('previewMeta').textContent=`${chapter.id>=9?"逆水寻灯":"追影山河"} / ${String(chapter.id%9+1).padStart(2,'0')} · ${chapter.title} / ${phase==='intro'?'入境':'余波'}`;byId('previewSpeaker').textContent=state.shot.speaker;byId('storyText').textContent=state.shot.text;lastKey=key;}
     slider.value=String(Math.round(time/total*1000));
     byId('previewStatus').textContent=`${state.index+1} / ${shots.length} 镜 · ${time.toFixed(1)} / ${total.toFixed(1)} s`;
     byId('storyOverlay').dataset.chapter=String(chapter.id);byId('storyOverlay').dataset.phase=phase;byId('storyOverlay').dataset.shot=String(state.index);

@@ -45,3 +45,28 @@ test('cancelling while a retry is queued prevents another lookup', async () => {
   await assert.rejects(transport.joinWithLookupRetry(transport.epoch), /连接已取消/);
   assert.equal(attempts, 1);
 });
+
+test('a rejected guest sees one failure even if the host speaks v2',async()=>{
+  const { EventEmitter }=await import('node:events');
+  const { default: protocol }=await import('../games/alan/online/protocol.js');
+  for (const version of [2,protocol.VERSION]) {
+    const connection=Object.assign(new EventEmitter(),{close(){}});
+    const peer=Object.assign(new EventEmitter(),{connect:()=>connection,destroy(){}});
+    const sandbox={window:{InkOnlineProtocol:protocol,InkOnlineLocal:{close(){}}},EventTarget,CustomEvent,setTimeout,clearTimeout};
+    vm.runInNewContext(source,sandbox);
+    const t=new sandbox.window.InkOnlineTransport(),reasons=[];
+    t.openPeer=async()=>peer;
+    t.getSession=()=>'0'.repeat(32);
+    t.addEventListener('failure',e=>reasons.push(e.detail));
+    const request=t.start('guest',{}, {},'ABCD234567');
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(connection.listenerCount('data'),1);
+    connection.emit('data',{v:version,type:'rejected',text:'房间已满'});
+    const reason=version===2?/双方的论剑版本不同/:/房间已满/;
+    await assert.rejects(request,reason);
+    assert.equal(reasons.length,1);
+    assert.match(reasons[0],reason);
+    assert.equal(t.closed,true);
+    assert.equal(t.timers.size,0);
+  }
+});

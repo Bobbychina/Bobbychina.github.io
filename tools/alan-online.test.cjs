@@ -59,3 +59,66 @@ test('online HTML uses relative assets and does not load local services',()=>{
   const transport=fs.readFileSync(path.join(ROOT,'transport.js'),'utf8');
   assert.doesNotMatch(transport,/new WebSocket\(/);assert.match(transport,/new window\.InkOnlineLocal\.Socket\(/);
 });
+
+test('worker uses both new characters for creation, selection, snapshots and rematches',()=>{
+  const app=worker();
+  app.open(1);
+  app.send(1,{type:'create',character:'duchuan'});
+  app.open(2);
+  app.send(2,{type:'join',code:app.last('room').code,character:'tingyu'});
+  assert.deepEqual(app.last('room',2).players.map(p=>p.character),['duchuan','tingyu']);
+  app.send(1,{type:'select',character:'tingyu'});
+  app.send(2,{type:'select',character:'duchuan'});
+  app.send(2,{type:'select',character:'unknown'});
+  assert.match(app.last('error',2).text,/不支持/);
+  const check=()=>{
+    assert.equal(app.last('room').state,'playing');
+    for(const id of [1,2]) {
+      const players=app.last('snapshot',id).players;
+      assert.deepEqual(players.map(p=>[p.character,p.maxHp,p.hp]),[['tingyu',230,230],['duchuan',280,280]]);
+    }
+  };
+  for(const id of [1,2])app.send(id,{type:'ready',ready:true});
+  app.tick(185);check();
+  app.send(1,{type:'input',input:{skill2:true}});
+  app.tick(4);
+  assert.equal(app.last('snapshot',2).players[0].action,'tyCast');
+  app.send(2,{type:'surrender'});
+  assert.equal(app.last('snapshot').winner,0);
+  for(const id of [1,2])app.send(id,{type:'rematch'});
+  app.tick(185);check();
+});
+function duelClass(){
+  global.InkRiverCombat=require('../games/alan/src/river-combat.js');
+  require('../games/alan/online/engine.js');
+  require('../games/alan/online/combat.js');
+  const {Duel}=global.InkOnlineCombat;
+  return Duel;
+}
+test('all character pairings work in the duel engine and the umbrella can counter a spear',()=>{
+  const Duel=duelClass();
+  const ids=Object.keys(require('../games/alan/online/protocol.js').CHARACTERS);
+  assert.equal(ids.length,5);
+  for(const a of ids)for(const b of ids){
+    const duel=new Duel([a,b],()=>.5);
+    duel.games[1].player.x=duel.games[0].player.x+75;
+    duel.update([{attack:true},{heavy:true}]);
+    for(let i=0;i<48&&!duel.over;i++)duel.update([{},{}]);
+    const players=duel.snapshot().players;
+    assert.deepEqual(players.map(p=>p.character),[a,b]);
+    assert.ok(players.some(p=>p.hp<p.maxHp));
+    if(a==='duchuan'&&b==='tingyu') {
+      assert.deepEqual(players.map(p=>p.hp),[100,230]);
+      assert.equal(players[1].turned,true);
+    }
+  }
+});
+
+test('a critical umbrella counter leaves even an unhurt light character a chance to answer',()=>{
+  const Duel=duelClass();
+  const duel=new Duel(['tingyu','tingyu'],()=>.01);
+  duel.games[1].player.x=duel.games[0].player.x+72;
+  duel.update([{attack:true},{heavy:true}]);
+  for(let i=0;i<48&&!duel.over;i++)duel.update([{},{}]);
+  assert.deepEqual(duel.snapshot().players.map(p=>p.hp),[5,230]);
+});
