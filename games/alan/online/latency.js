@@ -3,6 +3,7 @@
   class Latency {
     constructor(clock = () => performance.now()) { this.clock = clock; this.reset(); }
     reset() { this.seq = 0; this.pending = null; this.samples = []; this.lastProbeAck = -Infinity; this.lastRemoteSeq=0; }
+    resetSamples() { this.pending = null; this.samples = []; }
     send(wire) {
       const now = this.clock();
       if (this.pending && now - this.pending.at < 5000) return;
@@ -12,6 +13,7 @@
       }
       const seq = ++this.seq;
       this.pending = wire({type:'latency-probe', seq}) ? {seq, at:now} : null;
+      if (!this.pending) { this.samples.push(null); this.samples = this.samples.slice(-10); }
     }
     receive(value, wire) {
       if (!Number.isSafeInteger(value.seq) || value.seq < 1) return false;

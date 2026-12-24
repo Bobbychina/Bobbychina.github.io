@@ -192,7 +192,7 @@
       this.guestConnecting = true;
       this.guestToken = meta.session;
       this.remote = connection;
-      this.latency.reset();
+      this.resetLatency();
       this.observeChannel(connection, epoch);
       let commands = 0;
       let windowAt = Date.now();
@@ -244,6 +244,7 @@
         this.cancel(timeout);
         if (this.closed || this.epoch !== epoch || this.remote !== connection) return;
         this.diagnostics.record('channel-close');
+        this.resetLatency();
         this.guestConnecting = false;
         this.local?.send(JSON.stringify({ type: 'pause', paused: true }));
         if (this.proxy?.readyState === WebSocket.OPEN) this.proxy.send(JSON.stringify({ type: 'input', input: { move: 0, attack: false } }));
@@ -257,6 +258,7 @@
       this.cancel(this.graceTimer);
       const remote = this.remote;
       this.remote = null;
+      this.resetLatency();
       this.guestToken = null;
       this.guestConnecting = false;
       this.proxy?.close();
@@ -286,7 +288,7 @@
           metadata: { v: P.VERSION, session: this.session, profile: this.profile }
         });
         this.remote = connection;
-        this.latency.reset();
+        this.resetLatency();
         this.observeChannel(connection, epoch);
         let welcomed = false;
         const timer = this.later(() => {
@@ -334,6 +336,7 @@
           if (!welcomed) reject(new Error('对战通道关闭。请确认房主仍在线，并检查 TURN 中继设置。'));
           if (this.closed || this.epoch !== epoch || this.remote !== connection || !this.everConnected) return;
           this.diagnostics.record('connection-lost');
+          this.resetLatency();
           this.emit('lost');
           this.scheduleReconnect(epoch);
         });
@@ -366,6 +369,11 @@
       }
       return this.wire(this.remote, { type: 'command', command });
     }
+    resetLatency(sameConnection = false) {
+      if (sameConnection) this.latency.resetSamples();
+      else { this.stats = null; this.latency.reset(); }
+      this.emit('latency', this.latency.result());
+    }
     handleLatency(connection, value) {
       if (!['latency-probe','latency-ack'].includes(value.type)) return false;
       this.latency.receive(value, payload => this.wire(connection,payload));
@@ -384,21 +392,24 @@
         if (pc?.connectionState === 'connected') {
           try {
             const reports = await pc.getStats();
-            if (this.epoch !== epoch || this.closed || this.remote?.peerConnection !== pc) return;
+            if (this.epoch !== epoch || this.closed) return;
+            if (this.remote?.peerConnection !== pc) { this.later(sample, 3000); return; }
             let selected;
             for (const report of reports.values()) if (report.type === 'transport' && report.selectedCandidatePairId) selected = reports.get(report.selectedCandidatePairId);
             if (selected) {
               const local = reports.get(selected.localCandidateId);
               const remote = reports.get(selected.remoteCandidateId);
               const wasRelay = this.stats?.relay;
-              this.stats = { relay: local?.candidateType === 'relay' || remote?.candidateType === 'relay', rtt: Math.round((selected.currentRoundTripTime || 0) * 1000), protocol: local?.protocol };
+              const changedPair = this.stats?.pairId && this.stats.pairId !== selected.id;
+              this.stats = { relay: local?.candidateType === 'relay' || remote?.candidateType === 'relay', rtt: Math.round((selected.currentRoundTripTime || 0) * 1000), protocol: local?.protocol, pairId:selected.id };
+              if (changedPair) this.resetLatency(true);
               if (this.epoch !== epoch || this.closed) return;
               if (this.stats.relay !== wasRelay) this.diagnostics.record('route', this.stats.relay ? 'relay' : 'direct');
               this.emit('path', this.stats);
             }
           } catch (error) { this.emit('diagnostic', '连接统计暂不可用：' + error.message); }
         }
-        this.later(sample, 3000);
+        if (!this.closed && this.epoch === epoch) this.later(sample, 3000);
       };
       sample();
     }
@@ -419,7 +430,7 @@
       this.guestConnecting = this.everConnected = false;
       this.reconnectUntil = 0;
       this.stats = null;
-      this.latency.reset();
+      this.resetLatency();
     }
   }
   window.InkOnlineTransport = OnlineTransport;

@@ -30,7 +30,7 @@
           try {
             await provider.authorize(proof);
             if (!relayOptIn) { provider.clear(); return; }
-            turnMessage('备用凭据已就绪。创建或加入房间时优先直连。');
+            turnMessage('备用凭据已就绪。有效期约 30 分钟，距到期 2 分钟时提醒；到期前需退出、重新验证并建房。');
           } catch { turnMessage('备用中继暂不可用。仍可尝试纯直连。'); }
         },
         'error-callback':()=>{turnMessage('验证加载失败。仍可尝试纯直连。');},
@@ -118,7 +118,8 @@
     const iceServers = [ { urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' } ];
     const turn = $('turn-url').value.trim();
     const managed = !turn && relayOptIn ? provider.current() : null;
-    if (managed) iceServers.push(...managed);
+    if (relayOptIn && !turn && !managed) throw new Error('备用中继凭据尚未就绪或已过期，请重新验证或关闭备用中继。');
+    if (managed) { iceServers.push(...managed); options.managedTurnExpiresAt=provider.expiresAt; }
     if (turn) {
       if (!/^turns?:[^\s]+$/i.test(turn)) throw new Error('TURN 地址应以 turn: 或 turns: 开头。');
       iceServers.push({ urls: turn, username: $('turn-user').value.trim(), credential: $('turn-password').value });
@@ -136,7 +137,24 @@
     lastAction = role;
     setBusy(true); $('retry').hidden = true;
     clearInput(false); room = snapshot = null; route = null;
-    try { await transport.start(role, { name: $('player-name').value, character: $('character').value }, options, code); }
+    try {
+      const starting=transport.start(role, { name: $('player-name').value, character: $('character').value }, options, code);
+      const expiry=options.managedTurnExpiresAt;
+      if (expiry) {
+        const epoch=transport.epoch;
+        const now=Date.now();
+        transport.later(() => {
+          if (transport.epoch===epoch && !transport.closed) $('turn-expiry-status').textContent='备用凭据即将到期，请结束本局、退出房间，重新验证后建房。';
+        },Math.max(0,expiry-now-120000));
+        transport.later(() => {
+          if (transport.epoch!==epoch || transport.closed) return;
+          transport.close(); provider.clear(); resetView(); $('retry').hidden=true;
+          turnMessage('备用凭据已过期，请重新启用备用中继并完成验证。');
+          status('备用中继会话到期，已退出房间。请重新验证、创建或加入新房间。',true);
+        },Math.max(0,expiry-now-15000));
+      }
+      await starting;
+    }
     catch (error) { if (!transport.closed) status(error.message, true); }
     finally { setBusy(false); }
   }
@@ -146,6 +164,8 @@
     $('network-badge').textContent = '尚未连接'; $('network-badge').classList.remove('connected');
     $('invite-code').textContent = '';
     $('latency-status').textContent = '端到端延迟：尚无样本';
+    $('latency-status').classList.remove('connected');
+    $('turn-expiry-status').textContent='';
     setBusy(false);
   }
   function updateRoom(packet) {

@@ -37,3 +37,5 @@ Worker 不接受房间码、玩家 ID、对战状态，也没有游戏/WebSocket
 发布前还需两位真实同意测试的玩家：同一网络直接连接；原失败的跨网络组合，
 确认选定候选确实是直连或第三方 relay；中继必须实际双方收到数据、进入对战并获取初始快照；
 双端分别观察至少 10 次 RTT、P95 <100ms 且无探测丢失。若无法达到，不标为修复。
+
+The managed feature has a fixed 30-minute credential lifetime. A room created with managed TURN is warned two minutes before expiration and closed 15 seconds early; players must re-authorize and create/join a new room. This is a bounded pilot, not uninterrupted renewal. No public enablement until the account's cost limits and eligible-user access are verified.

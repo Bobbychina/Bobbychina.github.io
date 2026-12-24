@@ -75,3 +75,14 @@ test('actual DataChannel probe/ack timing reports p95, loss and strict under-100
  for(let i=1;i<20;i++)l.receive({type:'latency-probe',seq:i},sendAck);
  assert.equal(acknowledgements,1);
 });
+
+test('failed wire sends count as loss and path invalidation preserves probe sequence',()=>{
+ const {InkOnlineLatency:L}=loadBrowser('../../games/alan/online/latency.js');let now=0,seq;
+ const l=new L(()=>now);
+ const wire=p=>{seq=p.seq;return true;};
+ for(let i=0;i<5;i++){l.send(wire);now+=40;l.receive({type:'latency-ack',seq},wire);now+=3000;}
+ assert.equal(l.result().pass,true);
+ l.send(()=>false);assert.equal(l.result().lost,1);assert.equal(l.result().pass,false);
+ l.resetSamples();assert.equal(l.result().n,0);
+ l.send(wire);assert.equal(seq,7);
+});
