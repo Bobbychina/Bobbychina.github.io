@@ -3,6 +3,7 @@
   const P = window.InkOnlineProtocol;
   const $ = id => document.getElementById(id);
   const transport = new window.InkOnlineTransport();
+  transport.diagnostics.setEnabled(() => $('diagnostics-auto').checked);
   const held = new Set();
   const edges = new Set();
   let room = null;
@@ -18,6 +19,42 @@
   const scene = { world: { width: 1280, height: 720, groundY: 580 }, levelIndex: 0, level: {}, cameraX: 0, state: 'playing', platforms: [], hazards: [], gates: [], checkpoints: [], projectiles: [], sceneReveal: 1, storyTime: 99, effects: [], particles: [] };
   const viewport = { width: 1280, height: 720, time: 0, shakeX: 0, shakeY: 0, flash: 0 };
   function status(text, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
+  function refreshDiagnostics() {
+    const report = transport.diagnostics.export();
+    $('diagnostics-report').value = report;
+    $('diagnostics-upload').textContent = ({idle:'尚未上传',sending:'正在上传',sent:'后台已收到',unavailable:'后台暂不可用，可手动导出'})[transport.diagnostics.uploadState];
+    return report;
+  }
+  function showDiagnostics() {
+    $('connection-diagnostics').open = true;
+    refreshDiagnostics();
+  }
+  $('connection-diagnostics').addEventListener('toggle', () => {
+    if ($('connection-diagnostics').open) refreshDiagnostics();
+  });
+  $('refresh-diagnostics').addEventListener('click', refreshDiagnostics);
+  window.addEventListener('pagehide', () => {
+    const pending = transport.diagnostics.uploadTimer;
+    if (pending) { clearTimeout(pending.timer); transport.diagnostics.uploadTimer = null; transport.diagnostics.flush(pending.attempt); }
+  });
+  $('copy-diagnostics').addEventListener('click', async () => {
+    const report = refreshDiagnostics();
+    try {
+      await navigator.clipboard.writeText(report);
+      $('diagnostics-status').textContent = '报告已复制；请私下发给站长。';
+    } catch {
+      $('diagnostics-report').focus();
+      $('diagnostics-report').select();
+      $('diagnostics-status').textContent = '请手动复制选中的文字。';
+    }
+  });
+  $('download-diagnostics').addEventListener('click', () => {
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(new Blob([refreshDiagnostics()], { type: 'application/json' }));
+    link.href = url; link.download = 'ink-online-diagnostics.json';
+    link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $('diagnostics-status').textContent = '已请求下载报告；下载操作不会额外上传。';
+  });
   function setBusy(value) { busy = value; $('create').disabled = value; $('join').disabled = value; $('retry').disabled = value; }
   function clearInput(send = true) {
     held.clear(); edges.clear();
@@ -39,9 +76,9 @@
   async function connect(role) {
     if (busy) return;
     let options;
-    try { options = config(); } catch (error) { status(error.message, true); return; }
+    try { options = config(); } catch (error) { transport.diagnostics.begin(role); transport.diagnostics.record('config-invalid'); showDiagnostics(); status(error.message, true); return; }
     const code = role === 'guest' ? P.roomCode($('room-code').value) : undefined;
-    if (role === 'guest' && !code) { status('请填写完整的 10 位房间码，可以直接粘贴带空格的房间码。', true); $('room-code').focus(); return; }
+    if (role === 'guest' && !code) { transport.diagnostics.begin(role, options); transport.diagnostics.record('room-code-invalid'); showDiagnostics(); status('请填写完整的 10 位房间码，可以直接粘贴带空格的房间码。', true); $('room-code').focus(); return; }
     lastAction = role;
     setBusy(true); $('retry').hidden = true;
     clearInput(false); room = snapshot = null; route = null;
@@ -124,7 +161,7 @@
     }
   }
   transport.addEventListener('status', event => status(event.detail.text, event.detail.error));
-  transport.addEventListener('failure', event => { resetView(); $('retry').hidden = !lastAction; status(event.detail, true); });
+  transport.addEventListener('failure', event => { resetView(); $('retry').hidden = !lastAction; status(event.detail, true); showDiagnostics(); });
   transport.addEventListener('code', event => { $('invite-code').textContent = event.detail.slice(0, 5) + ' ' + event.detail.slice(5); });
   transport.addEventListener('lost', () => { clearInput(false); $('pause').hidden = false; });
   transport.addEventListener('path', event => {
@@ -145,7 +182,7 @@
   $('room-character').addEventListener('change', () => transport.send({ type: 'select', character: $('room-character').value }));
   $('rematch').addEventListener('click', () => transport.send({ type: 'rematch' }));
   $('surrender').addEventListener('click', () => transport.send({ type: 'surrender' }));
-  $('leave').addEventListener('click', () => { transport.send({ type: 'leave' }); transport.close(); resetView(); status('已退出房间，可以重新创建或加入。'); });
+  $('leave').addEventListener('click', () => { transport.diagnostics.record('leave'); transport.send({ type: 'leave' }); transport.close(); resetView(); status('已退出房间，可以重新创建或加入。'); });
   $('copy-code').addEventListener('click', async () => {
     const code = transport.code;
     if (!code) return;
@@ -209,5 +246,5 @@
   requestAnimationFrame(draw);
   const hash = new URLSearchParams(location.hash.slice(1));
   if (P.roomCode(hash.get('room'))) $('room-code').value = P.roomCode(hash.get('room'));
-  window.InkOnline = Object.freeze({ version: '2.1.1', transport, get room() { return room; }, get snapshot() { return snapshot; }, get route() { return route; } });
+  window.InkOnline = Object.freeze({ version: window.InkOnlineBuild, transport, get room() { return room; }, get snapshot() { return snapshot; }, get route() { return route; } });
 })();

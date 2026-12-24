@@ -1,0 +1,17 @@
+[Unit]
+Description=Bobbycn Alan anonymous link diagnostics
+After=network.target
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=bobbycn-alan-diagnostics
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -B /opt/bobbycn-alan-diagnostics/server.py --db /var/lib/bobbycn-alan-diagnostics/reports.sqlite3 --port 8787
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+[Install]
+WantedBy=multi-user.target
