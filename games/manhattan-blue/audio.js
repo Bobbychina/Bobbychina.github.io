@@ -1,5 +1,7 @@
 // Synthesized wind, street rumble, shoes and the ratchet. No fetch or autoplay.
 export function fieldAudio(){
+  const fault=document.getElementById('impact')
+  function stopFault(){fault.pause();fault.currentTime=0}
   let ctx,out,wind,bed,buffer,muted=false,volume=-1,updated=-1
   function source(freq,type,volume,decay=0){
     const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain()
@@ -27,6 +29,7 @@ export function fieldAudio(){
   }
   function update(p,pause){
     if(!ctx)return
+    if(pause && !fault.paused)fault.pause()
     const t=ctx.currentTime,next=muted||pause?0:.72
     if(next!==volume){
       volume=next
@@ -41,6 +44,11 @@ export function fieldAudio(){
   }
   function play(k,v){
     if(!ctx||muted)return
+    if(k==='death'){
+      fault.currentTime=0
+      fault.play().catch(()=>{})
+      return
+    }
     if(k==='land'){source(205,'lowpass',Math.min(v*.046,1.5),.35);source(1100,'bandpass',.21,.15)}
     else if(k==='step'){source(313+Math.random()*69,'lowpass',.55,.16);source(v?1200:1900,'bandpass',.11,.115)}
     else if(k==='hook'||k==='release'){
@@ -49,5 +57,9 @@ export function fieldAudio(){
       source(760,'lowpass',.49,.078)
     }else source(605,'lowpass',.38,.2)
   }
-  return {play,update,start,toggle(){muted=!muted;return muted}}
+  return {play,update,start,stopFault,toggle(){
+    muted=!muted
+    if(muted)stopFault()
+    return muted
+  }}
 }

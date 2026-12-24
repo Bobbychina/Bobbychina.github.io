@@ -11,7 +11,15 @@
 </head>
 <body>
   <canvas id="scene" aria-label="曼哈顿蓝调" tabindex="0"></canvas>
+  <audio id="impact" src="./impact.wav" preload="auto"></audio>
+  <div id="damage" hidden></div>
   <div id="hud">
+    <div id="health" hidden role="meter" aria-valuemin="0" aria-valuemax="100">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"/></svg>
+      <strong id="hp">100</strong>
+      <span><i id="level"></i></span>
+    </div>
+    <div id="lost" hidden role="status"><b data-i="down"></b><span data-i="retry"></span></div>
     <div id="marker" hidden></div>
     <div id="dot" hidden></div>
     <nav>
@@ -29,6 +37,8 @@
         <dt>Shift</dt><dd data-i="sprint"></dd>
         <dt>Space</dt><dd data-i="jump"></dd>
         <dt data-i="mouse"></dt><dd data-i="swing"></dd>
+        <dt data-i="trigger"></dt><dd data-i="silk"></dd>
+        <dt>N</dt><dd data-i="people"></dd>
         <dt>P / H</dt><dd data-i="pause"></dd>
         <dt>F / M</dt><dd data-i="zoom"></dd>
         <dt>1  2  3  4</dt><dd data-i="places"></dd>

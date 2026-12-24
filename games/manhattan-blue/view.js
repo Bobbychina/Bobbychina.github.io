@@ -7,6 +7,7 @@ import { park,ferry,train } from './park.js'
 import { textures } from './materials.js'
 import { vertex, city, skyVertex, sky, wet } from './shaders.js'
 
+import {peopleView,silkView} from './people-view.js'
 import {wrist} from './wrist.js'
 
 export function createView(canvas){
@@ -63,6 +64,7 @@ export function createView(canvas){
   bake()
   scene.overrideMaterial.dispose()
   scene.overrideMaterial=null
+  const people=peopleView(scene,base),silk=silkView(scene)
   const water=roads.mesh(shader(wet))
   scene.add(water)
   const skyBox=new T.Mesh(new T.BoxGeometry(2,2,2),shader(sky,skyVertex,T.BackSide))
@@ -90,10 +92,12 @@ export function createView(canvas){
   addEventListener('resize',resize)
   return {
     gpu:renderer.getContext().getParameter(renderer.getContext().VERSION),
-    draw(p,yaw,pitch,fov,time,candidate,marker){
-      const y=p.y+1.63-p.land+p.stepOffset
+    draw(p,yaw,pitch,fov,time,candidate,marker,crowd){
+      const y=p.y+1.63-p.land+p.stepOffset-1.375*p.collapse
       camera.position.set(p.x,y,p.z)
-      camera.rotation.set(pitch,-yaw,0,'YXZ')
+      const tilt=p.collapse*p.roll
+      pitch+=(-.08-pitch)*p.collapse
+      camera.rotation.set(pitch,-yaw,tilt,'YXZ')
       camera.fov=fov;camera.updateProjectionMatrix();camera.updateMatrixWorld()
       uniforms.clock.value=time
       boat.position.set(-264+(time*4.5+124)%448,.25*Math.sin(time*1.5)-.34,-178)
@@ -102,16 +106,22 @@ export function createView(canvas){
       const s=bridge.to-49-((time*12+36)%(bridge.to-bridge.from-98))
       subway.position.set(bridge.cos*s-7.65,bridge.deck+2.45,bridge.z+bridge.sin*s+8.24)
       subway.updateMatrix()
+      people(crowd,camera)
+      const shot=crowd.shot
       cord.visible=!!p.rope
-      if(p.rope){
-        anchor.copy(p.rope.a)
+      if(p.rope||shot){
+        anchor.copy(p.rope?.a||shot.end)
         // Map the hand camera muzzle into the actual view's projection.
         const scale=Math.tan(fov*Math.PI/360)/Math.tan(65*Math.PI/360)
         const local=anchor.clone().applyMatrix4(camera.matrixWorldInverse).normalize()
         glove.position.set(local.x*.061,local.y*.036-.057,0)
+        if(shot&&!p.rope)glove.position.y+=.045*Math.cos(shot.age*13)-.19*(shot.age/.36)**4
         end.copy(muzzle).add(glove.position)
         end.x*=scale;end.y*=scale
         end.applyMatrix4(camera.matrixWorld)
+      }
+      silk(shot,end)
+      if(p.rope){
         direction.subVectors(anchor,end)
         cord.position.lerpVectors(anchor,end,.5)
         cord.scale.y=direction.length()
@@ -125,7 +135,7 @@ export function createView(canvas){
       }else marker.hidden=true
       mirror.copy(camera)
       mirror.position.y=-y
-      mirror.rotation.set(-pitch,-yaw,0,'YXZ')
+      mirror.rotation.set(-pitch,-yaw,-tilt,'YXZ')
       uniforms.reflected.value=true
       water.visible=false
       renderer.setRenderTarget(refl)
@@ -134,7 +144,7 @@ export function createView(canvas){
       water.visible=true
       uniforms.reflected.value=false
       renderer.render(scene,camera)
-      if(p.rope){
+      if(p.rope||shot){
         renderer.autoClear=false
         renderer.clearDepth()
         renderer.render(hands,handCamera)
