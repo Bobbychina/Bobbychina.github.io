@@ -23,7 +23,7 @@ ATTEMPT_KEYS = {"attemptId", "role", "signal", "turnConfigured", "icePolicy", "w
 def validate(data):
     if not isinstance(data, dict) or set(data) != {"schema", "build", "revision", "attempt"}:
         return False
-    if type(data["schema"]) is not int or data["schema"] != 1 or data["build"] != "2.1.3":
+    if type(data["schema"]) is not int or data["schema"] != 1 or data["build"] not in ("2.1.3", "2.1.4"):
         return False
     if type(data["revision"]) is not int or not 1 <= data["revision"] <= 1000000:
         return False

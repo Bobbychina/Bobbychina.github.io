@@ -11,6 +11,53 @@
     try { window.InkOnlineDiagnostics.writeConsent(window.localStorage, consent.checked); } catch { /* page-only */ }
     transport.diagnostics.consentChanged();
   });
+  const provider = new window.InkOnlineTurnProvider();
+  const turnMessage = text => { $('managed-turn-status').textContent = text; };
+  let relayOptIn = false, relayWidget = null;
+  if (provider.configured) {
+    $('managed-turn-panel').hidden = false;
+    turnMessage('第三方备用中继可选；不启用时只走直连。');
+  }
+  // Explicitly opt in; provider controls the challenge and the player solves
+  // it when needed. Never cache provider credentials outside this tab.
+  function showRelayWidget() {
+    if (!relayOptIn || !window.turnstile) return;
+    try {
+      if (relayWidget !== null) window.turnstile.remove(relayWidget);
+      relayWidget = window.turnstile.render($('managed-turn-widget'), {
+        sitekey:provider.siteKey, action:'ink-online-turn',
+        callback:async proof=>{
+          try {
+            await provider.authorize(proof);
+            if (!relayOptIn) { provider.clear(); return; }
+            turnMessage('备用凭据已就绪。创建或加入房间时优先直连。');
+          } catch { turnMessage('备用中继暂不可用。仍可尝试纯直连。'); }
+        },
+        'error-callback':()=>{turnMessage('验证加载失败。仍可尝试纯直连。');},
+        'expired-callback':()=>{turnMessage('验证已过期，可重新启用备用中继。');}
+      });
+    } catch { turnMessage('验证加载失败。仍可尝试纯直连。'); }
+  }
+  $('managed-turn-enable').addEventListener('click',()=>{
+    if (!provider.configured) return;
+    relayOptIn=true; $('managed-turn-disable').hidden=false;
+    if (window.turnstile) { showRelayWidget(); return; }
+    const script=document.createElement('script');
+    script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.onload=showRelayWidget;script.onerror=()=>turnMessage('验证组件未加载。仍可尝试直连。');
+    document.head.append(script);
+  });
+  $('managed-turn-disable').addEventListener('click',()=>{
+    relayOptIn=false;provider.clear();
+    if (relayWidget!==null && window.turnstile) window.turnstile.remove(relayWidget);
+    relayWidget=null;$('managed-turn-disable').hidden=true;
+    turnMessage('备用中继已关闭；当前已建立的连接保持，下一次连接仅直连。');
+  });
+  window.addEventListener('storage', event => {
+    if (event.key !== 'ink-online:diagnostics-consent-v1' && event.key !== null) return;
+    try { consent.checked=window.InkOnlineDiagnostics.readConsent(window.localStorage); } catch { consent.checked=false; }
+    transport.diagnostics.consentChanged();
+  });
   const held = new Set();
   const edges = new Set();
   let room = null;
@@ -70,11 +117,13 @@
     const options = P.signalOptions($('signal-url').value.trim());
     const iceServers = [ { urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' } ];
     const turn = $('turn-url').value.trim();
+    const managed = !turn && relayOptIn ? provider.current() : null;
+    if (managed) iceServers.push(...managed);
     if (turn) {
       if (!/^turns?:[^\s]+$/i.test(turn)) throw new Error('TURN 地址应以 turn: 或 turns: 开头。');
       iceServers.push({ urls: turn, username: $('turn-user').value.trim(), credential: $('turn-password').value });
     }
-    if ($('force-relay').checked && !turn) throw new Error('已选择只用中继，请先填写可用的 TURN 地址。');
+    if ($('force-relay').checked && !turn && !managed) throw new Error('已选择只用中继，请先填写可用的 TURN 地址。');
     options.config = { iceServers, iceTransportPolicy: $('force-relay').checked ? 'relay' : 'all' };
     return options;
   }
@@ -96,6 +145,7 @@
     $('room').hidden = true; $('setup').hidden = false;
     $('network-badge').textContent = '尚未连接'; $('network-badge').classList.remove('connected');
     $('invite-code').textContent = '';
+    $('latency-status').textContent = '端到端延迟：尚无样本';
     setBusy(false);
   }
   function updateRoom(packet) {
@@ -169,6 +219,13 @@
   transport.addEventListener('failure', event => { resetView(); $('retry').hidden = !lastAction; status(event.detail, true); showDiagnostics(); });
   transport.addEventListener('code', event => { $('invite-code').textContent = event.detail.slice(0, 5) + ' ' + event.detail.slice(5); });
   transport.addEventListener('lost', () => { clearInput(false); $('pause').hidden = false; });
+  transport.addEventListener('latency', event => {
+    const {n,p95,lost,pass}=event.detail;
+    const node=$('latency-status');
+    node.textContent=n<5 ? 'RTT：采样中 '+n+'/5' :
+      'RTT P95 '+(p95===null?'—':p95+'ms')+' · '+(lost ? '探测丢失 '+lost : pass ? '低于 100ms' : '超过目标');
+    node.classList.toggle('connected',pass);
+  });
   transport.addEventListener('path', event => {
     route = event.detail;
     $('network-badge').textContent = route.relay ? 'TURN 中继' : 'P2P 直连';

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 
+const latencySource=fs.readFileSync(new URL('../games/alan/online/latency.js', import.meta.url),'utf8');
 const diagnosticsSource = fs.readFileSync(new URL('../games/alan/online/diagnostics.js', import.meta.url), 'utf8');
 const source = fs.readFileSync(new URL('../games/alan/online/transport.js', import.meta.url), 'utf8');
 function setup() {
@@ -11,6 +12,7 @@ function setup() {
   const sandbox = { window: { crypto: webcrypto, InkOnlineLocal: { close() {} } }, EventTarget, CustomEvent, clearTimeout() {},
     setTimeout(callback, ms) { delays.push(ms); queueMicrotask(callback); } };
   vm.runInNewContext(diagnosticsSource, sandbox);
+  vm.runInNewContext(latencySource, sandbox);
   vm.runInNewContext(source, sandbox);
   const transport = new sandbox.window.InkOnlineTransport();
   transport.closed = false;
@@ -61,7 +63,7 @@ test('diagnostics track all retry stages without storing room IDs or arbitrary e
   d.record('unexpected-private-data', 'secret-pass');
   const serialized = d.export();
   const report = JSON.parse(serialized);
-  assert.equal(report.build, '2.1.3');
+  assert.equal(report.build, '2.1.4');
   assert.equal(report.attempts[0].signal, 'custom');
   assert.equal(report.attempts[0].turnConfigured, true);
   assert.equal(report.attempts[0].events.filter(e => e.event === 'lookup-retry').length, 2);

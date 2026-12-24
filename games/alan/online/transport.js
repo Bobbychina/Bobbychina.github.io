@@ -21,6 +21,7 @@
       this.timers = new Set();
       this.sockets = new Set();
       this.diagnostics = new window.InkOnlineDiagnostics();
+      this.latency = new window.InkOnlineLatency();
     }
     emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
     later(fn, ms) {
@@ -191,12 +192,15 @@
       this.guestConnecting = true;
       this.guestToken = meta.session;
       this.remote = connection;
+      this.latency.reset();
       this.observeChannel(connection, epoch);
       let commands = 0;
       let windowAt = Date.now();
       const timeout = this.later(() => { if (!connection.open) { this.diagnostics.record('channel-timeout'); connection.close(); } }, 25000);
       connection.on('data', value => {
-        if (this.epoch !== epoch || connection !== this.remote || !value || value.v !== P.VERSION || value.type !== 'command') return;
+        if (this.epoch !== epoch || connection !== this.remote || !value || value.v !== P.VERSION) return;
+        if (this.handleLatency(connection, value)) return;
+        if (value.type !== 'command') return;
         this.lastReceiveAt = Date.now();
         const now = Date.now();
         if (now - windowAt >= 1000) { windowAt = now; commands = 0; }
@@ -282,6 +286,7 @@
           metadata: { v: P.VERSION, session: this.session, profile: this.profile }
         });
         this.remote = connection;
+        this.latency.reset();
         this.observeChannel(connection, epoch);
         let welcomed = false;
         const timer = this.later(() => {
@@ -303,6 +308,7 @@
         let sawRoom = false, sawSnapshot = false;
         connection.on('data', value => {
           if (this.epoch !== epoch || this.remote !== connection || !value || value.v !== P.VERSION) return;
+          if (this.handleLatency(connection, value)) return;
           this.lastReceiveAt = Date.now();
           if (value.type === 'welcome') {
             this.diagnostics.record('welcome-received');
@@ -360,11 +366,21 @@
       }
       return this.wire(this.remote, { type: 'command', command });
     }
+    handleLatency(connection, value) {
+      if (!['latency-probe','latency-ack'].includes(value.type)) return false;
+      this.latency.receive(value, payload => this.wire(connection,payload));
+      this.emit('latency', this.latency.result());
+      return true;
+    }
     startStats(epoch) {
       const sample = async () => {
         if (this.closed || this.epoch !== epoch) return;
         const pc = this.remote?.peerConnection;
         if (this.remote?.open && this.lastReceiveAt && Date.now() - this.lastReceiveAt > 8000) this.remote.close();
+        if (this.remote?.open && !this.guestConnecting && (this.role === 'host' || this.everConnected)) {
+          this.latency.send(payload => this.wire(this.remote,payload));
+          this.emit('latency', this.latency.result());
+        }
         if (pc?.connectionState === 'connected') {
           try {
             const reports = await pc.getStats();
@@ -403,6 +419,7 @@
       this.guestConnecting = this.everConnected = false;
       this.reconnectUntil = 0;
       this.stats = null;
+      this.latency.reset();
     }
   }
   window.InkOnlineTransport = OnlineTransport;

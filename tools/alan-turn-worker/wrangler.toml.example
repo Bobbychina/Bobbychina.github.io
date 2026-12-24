@@ -1,0 +1,22 @@
+name = "ink-online-turn-broker"
+main = "worker.mjs"
+compatibility_date = "2026-12-24"
+[vars]
+TURN_ENABLED = "no"
+DAILY_ISSUES = "10"
+
+[[durable_objects.bindings]]
+name = "ISSUE_BUDGET"
+class_name = "IssueBudget"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["IssueBudget"]
+
+# Independently verify that the account supports the native Rate Limiting
+# binding and choose a unique namespace before deploying. No raw addresses
+# or hashes are written to app storage.
+[[ratelimits]]
+name = "EDGE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 3, period = 60 }
