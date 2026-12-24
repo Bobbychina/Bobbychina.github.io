@@ -86,6 +86,7 @@ test('unverified billing window, analytics failure and revocation failure fail c
  await x.budget.alarm();
  assert.equal(x.map.get('active').length,1);
  assert.equal((await x.issue()).status,503);
+ x.fail(false);assert.equal((await x.issue()).status,503);
  x.failRevoke(false);await x.budget.alarm();
  assert.equal(x.map.get('active').length,0);
  x.fail(false);x.env.TURN_USAGE_ONLY='unknown';

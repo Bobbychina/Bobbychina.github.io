@@ -70,6 +70,11 @@ export class IssueBudget {
     return records;
   }
   async revoke(records) {
+    // Persist the stop decision before network activity, so a recovered
+    // analytics request cannot cancel a required revocation.
+    records=records.map(entry=>({...entry,revokeRequired:true}));
+    await this.storage.put('active',records);
+    await this.storage.setAlarm(this.clock()+POLL_MS);
     const pending=await Promise.all(records.map(async entry=>{
       try {
         const url='https://rtc.live.cloudflare.com/v1/turn/keys/'+encodeURIComponent(this.env.TURN_KEY_ID)+'/credentials/'+encodeURIComponent(entry.username)+'/revoke';
@@ -86,7 +91,7 @@ export class IssueBudget {
     let permitted=false;
     try { permitted=env.TURN_ENABLED==='yes' && !!env.TURN_KEY_ID && !!env.TURN_KEY_API_TOKEN && await this.meter(now); } catch { /* fail closed */ }
     const records=await this.live(now);
-    if (!permitted) {
+    if (!permitted || records.some(entry=>entry.revokeRequired)) {
       if (records.length && await this.revoke(records)) await this.storage.setAlarm(now+POLL_MS);
       return new Response(null,{status:503});
     }
@@ -118,8 +123,8 @@ export class IssueBudget {
       const now=this.clock(), records=await this.live(now);
       if (!records.length) return;
       let permitted=false;
-      try{permitted=this.env.TURN_ENABLED==='yes' && await this.meter(now);}catch{/* fail closed */}
-      if (permitted || await this.revoke(records)) await this.storage.setAlarm(now+POLL_MS);
+      try{permitted=this.env.TURN_ENABLED==='yes' && !!this.env.TURN_KEY_ID && !!this.env.TURN_KEY_API_TOKEN && await this.meter(now);}catch{/* fail closed */}
+      if ((permitted && !records.some(entry=>entry.revokeRequired)) || await this.revoke(records)) await this.storage.setAlarm(now+POLL_MS);
     });
   }
 }
