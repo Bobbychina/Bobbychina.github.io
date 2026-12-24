@@ -39,3 +39,10 @@ Worker 不接受房间码、玩家 ID、对战状态，也没有游戏/WebSocket
 双端分别观察至少 10 次 RTT、P95 <100ms 且无探测丢失。若无法达到，不标为修复。
 
 The managed feature has a fixed 30-minute credential lifetime. A room created with managed TURN is warned two minutes before expiration and closed 15 seconds early; players must re-authorize and create/join a new room. This is a bounded pilot, not uninterrupted renewal. No public enablement until the account's cost limits and eligible-user access are verified.
+
+## 950 GB safety breaker
+
+- 950 GB = 950,000,000,000 outbound bytes, account-wide TURN aggregate, rather than client-reported bytes. A dedicated TURN-only account and exact billing period must be verified; SFU shares the free allowance, so do not mark TURN_USAGE_ONLY=verified if SFU or other Realtime traffic exists. Config expiry blocks issuance until renewed with the verified next period.
+- Every issue checks the provider aggregate; while credentials are active, a Durable Object alarm checks every 60 seconds. A sampled high-water total at or above 950 GB latches shut for that period. Outages, invalid data or disabled settings stop issuance and attempt to revoke issued credentials. Failed revocation is retried until expiry; no master key deletion. At most four active credential handles and the existing daily limit. Only opaque usernames and expiry are stored until revoked/expired; no password.
+- Provider analytics may lag/sample and revocation is asynchronous. This is not an exact data-plane or invoice cap; short credentials may still incur traffic before enforcement. Keep switched off for public rollout until guardian-approved billing, the actual schema/period, account-wide usage and authorized pilot membership are checked. Account analytics read-only token must be entered directly in Worker secrets, never the repo. Subscriptions and Worker/DO costs are independent.
+- Cloudflare docs: https://developers.cloudflare.com/realtime/turn/analytics/ and https://developers.cloudflare.com/billing/manage/spend-management/ (native limits do not cover Realtime).

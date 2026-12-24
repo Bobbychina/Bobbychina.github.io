@@ -118,7 +118,7 @@
     const iceServers = [ { urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' } ];
     const turn = $('turn-url').value.trim();
     const managed = !turn && relayOptIn ? provider.current() : null;
-    if (relayOptIn && !turn && !managed) throw new Error('备用中继凭据尚未就绪或已过期，请重新验证或关闭备用中继。');
+    if (relayOptIn && !turn && !managed) throw new Error('备用中继凭据尚未就绪或不足 4 分钟，请重新验证或关闭备用中继。');
     if (managed) { iceServers.push(...managed); options.managedTurnExpiresAt=provider.expiresAt; }
     if (turn) {
       if (!/^turns?:[^\s]+$/i.test(turn)) throw new Error('TURN 地址应以 turn: 或 turns: 开头。');

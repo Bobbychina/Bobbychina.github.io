@@ -4,6 +4,12 @@ compatibility_date = "2026-12-24"
 [vars]
 TURN_ENABLED = "no"
 DAILY_ISSUES = "10"
+# Leave unset until the account and exact billing period are verified.
+TURN_USAGE_ONLY = "unverified"
+CF_ACCOUNT_ID = ""
+USAGE_PERIOD_START = ""
+USAGE_PERIOD_END = ""
+# Set CF_ANALYTICS_TOKEN via Worker secrets, with account analytics read only.
 
 [[durable_objects.bindings]]
 name = "ISSUE_BUDGET"

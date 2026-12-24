@@ -63,7 +63,7 @@ test('diagnostics track all retry stages without storing room IDs or arbitrary e
   d.record('unexpected-private-data', 'secret-pass');
   const serialized = d.export();
   const report = JSON.parse(serialized);
-  assert.equal(report.build, '2.1.5');
+  assert.equal(report.build, '2.1.6');
   assert.equal(report.attempts[0].signal, 'custom');
   assert.equal(report.attempts[0].turnConfigured, true);
   assert.equal(report.attempts[0].events.filter(e => e.event === 'lookup-retry').length, 2);

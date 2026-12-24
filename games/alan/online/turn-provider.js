@@ -34,7 +34,7 @@
       } catch { return false; }
     }
     get expiresAt() { return this.cache?.expiresAt || 0; }
-    current() { return this.cache && this.clock() < this.cache.expiresAt - 60000 ? this.cache.servers : null; }
+    current() { return this.cache && this.clock() < this.cache.expiresAt - 240000 ? this.cache.servers : null; }
     async authorize(proof) {
       if (!this.configured || typeof proof !== 'string' || !proof || proof.length>2048) throw new Error('备用中继尚未配置或验证未完成');
       const response=await this.request(this.endpoint,{
