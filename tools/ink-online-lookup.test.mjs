@@ -61,7 +61,7 @@ test('diagnostics track all retry stages without storing room IDs or arbitrary e
   d.record('unexpected-private-data', 'secret-pass');
   const serialized = d.export();
   const report = JSON.parse(serialized);
-  assert.equal(report.build, '2.1.2');
+  assert.equal(report.build, '2.1.3');
   assert.equal(report.attempts[0].signal, 'custom');
   assert.equal(report.attempts[0].turnConfigured, true);
   assert.equal(report.attempts[0].events.filter(e => e.event === 'lookup-retry').length, 2);
@@ -106,23 +106,50 @@ test('ICE and peer-state observation keeps category only and ignores obsolete co
   assert.doesNotMatch(raw,/192\.0\.2\.1|sensitive|secret\.example|private/);
 });
 
-test('automatic upload is bounded, consent-gated, asynchronous and sanitized', async () => {
-  const {transport} = setup();
-  let enabled = false;
-  const payloads = [];
-  const d = new transport.diagnostics.constructor({enabled:()=>enabled,send:async body=>{payloads.push(JSON.parse(body)); return true;}});
+test('consent is explicit, persistent and recoverable without identity', () => {
+  const {transport}=setup(), D=transport.diagnostics.constructor;
+  const storage=new Map(), fake={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
+  assert.equal(D.readConsent(fake),false);
+  D.writeConsent(fake,true); assert.equal(D.readConsent(fake),true);
+  D.writeConsent(fake,false); assert.equal(D.readConsent(fake),false);
+  assert.equal(D.readConsent({getItem(){throw Error('blocked')}}),false);
+});
+test('later failures still upload after four earlier snapshots, with page-wide rate limit', async () => {
+  const {transport}=setup(); let now=0, enabled=false;
+  const payloads=[], jobs=new Map(); let next=0;
+  const d=new transport.diagnostics.constructor({
+    enabled:()=>enabled,clock:()=>now,schedule:(fn,delay)=>{jobs.set(++next,{fn,at:now+delay});return next;},
+    cancel:id=>jobs.delete(id),send:async body=>{payloads.push(JSON.parse(body));return true;}
+  });
+  async function advance(ms){
+    const end=now+ms;
+    while(true){const due=[...jobs].filter(([,x])=>x.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!due)break;
+      jobs.delete(due[0]);now=due[1].at;due[1].fn();await Promise.resolve();await Promise.resolve();await Promise.resolve();}
+    now=end;
+  }
   d.begin('guest',{host:'secret.example',config:{iceServers:[{urls:'turn:secret.example',credential:'private'}]}});
-  d.record('attempt-failed','error');
-  await Promise.resolve();
-  assert.equal(payloads.length,0);
-  enabled = true;
-  for (let i=0;i<6;i++) d.flush(d.current);
-  await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
-  assert.equal(payloads.length,4);
-  assert.deepEqual(payloads.map(x=>x.revision),[1,2,3,4]);
-  assert.equal(new Set(payloads.map(x=>x.attempt.attemptId)).size,1);
+  d.record('attempt-failed','error'); await advance(1000); assert.equal(payloads.length,0);
+  enabled=true;d.consentChanged();
+  for(let i=0;i<5;i++){d.record('signal-open');await advance(6000);}
+  assert.equal(payloads.length,5);
+  d.record('attempt-failed','error');assert.equal(d.uploadState,'queued');
+  await advance(6000); assert.equal(payloads.length,6);
+  assert.equal(payloads.at(-1).attempt.events.at(-1).event,'attempt-failed');
+  assert.equal(d.uploadState,'sent'); assert.equal(payloads.at(-1).revision,6);
   assert.doesNotMatch(JSON.stringify(payloads),/secret\.example|private/);
-  enabled=false;
-  d.begin('host'); d.flush(d.current);
-  assert.equal(payloads.length,4);
+  d.record('signal-open');enabled=false;d.consentChanged();await advance(10000);
+  assert.equal(payloads.length,6); assert.equal(d.uploadState,'disabled');
+});
+test('late response cannot mark a newer pending snapshot as sent',async()=>{
+  const {transport}=setup();
+  let now=0, next=0; const jobs=new Map(), resolve=[];
+  const d=new transport.diagnostics.constructor({enabled:()=>true,clock:()=>now,
+    schedule:(fn,delay)=>{jobs.set(++next,{fn,at:now+delay});return next;},cancel:id=>jobs.delete(id),
+    send:()=>new Promise(r=>resolve.push(r))});
+  function runNext(){const [id,{fn,at}]=jobs.entries().next().value;jobs.delete(id);now=at;fn();}
+  d.begin('host');runNext();await Promise.resolve();
+  d.record('signal-open');runNext();await Promise.resolve();
+  assert.equal(d.uploadState,'sending');resolve[0](true);await Promise.resolve();await Promise.resolve();
+  assert.notEqual(d.uploadState,'sent');resolve[1](true);
+  for(let i=0;i<4;i++)await Promise.resolve();assert.equal(d.uploadState,'sent');
 });

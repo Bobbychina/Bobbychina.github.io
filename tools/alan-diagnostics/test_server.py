@@ -11,7 +11,7 @@ import uuid
 import server
 
 def report(revision=1):
-    return {"schema":1,"build":"2.1.2","revision":revision,"attempt":{
+    return {"schema":1,"build":"2.1.3","revision":revision,"attempt":{
         "attemptId":str(uuid.uuid4()),"role":"guest","signal":"default","turnConfigured":False,
         "icePolicy":"all","webRTC":True,"startedUtcMinute":"2026-12-24T02:25Z","dropped":0,
         "events":[{"ms":0,"event":"attempt"},{"ms":450,"event":"lookup-miss"},{"ms":700,"event":"ice-candidate-error","value":701}]}}
@@ -42,6 +42,7 @@ class TestReceiver(unittest.TestCase):
         self.assertEqual(len(rows),1);self.assertEqual(rows[0][0],2)
         self.assertEqual(json.loads(rows[0][1]),second)
     def test_reject_private_fields_and_public_reads(self):
+        data=report(); data["build"]="2.1.2"; self.assertEqual(self.request(data),400)
         data=report(); data["attempt"]["ip"]="192.0.2.1"
         self.assertEqual(self.request(data),400)
         data=report(); data["attempt"]["events"][0]["value"]="turn:secret"

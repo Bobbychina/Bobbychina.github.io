@@ -3,7 +3,14 @@
   const P = window.InkOnlineProtocol;
   const $ = id => document.getElementById(id);
   const transport = new window.InkOnlineTransport();
-  transport.diagnostics.setEnabled(() => $('diagnostics-auto').checked);
+  const consent = $('diagnostics-auto');
+  // If the preference cannot be read (blocked storage), default to off.
+  try { consent.checked = window.InkOnlineDiagnostics.readConsent(window.localStorage); } catch { consent.checked = false; }
+  transport.diagnostics.setEnabled(() => consent.checked);
+  consent.addEventListener('change', () => {
+    try { window.InkOnlineDiagnostics.writeConsent(window.localStorage, consent.checked); } catch { /* page-only */ }
+    transport.diagnostics.consentChanged();
+  });
   const held = new Set();
   const edges = new Set();
   let room = null;
@@ -22,9 +29,10 @@
   function refreshDiagnostics() {
     const report = transport.diagnostics.export();
     $('diagnostics-report').value = report;
-    $('diagnostics-upload').textContent = ({idle:'尚未上传',sending:'正在上传',sent:'后台已收到',unavailable:'后台暂不可用，可手动导出'})[transport.diagnostics.uploadState];
+    $('diagnostics-upload').textContent = ({disabled:'未授权自动上传',idle:'尚未上传',queued:'最新日志待上传',sending:'正在上传最新日志',sent:'后台已收到最新日志',unavailable:'最新日志未确认，可手动导出'})[transport.diagnostics.uploadState];
     return report;
   }
+  transport.diagnostics.setChangeListener(() => { if ($('connection-diagnostics').open) refreshDiagnostics(); });
   function showDiagnostics() {
     $('connection-diagnostics').open = true;
     refreshDiagnostics();
@@ -33,10 +41,7 @@
     if ($('connection-diagnostics').open) refreshDiagnostics();
   });
   $('refresh-diagnostics').addEventListener('click', refreshDiagnostics);
-  window.addEventListener('pagehide', () => {
-    const pending = transport.diagnostics.uploadTimer;
-    if (pending) { clearTimeout(pending.timer); transport.diagnostics.uploadTimer = null; transport.diagnostics.flush(pending.attempt); }
-  });
+  window.addEventListener('pagehide', () => transport.diagnostics.flushOnPagehide());
   $('copy-diagnostics').addEventListener('click', async () => {
     const report = refreshDiagnostics();
     try {

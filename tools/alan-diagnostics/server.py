@@ -23,9 +23,9 @@ ATTEMPT_KEYS = {"attemptId", "role", "signal", "turnConfigured", "icePolicy", "w
 def validate(data):
     if not isinstance(data, dict) or set(data) != {"schema", "build", "revision", "attempt"}:
         return False
-    if type(data["schema"]) is not int or data["schema"] != 1 or data["build"] != "2.1.2":
+    if type(data["schema"]) is not int or data["schema"] != 1 or data["build"] != "2.1.3":
         return False
-    if type(data["revision"]) is not int or not 1 <= data["revision"] <= 4:
+    if type(data["revision"]) is not int or not 1 <= data["revision"] <= 1000000:
         return False
     a = data["attempt"]
     if not isinstance(a, dict) or set(a) != ATTEMPT_KEYS:
@@ -82,7 +82,7 @@ class Storage:
                 ON CONFLICT(attempt_id) DO UPDATE SET revision=excluded.revision, received=excluded.received,
                 report=excluded.report WHERE excluded.revision > reports.revision""",
                 (data["attempt"]["attemptId"], data["revision"], int(time.time()), json.dumps(data, separators=(",", ":"))))
-            conn.execute("DELETE FROM reports WHERE id IN (SELECT id FROM reports ORDER BY id DESC LIMIT -1 OFFSET ?)", (MAX_ROWS,))
+            conn.execute("DELETE FROM reports WHERE id IN (SELECT id FROM reports ORDER BY received DESC,id DESC LIMIT -1 OFFSET ?)", (MAX_ROWS,))
 
 class Receiver(BaseHTTPRequestHandler):
     timeout = 5
