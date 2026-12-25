@@ -29,15 +29,15 @@
     shape(c,color,...edge,...back);
     line(c,color,1.1,...edge.map(([x,y],i)=>[x+2,y+6+sin(.7*i+t*4)*2]));
   }
-  function parasol(c,x,y,r,angle,t,open=1) {
+  function parasol(c,x,y,r,angle,t,open=1,handle=r*.94) {
     c.save();c.translate(x,y);c.rotate(angle);
-    line(c,black,2.3,[0,4],[0,r*.94]);
+    line(c,black,2.3,[0,4],[0,handle]);
     line(c,brass,1.4,[0,-7],[0,5]);
     c.scale(open,1);
     const hem=[];
     for(let i=0;i<=16;i++){
       const u=i/8-1;
-      hem.push([u*r,r*(.32+.17*Math.sqrt(1-u*u))+(i%2?1.6:0)]);
+      hem.push([u*r,r*(.32+.17*Math.sqrt(1-u*u)+.52*(1-open))+(i%2?1.6:0)]);
     }
     for(let i=0;i<16;i++) {
       shape(c,[rose,'#bf5040','#a3372f','#b24839'][i%4],[0,0],hem[i],hem[i+1]);
@@ -47,8 +47,9 @@
     line(c,'#efbb80',.85,...hem.map(([x,y])=>[x*.86,y*.86]));
     for(let i=1;i<15;i+=3) oval(c,'#f9d4a2',hem[i][0]*.7,hem[i][1]*.7,1);
     if (open>.7) {
+      c.save();c.globalAlpha*=clamp((open-.7)/.3);
       line(c,brass,1,hem[1],[hem[1][0]+sin(t*3)*2,hem[1][1]+9]);
-      oval(c,rose,hem[1][0]+sin(t*3)*2,hem[1][1]+10,1.6,3);
+      oval(c,rose,hem[1][0]+sin(t*3)*2,hem[1][1]+10,1.6,3);c.restore();
     }
     c.restore();
   }
@@ -62,24 +63,134 @@
     }
     c.restore();
   }
-  function perform(c,p,time,portrait=false) {
+  // Solve each joint in local space so the feet stay planted and the
+  // hands stay on the weapon even when the torso is turning.
+  function joint(a,b,length,side) {
+    const x=b[0]-a[0], y=b[1]-a[1], d=Math.max(.01,Math.hypot(x,y));
+    const bend=side*Math.sqrt(Math.max(0,length*length-d*d/4))/d;
+    return [(a[0]+b[0])/2+y*bend,(a[1]+b[1])/2-x*bend];
+  }
+  function leg(c,hip,foot,front) {
+    const knee=joint(hip,foot,18.7,1);
+    const toe=[foot[0]+4,foot[1]-Math.min(0,foot[1]*.12)];
+    line(c,front?black:'#38423f',front?3.75:3.25,hip,knee,foot,toe);
+  }
+  function scarf(c,neck,color,time,q) {
+    const flow=clamp(q.flow), edge=[], hem=[];
+    for(let i=0;i<=12;i++) {
+      const u=i/12, wave=sin(5.8*time-5*u)+.4*sin(11*time-9*u);
+      const x=neck[0]-2-u*(24+flow*31)+u*wave*2.4;
+      const y=neck[1]+u*(32-flow*36+wave*5)-5*sin(Math.PI*u);
+      edge.push([x,y]); hem.unshift([x-2,y+(1-u)*7]);
+    }
+    shape(c,color,...edge,...hem);
+    line(c,color,1.3,...edge.map(([x,y],i)=>[x-2,y+8+sin(.64*i-5*time)*2]));
+    line(c,light,.55,...edge.slice(2,11).map(([x,y])=>[x-1,y+1.2]));
+  }
+  function body(c,q,pole,time) {
+    const color=pole?jade:rose, hip=[q.hip,-q.height];
+    const neck=[hip[0]+sin(q.lean)*22,hip[1]-cos(q.lean)*22];
+    const head=[neck[0]+1+sin(q.lean+q.head)*7,neck[1]-9];
+    const hand=[q.handX,q.handY];
+    const rear=pole?[hand[0]-19*cos(q.angle),hand[1]-19*sin(q.angle)]:[q.offX,q.offY];
+    leg(c,hip,[q.backX,q.backY],false);
+    leg(c,hip,[q.frontX,q.frontY],true);
+    line(c,'#36413d',3.2,neck,joint(neck,rear,12.4,-1),rear);
+    scarf(c,neck,color,time,q);
+
+    c.save();c.translate(...hip);c.rotate(q.lean);
+    shape(c,black,[-3,-23],[3,-22],[4,-5],[7,2],[-9-q.flow*4,4],[-4,-6]);
+    line(c,black,5.5,[0,0],[0,-22]);
+    line(c,brass,1.9,[-5,-4],[4,-5]);
+    line(c,color,3.2,[-4,-22],[3,-20]);c.restore();
+
+    c.save();c.translate(...head);c.rotate(q.lean*.48+q.head);
+    if(pole) {
+      oval(c,black,-4.2,-7.7,4,3.35);
+      tassel(c,-5,-3,jade,time,q.flow,20);
+    } else {
+      c.beginPath();c.moveTo(-5,-3);
+      c.quadraticCurveTo(-10,11,-19-q.flow*13+2*sin(5*time),19-q.flow*11);
+      c.strokeStyle=black;c.lineWidth=3.7;c.stroke();
+    }
+    oval(c,black,0,0,7.65,7.95);
+    if(pole) {
+      line(c,jade,2,[-8,-2],[8,-3.5]);
+    } else {
+      oval(c,rose,-6,-3,3.5);oval(c,brass,-6,-3,1.3);
+    }
+    c.restore();
+    line(c,black,3.6,neck,joint(neck,hand,12.5,-1),hand);
+  }
+  function spear(c,p,q,time,portrait) {
+    const shaft=portrait?87:q.grip, butt=shaft-(portrait?135:153);
+    c.save();c.translate(q.handX,q.handY);
+    const move=moves[p.action];
+    if(move&&q.force>0) {
+      bladeTrail(c,move.color||jade,shaft*.99,q.angle,q.sweep,q.force*.86);
+      if(!move.air&&p.action!=='dcLift') {
+        const reach=move.ultimate?270:move.reach[1]-q.handX;
+        c.save();c.globalAlpha*=q.force*q.force;
+        shape(c,jade,[shaft-19,-3],[reach,-7],[shaft-16,3]);
+        line(c,light,1.4,[shaft-17,0],[reach-6,-6]);c.restore();
+      }
+    }
+    c.rotate(q.angle);
+    line(c,black,3.05,[butt,0],[shaft-12,0]);
+    line(c,'#cab183',.75,[butt+4,-.7],[shaft-15,-.7]);
+    line(c,brass,3.3,[butt,0],[butt+5,0]);
+    shape(c,black,[shaft-16,-3.7],[shaft+4,0],[shaft-16,3.7],[shaft-12,0]);
+    shape(c,light,[shaft-15,-2],[shaft+1,0],[shaft-11,0]);
+    tassel(c,shaft-16,-1,rose,time,clamp(q.flow),20);
+    if((move?.kind==='light'&&q.force>.4)||p.tipUntil>time) {
+      ring(c,brass,1.3,shaft,0,7,0,TAU);line(c,light,1.7,[shaft,-11],[shaft,11]);
+    }
+    c.restore();
+  }
+  function castRibbon(c,t) {
+    const returning=t>.46, beat=returning ? .67:.24, weight=clamp(1-Math.abs(t-beat)/.155);
+    if(!weight) return;
+    c.save();c.globalAlpha*=weight;
+    const bend=returning?1:-1;
+    for(let i=0;i<3;i++) {
+      const y=-52+i*4;
+      c.beginPath();c.moveTo(-40,y);
+      c.bezierCurveTo(38,y+47*bend,245,y+55*bend,362,-81);
+      c.strokeStyle=i===1?light:rose;c.lineWidth=[4.8,2.3,1.1][i];c.stroke();
+    }
+    for(let i=0;i<14;i++){
+      const f=(i/14+(returning?1-t:t))%1;
+      oval(c,rose,-40+400*f,-52-27*f*f+sin(Math.PI*f)*37*bend+sin(i*8)*9,4,1.3,.2*bend);
+    }
+    c.restore();
+  }
+  function umbrella(c,p,q,time) {
+    const t=p.actionTime||0, f=q.flight;
+    const reach=q.grip-21, angle=q.angle+q.spin;
+    const x=(q.handX+cos(q.angle)*reach)*(1-f)+306*f;
+    const y=(q.handY+sin(q.angle)*reach)*(1-f)-78*f-14*sin(Math.PI*f);
+    if(p.action==='tyCast') castRibbon(c,t);
+    if(f>0) {
+      c.save();c.globalAlpha*=f;
+      line(c,'rgba(157,64,40,.32)',1,[q.handX,q.handY],[x,y]);
+      c.translate(x,y);bladeTrail(c,rose,51,angle,2.4,.9);c.restore();
+    } else if(q.force>0&&p.action!=='tyCast') {
+      c.save();c.translate(q.handX,q.handY);
+      bladeTrail(c,rose,q.grip+8,angle,q.sweep,q.force);c.restore();
+    }
+    parasol(c,x+cos(angle)*21,y+sin(angle)*21,49-6*f,angle+Math.PI/2,time,q.open,q.grip-20*f);
+    if(p.action==='tyGuard'&&t<=.4) {
+      c.save();c.globalAlpha*=clamp(t/.045)*clamp((.4-t)/.08);
+      ring(c,p.turned?brass:light,2.5,5,-44,69,-1.27,1.27);c.restore();
+    }
+  }
+  function perform(c,p,time,portrait=false,transient=false) {
     const pole=p.character==='duchuan', color=pole?jade:rose;
-    const action=p.action, move=moves[action], t=p.actionTime||0;
-    const stride=action==='run'?sin((p.runPhase||0)*TAU):0;
-    const run=action==='run'?1:0, air=['air','hurtAir','dive'].includes(action)||move?.air;
-    const hurt=['hurt','hurtAir','down'].includes(action);
-    const rush=action==='dcRush', guard=action==='tyGuard', cast=action==='tyCast';
-    const ult=move?.ultimate, progress=move?clamp(t/move.dur):0;
-    const beat=move?.beats.find(([a])=>t<a+.16)||move?.beats.at(-1);
-    const swing=beat?clamp((t-beat[0]+.14)/.25):0;
-    const force=beat?Math.max(0,1-Math.abs(t-beat[0])/.19):0;
-    const crouch=(action==='land'?6:0)+(action==='dash'?12:0)+force*4+(action==='down'?23:0);
-    const lean=run*7+(rush?11:0)+(action==='dash'?16:0)+force*6-(hurt?12:0);
-    const hip=[0,-38+crouch+Math.abs(stride)*4], neck=[lean,hip[1]-26+sin(time*2.5)*1.3];
-    const hood=[neck[0]+1,neck[1]-12];
+    const q=root.InkRiverMotion.pose(p,time,portrait||transient);
+    const move=moves[p.action], t=p.actionTime||0;
     c.lineCap='round';c.lineJoin='round';
-    if(action==='down') c.rotate(-.94);
-    if (ult && !portrait) {
+    if(move?.ultimate&&!portrait) {
+      const progress=clamp(t/move.dur), force=q.force;
       c.save();c.translate(0,-40);c.globalAlpha*=.65*sin(progress*Math.PI);
       const radius=pole?122:170;
       for(let i=0;i<5;i++) {
@@ -94,86 +205,12 @@
       }
       c.restore();
     }
-    // Plant one foot while the other crosses the hip. Use a different stance in the air.
-    const a=air?[-17,-15]:[-14-12*stride-force*6,-Math.max(0,-stride)*10];
-    const b=air?[21,-19]:[15+12*stride+force*7,-Math.max(0,stride)*10];
-    line(c,'#34433f',4.3,hip,[-9-stride*7,hip[1]*.48-2],a,[a[0]-4,a[1]]);
-    line(c,black,5.1,hip,[13+stride*7,hip[1]*.51-4],b,[b[0]+5,b[1]]);
-    tassel(c,neck[0]-2,neck[1]-1,color,time+1.7,run+force*.55,39+run*19+force*15);
-    shape(c,black,[neck[0]-4,neck[1]-2],[neck[0]+5,neck[1]], [8,hip[1]+2],[-15,hip[1]+6],[-5,hip[1]-11]);
-    line(c,black,8,hip,neck);
-    line(c,brass,2.6,[-6,hip[1]-5],[5,hip[1]-7]);
-    line(c,color,3.8,[neck[0]-4,neck[1]],[neck[0]+3,neck[1]+2]);
-    oval(c,black,...hood,10.3,10.8);
-    if(pole) {
-      oval(c,black,hood[0]-6,hood[1]-10,5.7,4.5);
-      line(c,jade,2,[hood[0]-11,hood[1]-3],[hood[0]+10,hood[1]-5]);
-      tassel(c,hood[0]-8,hood[1]-4,jade,time,run,26);
-    } else {
-      c.beginPath();c.moveTo(hood[0]-7,hood[1]-4);
-      c.quadraticCurveTo(hood[0]-12,hood[1]+8,hood[0]-25-run*12,hood[1]+23);
-      c.strokeStyle=black;c.lineWidth=5;c.stroke();
-      oval(c,rose,hood[0]-9,hood[1]-4,4);oval(c,brass,hood[0]-9,hood[1]-4,1.4);
+    if(q.roll) {
+      c.translate(q.hip,-q.height);c.rotate(q.roll);c.translate(-q.hip,q.height);
     }
-    const hand=[neck[0]+10+force*9,neck[1]+16-force*4];
-    line(c,black,4.5,neck,[neck[0]+1,neck[1]+16],hand);
-    if(pole) {
-      const strikeAngle=action==='dcLift'?1.08-swing*2.48:action==='dc2'||move?.air?move.cut+(swing-.54)*1.6:move?.cut||0;
-      const angle=move?strikeAngle:run?-.2:-.88+sin(time*2)*.035;
-      const shaft=portrait?83:move?(action==='dcLift'?139:125+force*29):94;
-      c.save();c.translate(...hand);
-      if(move && force>0)bladeTrail(c,move.color||jade,shaft*.96,angle,Math.sign(move.cut||1)*.8,force*.8);
-      c.rotate(angle);
-      line(c,black,3.4,[-59,0],[shaft-14,0]);
-      line(c,'#cab183',.8,[-54,-1],[shaft-17,-1]);
-      line(c,brass,3.6,[-60,0],[-55,0]);
-      shape(c,black,[shaft-18,-4],[shaft+4,0],[shaft-18,4],[shaft-14,0]);
-      shape(c,light,[shaft-17,-2.5],[shaft+1,0],[shaft-13,0]);
-      tassel(c,shaft-19,-1,rose,time+progress,force,19);
-      if(move?.kind==='light' && force>.4 || p.tipUntil>time) {
-        ring(c,brass,1.3,shaft,0,7,0,TAU);line(c,light,1.7,[shaft,-11],[shaft,11]);
-      }
-      c.restore();
-      line(c,black,4.3,[neck[0]-3,neck[1]+3],[-12,neck[1]+16],[hand[0]-19*cos(angle),hand[1]-19*sin(angle)]);
-    } else {
-      line(c,black,4.3,[neck[0]-2,neck[1]+3],[neck[0]-10,neck[1]+16],[neck[0]-15,neck[1]+11]);
-      const thrown=cast && t>.06 && t<.81;
-      if(thrown) {
-        const reach=Math.min(1,(t-.06)/.22,(.81-t)/.19);
-        // Draw the full swept ribbon on each damage beat, including the catch behind the shoulder.
-        const returning=t>.46,beat=returning?.67:.24,weight=clamp(1-Math.abs(t-beat)/.155);
-        if (weight>0) {
-          c.save();c.globalAlpha*=weight;
-          const bend=returning?1:-1;
-          for (let i=0;i<3;i++) {
-            const y=-52+i*4;
-            c.beginPath();c.moveTo(-40,y);
-            c.bezierCurveTo(38,y+47*bend,245,y+55*bend,362,-81);
-            c.strokeStyle=i===1?light:rose;c.lineWidth=[4.8,2.3,1.1][i];c.stroke();
-          }
-          for(let i=0;i<14;i++){
-            const f=(i/14+(returning?1-t:t))%1;
-            oval(c,rose,-40+400*f,-52-27*f*f+Math.sin(Math.PI*f)*37*bend+sin(i*8)*9,4,1.3,.2*bend);
-          }
-          c.restore();
-        }
-        c.save();c.translate(25+reach*292,-54-24*reach);c.rotate(t*13);
-        parasol(c,0,-22,41,.15,time);bladeTrail(c,rose,47,1.8,2.4,.9);c.restore();
-        line(c,'rgba(157,64,40,.32)',1,hand,[22+reach*292,-60]);
-      } else if(guard || action==='ty4' || ult) {
-        const f=guard?1:sin(progress*Math.PI);
-        parasol(c,hand[0]+39*f,hand[1]-4,58,1.49,time,Math.max(.18,f));
-        if (guard&&t<=.4) ring(c,p.turned?brass:light,2.5,5,-44,69,-1.27,1.27);
-      } else if(move){
-        c.save();c.translate(...hand);const angle=move.cut+(swing-.5)*2;
-        bladeTrail(c,rose,84,angle,1.5,force);c.rotate(angle);
-        shape(c,rose,[7,5],[84,0],[7,-5]);line(c,black,2,[-8,0],[85,0]);c.restore();
-      } else {
-        const angle=run?-.66:-.27+sin(time*1.4)*.04;
-        const r=portrait?54:58;
-        parasol(c,hand[0]+sin(angle)*r,hand[1]-cos(angle)*r,r,angle,time);
-      }
-    }
+    body(c,q,pole,time);
+    if(pole) spear(c,p,q,time,portrait);
+    else umbrella(c,p,q,time);
   }
   function actor(c,p,time,opt={}) {
     if (!p || !hero(p.character)) return false;
@@ -183,7 +220,7 @@
     c.scale((p.facing||1)*scale,scale);
     c.globalAlpha*=opt.alpha??(opt.ghost ? .36 : 1);
     if (p.invulnerable>0 && p.action==='hurt') c.globalAlpha*=.68;
-    perform(c,p,time);
+    perform(c,p,time,false,opt.ghost||opt.reflect);
     c.restore();
     return true;
   }

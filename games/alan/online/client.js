@@ -316,6 +316,10 @@
         const ahead = room?.state === 'playing' ? Math.min(0.06, (performance.now() - snapshotAt) / 1000) : 0;
         for (let index = 0; index < 2; index++) {
           const actor = snapshot.players[index];
+          if (window.InkRiverCombat.hero(actor.character)) {
+            window.InkRiverMotion.project(actors[index], actor, snapshot.hitStop > 0 ? 0 : ahead);
+            continue;
+          }
           actors[index].actionTime = actor.actionTime + ahead;
           actors[index].x = Math.max(0, Math.min(1280, actor.x + (actor.runV || 0) * ahead));
         }
