@@ -137,7 +137,16 @@ async function versus(tab, shot) {
     await host.click('#surrender');await guest.locator('#result').waitFor();
     for (const p of [host,guest])await p.click('#rematch');
     await guest.waitForFunction(()=>InkOnline.room?.state==='playing'&&InkOnline.snapshot?.players[0]?.hp===280);
-    await host.keyboard.down('d');await host.waitForFunction(()=>InkOnline.snapshot.players[0].x>700);await host.keyboard.up('d');await host.keyboard.press('l');
+    await host.keyboard.down('d');
+    await guest.waitForFunction(()=>InkOnline.snapshot.players[0].action==='run');
+    const stride=await guest.evaluate(()=>{
+      const runner=InkOnline.snapshot.players[0], next={...runner};
+      InkRiverMotion.project(next,runner,1/60);
+      return [runner.runPhase,next.runPhase,runner.brakeT,runner.turnT,runner.speedRatio];
+    });
+    assert.ok(stride.every(Number.isFinite));
+    assert.notEqual(stride[0],stride[1]);
+    await host.waitForFunction(()=>InkOnline.snapshot.players[0].x>700);await host.keyboard.up('d');await host.keyboard.press('l');
     await guest.locator('#result').waitFor();console.log('rematch',await read(guest),await guest.locator('#result-reason').textContent());
     assert.equal((await read(guest))[1][1],0);
     for (const p of [host,guest])assert.equal(await p.evaluate(()=>localStorage.getItem('ink-fury-road-progress')),null);
