@@ -58,6 +58,37 @@
     var nameEl = document.getElementById('meName');
     var btnIn = document.getElementById('btnIn');
     var btnReg = document.getElementById('btnReg');
+    // Never carry account forms, room codes or arbitrary query strings into login.
+    if (btnIn && /^\/(?:games\/|resources\/|hosted\/|sponsor\/|posts\/(?:[\w-]+\/)?)?$/.test(location.pathname)) {
+        function updateReturn() {
+            const section = /^#[\w-]+$/.test(location.hash) && document.getElementById(location.hash.slice(1));
+            const dest = location.pathname + (section ? location.hash : '');
+            // The mirror runtime has already moved sign-in to the main origin.
+            const main = 'https://bobbycn.cc';
+            const prefix = location.origin !== main && btnIn.origin === main ? main : '';
+            btnIn.href = prefix + '/login/' + (dest === '/' ? '' : '?next=' + encodeURIComponent(dest));
+        }
+        updateReturn();
+        const returnKey='site.loginScroll';
+        btnIn.addEventListener('click',event=>{
+            updateReturn();
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            try {
+                sessionStorage.setItem(returnKey,JSON.stringify({path:location.pathname,y:scrollY,at:Date.now()}));
+            } catch {}
+        });
+        window.addEventListener('pageshow',()=>{
+            try {
+                const last=JSON.parse(sessionStorage.getItem(returnKey));
+                if (last?.path!==location.pathname) return;
+                sessionStorage.removeItem(returnKey);
+                if (location.hash || Date.now()-last.at>900000 || !Number.isFinite(last.y)) return;
+                requestAnimationFrame(()=>{ if (!scrollY) scrollTo(0,last.y); });
+            } catch {}
+        });
+        window.addEventListener('hashchange',updateReturn);
+        window.addEventListener('pageshow',updateReturn);
+    }
     var identityCard = document.getElementById('identity');
     if (box || btnIn || identityCard) {
         window.endCookieSession = async function () {

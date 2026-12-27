@@ -2,7 +2,7 @@ import { generateRoomCode, normalizeRoomCode, joinRoom } from './room.js';
 import { createTransfers, FILE_LIMIT, MEMORY_LIMIT } from './transfer.js';
 
 const el = id => document.getElementById(id);
-const t = key => I18N.t('p2p.' + key);
+const t = (key, vars) => I18N.t('p2p.' + key, vars);
 const canStream = typeof window.showSaveFilePicker === 'function';
 const errorText = {
   file_limit: 'fileLimit', invalid_file: 'invalidFile', receive_busy: 'receiveBusy',
@@ -14,6 +14,33 @@ let session, transfers, statusKey = '', noticeKey = '', copied = false;
 let local = [], remote = [], pending = new Map(), receiving = '', saved = null;
 const progress = { send: new Map(), receive: new Map() };
 const rows = { send: new Map(), receive: new Map() };
+
+function inProgress() {
+  return !!receiving || Object.values(progress).some(jobs =>
+    [...jobs.values()].some(job => job.state === 'transferring'));
+}
+
+// Count only bytes acknowledged by the peer or written by the receiver.
+function updateProgress(job) {
+  const jobs = progress[job.direction];
+  const previous = jobs.get(job.id);
+  const now = performance.now();
+  const samples = previous?.state === 'transferring' && previous.done <= job.done ? previous.samples : [];
+  samples.push({at:now, bytes:job.done});
+  while (samples.length > 2 && samples[1].at < now - 3500) samples.shift();
+  const elapsed = now - samples[0].at;
+  const speed = elapsed >= 500 ? (job.done - samples[0].bytes) * 1000 / elapsed : 0;
+  jobs.set(job.id,{...job, samples, speed, at:now});
+}
+
+function estimate(job) {
+  if (!job.speed || job.total <= job.done || performance.now()-job.at > 5000) return '';
+  const seconds = Math.ceil((job.total-job.done)/job.speed);
+  const pad = n => String(n).padStart(2,'0');
+  const time = (seconds >= 3600 ? Math.floor(seconds/3600)+':' : '') +
+    pad(Math.floor(seconds/60)%60)+':'+pad(seconds%60);
+  return ' · '+formatSize(job.speed)+'/s · '+t('remaining',{time});
+}
 
 function formatSize(bytes) {
   const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
@@ -70,6 +97,7 @@ async function download(item) {
 }
 
 function removeFile(id) {
+  if (progress.send.get(id)?.state === 'transferring' && !confirm(t('confirmRemove'))) return;
   notice('');
   if (transfers) transfers.removeFile(id);
   else {
@@ -101,7 +129,9 @@ function drawList(direction) {
     if (current.has(id)) continue;
     row.li.remove();
     rows[direction].delete(id);
-    progress[direction].delete(id);
+    // Unsharing after the final frame removes the row, but the peer may
+    // still be writing. Only the protocol can mark the transfer as finished.
+    if (progress[direction].get(id)?.state !== 'transferring') progress[direction].delete(id);
   }
   for (const item of files) {
     const { id } = item;
@@ -133,7 +163,7 @@ function drawList(direction) {
     const inFlight = job?.state === 'transferring';
     const size = formatSize(item.size);
     let details = size;
-    if (inFlight) details = t(outgoing ? 'sending' : 'receiving') + ' · ' + formatSize(job.done) + ' / ' + size;
+    if (inFlight) details = t(outgoing ? 'sending' : 'receiving') + ' · ' + formatSize(job.done) + ' / ' + size + estimate(job);
     if (job?.state === 'complete') details += ' · ' + t(outgoing ? 'completeSend' : 'completeReceive');
     if (job?.state === 'failed') details += ' · ' + t('failed');
     row.name.textContent = item.name;
@@ -170,6 +200,8 @@ function leave(reason = '') {
   old?.room.close();
   transfers?.close();
   transfers = null;
+  progress.send.clear();
+  progress.receive.clear();
   pending.clear();
   local = []; remote = [];
   receiving = ''; copied = false;
@@ -205,7 +237,10 @@ function enter(code) {
           drawList('receive');
         },
         onProgress(job) {
-          progress[job.direction].set(job.id, job);
+          updateProgress(job);
+          if (job.state !== 'transferring' && !rows[job.direction].has(job.id)) {
+            progress[job.direction].delete(job.id);
+          }
           if (job.direction === 'receive' && job.state !== 'transferring') receiving = '';
           drawList(job.direction);
         },
@@ -224,7 +259,24 @@ function enter(code) {
 
 el('create').onclick = () => enter(generateRoomCode());
 el('join-form').onsubmit = e => { e.preventDefault(); enter(normalizeRoomCode(el('join-code').value)); };
-el('leave').onclick = () => { leave(); el('join-code').focus(); };
+el('leave').onclick = () => {
+  if (inProgress() && !confirm(t('confirmLeave'))) return;
+  leave();
+  el('join-code').focus();
+};
+window.addEventListener('beforeunload',event=>{
+  if (!inProgress()) return;
+  event.preventDefault();
+  event.returnValue='';
+});
+setInterval(()=>{
+  if (document.hidden || !inProgress()) return;
+  for (const direction of ['send','receive']) {
+    if ([...progress[direction].values()].some(job => job.state==='transferring' && job.speed && performance.now()-job.at>5000)) {
+      drawList(direction);
+    }
+  }
+},2000);
 el('copy').onclick = async () => {
   const active = session;
   try {

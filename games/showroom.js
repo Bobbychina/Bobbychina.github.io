@@ -12,6 +12,75 @@
   let opener = null;
   let shot = 0;
 
+  // Storage contains catalog IDs only. Every destination comes from the built
+  // card, including when its detail has moved into the preview dialog.
+  const launches = new Map([...grid.querySelectorAll('a[data-launch]')].map(a => [a.dataset.launch, a]));
+  const favoriteButtons = [...grid.querySelectorAll('[data-favorite]')];
+  const keys = {favorites:'hall.favorites',recents:'hall.recents'};
+  const saved = {};
+  const t = key => I18N.t('games.store.'+key);
+  function read(group) {
+    try {
+      const ids = JSON.parse(localStorage.getItem(keys[group]));
+      if (Array.isArray(ids)) return [...new Set(ids)].filter(id => launches.has(id)).slice(0,group==='recents'?6:launches.size);
+    } catch {}
+    return [];
+  }
+  function shortcuts(group) {
+    const row = document.getElementById(group);
+    row.hidden = !saved[group].length;
+    row.querySelector('div').replaceChildren(...saved[group].map(id => {
+      const a = launches.get(id).cloneNode(false);
+      a.removeAttribute('class');
+      a.removeAttribute('data-i18n');
+      a.textContent = document.getElementById(id+'-title').textContent;
+      return a;
+    }));
+    if (group!=='favorites') return;
+    for (const button of favoriteButtons) {
+      const active = saved.favorites.includes(button.dataset.favorite);
+      button.hidden = false;
+      button.setAttribute('aria-pressed',String(active));
+      button.textContent = t(active?'unfavorite':'favorite');
+    }
+  }
+  function write(group,ids) {
+    saved[group]=ids;
+    let stored=true;
+    try { localStorage.setItem(keys[group],JSON.stringify(ids)); } catch { stored=false; }
+    shortcuts(group);
+    return stored;
+  }
+  function restore() {
+    for (const group of Object.keys(keys)) {
+      saved[group]=read(group);
+      shortcuts(group);
+    }
+  }
+  function opened(event) {
+    if (event.defaultPrevented || (event.type==='auxclick' && event.button!==1)) return;
+    const id = event.target.closest('a[data-launch]')?.dataset.launch;
+    if (!launches.has(id)) return;
+    // Do not detach an activated link before the browser follows it.
+    const next = [id,...saved.recents.filter(value => value!==id)].slice(0,6);
+    saved.recents=next;
+    try { localStorage.setItem(keys.recents,JSON.stringify(next)); } catch {}
+    setTimeout(()=>shortcuts('recents'),0);
+  }
+  document.addEventListener('click',opened);
+  document.addEventListener('auxclick',opened);
+  document.getElementById('clear-recent').onclick = () => write('recents',[]);
+  for (const button of favoriteButtons) button.onclick=()=>{
+    const id=button.dataset.favorite;
+    const ids=saved.favorites;
+    const stored=write('favorites',ids.includes(id)?ids.filter(value=>value!==id):[id,...ids]);
+    if (!stored) button.textContent+=' · '+t('localOnly');
+  };
+  restore();
+  window.addEventListener('storage',event=>{if (event.key===null || Object.values(keys).includes(event.key)) restore();});
+  window.addEventListener('pageshow',event=>{if(event.persisted) restore();});
+  I18N.onChange(()=>{ shortcuts('favorites'); shortcuts('recents'); });
+
   // The same HTML supplies the native anchor fallback and the modal detail page.
   function selectShot(number) {
     const choices = [...mount.querySelectorAll('.shot-choice')];

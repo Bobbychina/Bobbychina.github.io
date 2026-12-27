@@ -39,6 +39,8 @@ body.home-page { background-image: none; }
 .project-bottom { justify-content: space-between; }
 .writing-row { align-items: start; padding: 16px 0; border-top: 1px solid var(--t-edge); }
 .writing-row h3 { font: 600 21px/1.45 var(--serif); }
+.writing-row time { display:block; font:13px/1.6 var(--mono); color:var(--t-muted); margin:4px 0; }
+[data-latest-posts] button { background:none; border:0; text-decoration:underline; font:inherit; color:var(--t-teal); cursor:pointer; }
 .writing-row > span { font: 21px/1 var(--mono); color: var(--t-accent); }
 .about-section { grid-template-columns: minmax(160px,1fr) minmax(0,2.2fr); }
 .about-links a { text-decoration: underline; text-underline-offset: 4px; }

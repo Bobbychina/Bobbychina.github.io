@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261125-spaceport1">
 <script src="/mac-block.js?v=2ed26358b5ca" defer></script>
 <!-- i18n 引擎：解析期同步执行（勿加 defer/async）——与主页/游戏厅同一套词典 -->
-<script src="/i18n/i18n.js?v=15785994eb73"></script>
+<script src="/i18n/i18n.js?v=b4efb4718314"></script>
 <script src="/games/auth-config.js?v=e1cab7b273b6"></script>
 <script src="/games/site-auth.js?v=734669405128"></script>
 <script src="/games/site-saves.js?v=bc229346964a"></script>
@@ -103,10 +103,21 @@
   </div>
 </div>
 
-<script src="/assets/site.js?v=f2d0c111f2d8"></script>
+<script src="/assets/site.js?v=3bb7aecd669a"></script>
+  <template id="save-games">
+    <a data-save-game="racing3d" href="/games/racing3d/" data-i18n="games.racing.title">极速椭圆 · 3D 赛车</a>
+    <a data-save-game="zombie-survival" href="/games/zombie-survival/" data-i18n="games.zombie.title">丧尸末日生存 v4.0 · 余烬</a>
+  </template>
 <script>
 (function(){
   var T=function(k,v){ return window.I18N && I18N.t ? I18N.t(k,v) : k; };
+  const savedGames = new Map(Array.from(document.getElementById('save-games').content.querySelectorAll('a'),
+    link => [link.dataset.saveGame,link]));
+  function gameLabel(game) {
+    const link=savedGames.get(game);
+    if (!link) return '<code>'+esc(game)+'</code>';
+    return '<a href="'+esc(link.getAttribute('href'))+'">'+esc(T(link.dataset.i18n))+'</a>';
+  }
   var esc=function(s){return String(s==null?'':s).replace(/[<>&"]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});};
   function el(id){return document.getElementById(id);}
   function msg(text,err){ el('msg').textContent=text||''; el('msg').className='msg'+(err?' err':''); }
@@ -177,7 +188,7 @@
           if(!d){ el('saves').innerHTML='<div class="hintline">'+esc(T('account.savesUnreadable'))+'</div>'; return; }
           if(!d.games||!d.games.length){ el('saves').innerHTML='<div class="hintline">'+esc(T('account.savesEmpty'))+esc(d.hint?T('account.saveHint'):'')+'</div>'; return; }
           var rows=d.games.map(function(g){
-            return '<tr><td><code>'+esc(g.game)+'</code></td><td>'+esc(T('account.slots',{n:I18N.number(g.slots)}))+'</td><td>'+I18N.number(Math.round(g.bytes/1024))+' KB</td><td>'+esc(I18N.date(g.lastUpdatedAt,{dateStyle:'medium'}))+'</td></tr>';
+            return '<tr><td>'+gameLabel(g.game)+'</td><td>'+esc(T('account.slots',{n:I18N.number(g.slots)}))+'</td><td>'+I18N.number(Math.round(g.bytes/1024))+' KB</td><td>'+esc(I18N.date(g.lastUpdatedAt,{dateStyle:'medium'}))+'</td></tr>';
           }).join('');
           el('saves').innerHTML='<table><tr><th>'+esc(T('account.thGame'))+'</th><th>'+esc(T('account.thSlots'))+'</th><th>'+esc(T('account.thSize'))+'</th><th>'+esc(T('account.thUpdated'))+'</th></tr>'+rows+'</table>'+
             '<div class="hintline">'+esc(d.hint?T('account.saveHint'):'')+'</div>';

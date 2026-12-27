@@ -214,7 +214,7 @@
         var p = el('p', 'cmt-login');
         p.appendChild(document.createTextNode(I18N.t("site.copy.aa4bca30a79a")));
         var a = el('a', null, I18N.t("games.login.do"));
-        var next = encodeURIComponent(location.pathname);
+        var next = encodeURIComponent(location.pathname + '#comments');
         a.href = '/login/?next=' + next;
         p.appendChild(a);
         p.appendChild(document.createTextNode(I18N.t("site.copy.bb1174185722")));

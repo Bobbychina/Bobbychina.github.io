@@ -29,6 +29,7 @@ test('release contains production articles and a real 404 on both hosts', async 
   assert.match(await readFile(join(output, '404.html'), 'utf8'), /Page not found/);
   assert.match(await readFile(join(output, 'login/index.html'), 'utf8'), /https:\/\/bobbycn.cc\/login\//);
   assert.match(await readFile(join(output, '_redirects'), 'utf8'), /\/stock https:\/\/game.bobbycn.cc\//);
+  assert.match(await readFile(join(output, 'games/tank-arena/index.html'), 'utf8'), /https:\/\/bobbycn.cc\/games\/tank-arena\/".*location.hash/);
   await assert.rejects(stat(join(output, 'prod.env')), { code: 'ENOENT' });
   await assert.rejects(buildMirror(input, output), { code: 'EEXIST' });
   files['index.html'].sha256 = 'wrong';

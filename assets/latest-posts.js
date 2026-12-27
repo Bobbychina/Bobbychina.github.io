@@ -5,21 +5,22 @@
   if (!target) return;
 
   function row(item) {
-    const title = item.querySelector('title')?.textContent.trim();
-    const link = item.querySelector('link')?.textContent.trim();
-    if (!title || !link) return;
-    let url;
-    try { url = new URL(link, 'https://bobbycn.cc'); } catch { return; }
-    if (url.origin !== 'https://bobbycn.cc' || !/^\/posts\/[A-Za-z0-9_-]+\/$/.test(url.pathname)) return;
+    const title = typeof item?.title === 'string' && item.title.trim();
+    if (!title || typeof item.slug !== 'string' || !/^[A-Za-z0-9_-]+$/.test(item.slug)) return;
     const a = document.createElement('a');
-    a.href = url.pathname;
+    a.href = '/posts/' + item.slug + '/';
     a.className = 'writing-row';
     const info = document.createElement('div');
     const heading = document.createElement('h3');
     heading.textContent = title;
     info.append(heading);
-    const summary = item.querySelector('description')?.textContent.trim();
-    if (summary) {
+    if (typeof item.date === 'string' && /^\d{4}-\d\d-\d\d$/.test(item.date)) {
+      const date = document.createElement('time');
+      date.dateTime = date.textContent = item.date;
+      info.append(date);
+    }
+    const summary = typeof item.summary === 'string' && item.summary.trim();
+    if (summary && summary !== title && summary !== '同标题') {
       const p = document.createElement('p');
       p.textContent = summary;
       info.append(p);
@@ -32,24 +33,46 @@
   }
 
   let generation = 0;
+  let state = '';
+  function showNotice() {
+    if (!state) return;
+    const p = document.createElement('p');
+    p.setAttribute('role','status');
+    p.textContent = I18N.t('home.posts.'+state);
+    if (state === 'error') {
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = I18N.t('home.posts.retry');
+      retry.onclick = () => { retry.disabled = true; update(); };
+      p.append(' ',retry);
+    }
+    target.replaceChildren(p);
+  }
+  window.I18N?.onChange(showNotice);
   async function update() {
     const id = ++generation;
     const rows = [];
     try {
-      const res = await fetch('/feed.xml', { cache: 'no-store', credentials: 'omit',
+      const res = await fetch('/posts/latest.json', { cache: 'no-store', credentials: 'omit',
         redirect: 'error', signal: AbortSignal.timeout(8000) });
-      if (!res.ok) throw Error('Feed unavailable');
-      const xml = new DOMParser().parseFromString(await res.text(), 'application/xml');
-      for (const item of xml.querySelectorAll('rss > channel > item')) {
+      if (!res.ok) throw Error('Index unavailable');
+      const posts = await res.json();
+      if (!Array.isArray(posts)) throw Error('Invalid index');
+      for (const item of posts) {
         const entry = row(item);
         if (entry) rows.push(entry);
         if (rows.length === 3) break;
       }
+      if (posts.length && !rows.length) throw Error('Invalid entries');
     } catch {
-      // The permanent link to /posts/ also works without JavaScript or RSS.
-      rows.length = 0;
+      // Do not show a potentially withdrawn article from an earlier response.
+      if (generation === id) { state='error'; showNotice(); }
+      return;
     }
-    if (generation === id) target.replaceChildren(...rows);
+    if (generation !== id) return;
+    state = rows.length ? '' : 'empty';
+    if (state) showNotice();
+    else target.replaceChildren(...rows);
   }
   update();
   window.addEventListener('pageshow', event => { if (event.persisted) update(); });

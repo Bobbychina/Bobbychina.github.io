@@ -112,6 +112,13 @@
 }
 .hall-directory h2, .hall-directory .game-index { margin: 0; }
 .game-index[open] { flex-basis: 100%; }
+.hall-shortcuts:not([hidden]) { display:flex; flex-wrap:wrap; gap:5px 18px; align-items:baseline; border-bottom:1px solid var(--t-edge); padding:12px 0; font-size:14px; }
+.hall-shortcuts strong { color:var(--t-muted); }
+.hall-shortcuts div { display:flex; flex:1 1 280px; flex-wrap:wrap; gap:3px 18px; }
+.hall-shortcuts a, .hall-shortcuts button { padding:6px 0; color:var(--t-teal); text-decoration:underline; text-underline-offset:4px; }
+.hall-shortcuts button { font:inherit; border:0; background:none; cursor:pointer; color:var(--t-muted); }
+.hall-shortcuts[hidden], .acts [data-favorite][hidden] { display:none; }
+.acts [data-favorite][aria-pressed=true] { color:var(--t-accent); border-color:currentColor; }
 .hall-directory .game-index summary { color: var(--t-teal); font-weight: 650; }
 .game-index nav {
   padding: 8px 14px;

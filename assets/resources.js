@@ -33,6 +33,28 @@
   let failed = false;
   let requestId = 0;
 
+  // Remember the active filters for a same-tab sign-in without publishing the
+  // search text in the login URL. Read the snapshot once and expire it quickly.
+  const returnKey = 'resources.loginFilters';
+  let restoreY = 0;
+  try {
+    const saved=JSON.parse(sessionStorage.getItem(returnKey));
+    sessionStorage.removeItem(returnKey);
+    if (saved && Date.now()-saved.at<900000 && typeof saved.query==='string' && typeof saved.tag==='string') {
+      activeTag=saved.tag;
+      searchEl.value=query=saved.query;
+      restoreY=saved.y;
+    }
+  } catch {}
+  // Back/forward cache keeps the live controls, so consume the handoff here too.
+  window.addEventListener('pageshow',event=>{
+    if (event.persisted) try { sessionStorage.removeItem(returnKey); } catch {}
+  });
+  el('btnIn')?.addEventListener('click',event=>{
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    try { sessionStorage.setItem(returnKey,JSON.stringify({at:Date.now(),query,tag:activeTag,y:scrollY})); } catch {}
+  });
+
   const t = (key, vars) => I18N.t('resources.' + key, vars);
 
   function validUrl(value) {
@@ -209,8 +231,10 @@
   }
 
   function render() {
+    if (loaded && activeTag!=='*' && !tagsOf().includes(activeTag)) activeTag='*';
     renderChips();
     renderList();
+    if (loaded && restoreY>0) { scrollTo(0,restoreY); restoreY=0; }
     document.title = t('title') + ' · Bobbychina';
   }
 

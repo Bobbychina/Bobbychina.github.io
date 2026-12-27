@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark"><style>html{color-scheme:light;background:#f7efdd}html[data-theme="dark"]{color-scheme:dark;background:#242233}</style><script>try{document.documentElement.dataset.theme=localStorage.getItem('site-theme')==='dark'?'dark':'light'}catch{}</script>
-<script src="/i18n/i18n.js?v=15785994eb73"></script>
+<script src="/i18n/i18n.js?v=b4efb4718314"></script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
@@ -95,7 +95,7 @@
 </div>
 </main>
 
-<script src="/assets/site.js?v=f2d0c111f2d8"></script>
+<script src="/assets/site.js?v=3bb7aecd669a"></script>
 <script>
 (function(){
   var msg=document.getElementById('msg'), btn=document.getElementById('btn');
@@ -128,7 +128,7 @@
   btn.addEventListener('click',go);
   document.getElementById('pw').addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
   /* 从游戏授权页被送过来的：把"你正在授权某某应用"说清楚，别让人以为莫名其妙被踢到登录页 */
-  if(new URLSearchParams(location.search).get('next')){
+  if(next.startsWith('/api/auth/identity/oauth/')){
     var app=(new URLSearchParams(location.search).get('next')||'').match(/client_id=([A-Za-z0-9._-]+)/);
     I18N.bind(document.querySelector('.sub'), 'textContent', function(){return app ? I18N.t('login.authorize',{app:app[1]}) : I18N.t('login.authorizeGeneral');});
   }

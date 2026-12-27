@@ -16,7 +16,7 @@
 <!-- i18n 引擎：解析期同步执行（勿加 defer/async），词典文件由它按语言同步引入；同源脚本，CSP 已放行
      ⚠️ ?v= 与 i18n.js 里的 VER 必须同时跳：改词典不跳号 = 线上还被缓存成旧词典，
      新词条会显示成 key（2026-10-09 踩过一次，表现为"i18n 没生效"）。 -->
-<script src="/i18n/i18n.js?v=15785994eb73"></script>
+<script src="/i18n/i18n.js?v=b4efb4718314"></script>
 <title>GAMES · Bobbychina</title>
 <meta name="description" content="Bobbychina 网页游戏厅：词锋对决、墨狂、数学灵感、末日生存、赛车与更多浏览器游戏。" data-i18n-attr="content:games.catalog.meta">
 <!-- 分享卡：与主页同一张 1200×630（渲染脚本 archive/sessions/2026-09/scripts/render-og.js）；本页此前没有任何 og:* -->
@@ -132,10 +132,10 @@
 </style>
 <!-- 公共皮肤（纸感底 / 深色默认 / 分区胶囊导航）+ 主题切换与登录态 -->
 <link rel="stylesheet" href="/assets/site.css?v=7ed28d27df9d">
-<script src="/assets/site.js?v=f2d0c111f2d8" defer></script>
+<script src="/assets/site.js?v=3bb7aecd669a" defer></script>
 <link rel="stylesheet" href="/assets/atelier.css?v=738f63e3f996">
 <link rel="stylesheet" href="/assets/tidal.css?v=0e8b4e350d8b">
-<link rel="stylesheet" href="/assets/tidal-catalog.css?v=df507a2194c0">
+<link rel="stylesheet" href="/assets/tidal-catalog.css?v=b2a64b97a40d">
 <link rel="stylesheet" href="/assets/game-showroom.css?v=759dcd2f4bf1">
 </head>
 <body class="game-catalog">
@@ -189,6 +189,13 @@
   </details>
   </div>
 
+  <nav id="favorites" class="hall-shortcuts" hidden>
+    <strong data-i18n="games.store.favorites">我的收藏</strong><div></div>
+  </nav>
+  <nav id="recents" class="hall-shortcuts" hidden>
+    <strong data-i18n="games.store.recent">最近打开</strong><div></div>
+    <button type="button" id="clear-recent" data-i18n="games.store.clearRecent">清空记录</button>
+  </nav>
   <div class="grid" id="game-shelf">
     <div class="game" id="racing3d" tabindex="-1">
       <a class="store-open" href="#racing3d" aria-haspopup="dialog">
@@ -229,7 +236,7 @@
               </li>
             </ol>
           </section>
-          <div class="acts"><a class="btn ok" href="/games/racing3d/" data-i18n="games.racing.start">▶ 开始游戏</a><a class="btn" href="/games/racing3d/#board" data-i18n="games.racing.board">排行榜</a><a class="btn" href="/games/feedback/?game=racing3d" data-i18n="site.footer.issues">问题反馈</a></div>
+          <div class="acts"><a class="btn ok" data-launch="racing3d" href="/games/racing3d/" data-i18n="games.racing.start">▶ 开始游戏</a><a class="btn" href="/games/racing3d/#board" data-i18n="games.racing.board">排行榜</a><a class="btn" href="/games/feedback/?game=racing3d" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="racing3d" aria-pressed="false" hidden></button></div>
         </div>
       </section>
     </div>
@@ -271,7 +278,7 @@
               </li>
             </ol>
           </section>
-          <div class="acts"><a class="btn ok" href="https://bobbycn.cc/lexicon-arena/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/feedback/?game=lexicon-arena" data-i18n="site.footer.issues">问题反馈</a></div>
+          <div class="acts"><a class="btn ok" data-launch="lexicon-arena" href="https://bobbycn.cc/lexicon-arena/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/feedback/?game=lexicon-arena" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="lexicon-arena" aria-pressed="false" hidden></button></div>
         </div>
       </section>
     </div>
@@ -280,7 +287,7 @@
         <img src="/assets/games/screens/tank-arena-1-small.webp" alt="" width="560" height="315" loading="lazy">
         <div class="store-list-copy"><h3 data-i18n="games.tank.title">坦克大战</h3><p data-i18n="games.tank.summary">迷宫里预判反弹，一炮定胜负。支持人机、同屏双人和脚本试跑。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
       </a>
-      <a class="store-log-link" href="#tank-arena-changelog" aria-haspopup="dialog" aria-describedby="tank-arena-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-12-13">2026-12-13</time></a>
+      <a class="store-log-link" href="#tank-arena-changelog" aria-haspopup="dialog" aria-describedby="tank-arena-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-12-27">2026-12-27</time></a>
       <section class="store-detail" aria-labelledby="tank-arena-title">
         <figure class="shot-gallery">
           <a class="shot-full" href="/assets/games/screens/tank-arena-1.webp" target="_blank" rel="noopener"><img src="/assets/games/screens/tank-arena-1.webp" alt="坦克大战实机" data-i18n-attr="alt:games.tank.shot" width="1280" height="720" loading="lazy"></a>
@@ -296,13 +303,18 @@
           <section class="store-history" id="tank-arena-changelog" aria-label="更新日志" data-i18n-attr="aria-label:games.store.changelog">
             <ol>
               <li>
+                <time datetime="2026-12-27">2026-12-27</time>
+                <h3 data-i18n="games.changes.tank-arena.2026-12-27.title">排行榜和工坊快捷入口</h3>
+                <p data-i18n="games.changes.tank-arena.2026-12-27.text">从游戏厅直达排行榜和脚本工坊。游客可以看回放和挑战，登录后可以提交脚本参赛。</p>
+              </li>
+              <li>
                 <time datetime="2026-12-13">2026-12-13</time>
                 <h3 data-i18n="games.changes.tank-arena.2026-12-13.title">游戏厅试玩版上线</h3>
                 <p data-i18n="games.changes.tank-arena.2026-12-13.text">可玩三档人机、同屏双人，以及脚本工坊的本地试跑和回放。</p>
               </li>
             </ol>
           </section>
-          <div class="acts"><a class="btn ok" href="/games/tank-arena/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/feedback/?game=tank-arena" data-i18n="site.footer.issues">问题反馈</a></div>
+          <div class="acts"><a class="btn ok" data-launch="tank-arena" href="/games/tank-arena/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/tank-arena/#league" data-i18n="games.tank.league">排行榜</a><a class="btn" href="/games/tank-arena/#lab" data-i18n="games.tank.workshop">脚本工坊</a><a class="btn" href="/games/feedback/?game=tank-arena" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="tank-arena" aria-pressed="false" hidden></button></div>
         </div>
       </section>
     </div>
@@ -344,7 +356,7 @@
               </li>
             </ol>
           </section>
-          <div class="acts"><a class="btn ok" href="/games/zombie-survival/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="https://github.com/Bobbychina/zombie-survival" target="_blank" rel="noopener" data-i18n="games.src">源码</a><a class="btn" href="/games/feedback/?game=zombie-survival" data-i18n="site.footer.issues">问题反馈</a></div>
+          <div class="acts"><a class="btn ok" data-launch="zombie-survival" href="/games/zombie-survival/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="https://github.com/Bobbychina/zombie-survival" target="_blank" rel="noopener" data-i18n="games.src">源码</a><a class="btn" href="/games/feedback/?game=zombie-survival" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="zombie-survival" aria-pressed="false" hidden></button></div>
         </div>
       </section>
     </div>
@@ -386,7 +398,7 @@
               </li>
             </ol>
           </section>
-          <div class="acts"><a class="btn ok" href="/games/vampire-survivors/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/feedback/?game=vampire-survivors" data-i18n="site.footer.issues">问题反馈</a></div>
+          <div class="acts"><a class="btn ok" data-launch="vampire-survivors" href="/games/vampire-survivors/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/feedback/?game=vampire-survivors" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="vampire-survivors" aria-pressed="false" hidden></button></div>
         </div>
       </section>
     </div>
@@ -419,7 +431,7 @@
               </li>
             </ol>
           </section>
-          <div class="acts"><a class="btn ok" href="/games/manhattan-blue/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/feedback/?game=manhattan-blue" data-i18n="site.footer.issues">问题反馈</a></div>
+          <div class="acts"><a class="btn ok" data-launch="manhattan-blue" href="/games/manhattan-blue/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/feedback/?game=manhattan-blue" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="manhattan-blue" aria-pressed="false" hidden></button></div>
         </div>
       </section>
     </div>
@@ -461,7 +473,7 @@
               </li>
             </ol>
           </section>
-          <div class="acts"><a class="btn ok" href="https://bobbycn.cc/stock/" data-i18n="games.stock.start">▶ 开始交易</a><a class="btn" href="https://game.bobbycn.cc/ranking" target="_blank" rel="noopener" data-i18n="games.stock.board">排行榜</a><a class="btn" href="https://github.com/bobbychina32747/StockGameOnlinePro" target="_blank" rel="noopener" data-i18n="games.src">源码</a><a class="btn" href="/games/feedback/?game=stock" data-i18n="site.footer.issues">问题反馈</a></div>
+          <div class="acts"><a class="btn ok" data-launch="stock" href="https://bobbycn.cc/stock/" data-i18n="games.stock.start">▶ 开始交易</a><a class="btn" href="https://game.bobbycn.cc/ranking" target="_blank" rel="noopener" data-i18n="games.stock.board">排行榜</a><a class="btn" href="https://github.com/bobbychina32747/StockGameOnlinePro" target="_blank" rel="noopener" data-i18n="games.src">源码</a><a class="btn" href="/games/feedback/?game=stock" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="stock" aria-pressed="false" hidden></button></div>
         </div>
       </section>
     </div>
@@ -498,7 +510,7 @@
               </li>
             </ol>
           </section>
-          <div class="acts"><a class="btn ok" href="/games/alan/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/feedback/?game=ink-fury" data-i18n="site.footer.issues">问题反馈</a></div>
+          <div class="acts"><a class="btn ok" data-launch="ink-fury" href="/games/alan/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/feedback/?game=ink-fury" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="ink-fury" aria-pressed="false" hidden></button></div>
         </div>
       </section>
     </div>
@@ -529,7 +541,7 @@
               </li>
             </ol>
           </section>
-          <div class="acts"><a class="btn ok" href="/games/blacktop-21/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/blacktop-21/review/motion/" data-i18n="games.blacktop.review">动作回看</a><a class="btn" href="/games/feedback/?game=blacktop-21" data-i18n="site.footer.issues">问题反馈</a></div>
+          <div class="acts"><a class="btn ok" data-launch="blacktop-21" href="/games/blacktop-21/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/blacktop-21/review/motion/" data-i18n="games.blacktop.review">动作回看</a><a class="btn" href="/games/feedback/?game=blacktop-21" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="blacktop-21" aria-pressed="false" hidden></button></div>
         </div>
       </section>
     </div>
@@ -561,7 +573,7 @@
               </li>
             </ol>
           </section>
-          <div class="acts"><a class="btn ok" href="/games/math-inspiration/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/feedback/?game=math-inspiration" data-i18n="site.footer.issues">问题反馈</a></div>
+          <div class="acts"><a class="btn ok" data-launch="math-inspiration" href="/games/math-inspiration/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/feedback/?game=math-inspiration" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="math-inspiration" aria-pressed="false" hidden></button></div>
         </div>
       </section>
     </div>
@@ -592,7 +604,7 @@
               </li>
             </ol>
           </section>
-          <div class="acts"><a class="btn ok" href="/games/blockline/" data-i18n="games.blockline.open">打开模拟器</a><a class="btn" href="/games/feedback/?game=blockline" data-i18n="site.footer.issues">问题反馈</a></div>
+          <div class="acts"><a class="btn ok" data-launch="blockline" href="/games/blockline/" data-i18n="games.blockline.open">打开模拟器</a><a class="btn" href="/games/feedback/?game=blockline" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="blockline" aria-pressed="false" hidden></button></div>
         </div>
       </section>
     </div>
@@ -631,7 +643,7 @@
     <button type="button" class="preview-close" aria-label="关闭预览" data-i18n-attr="aria-label:games.store.close">×</button></header>
   <div class="preview-mount"></div>
 </dialog>
-<script src="/games/showroom.js?v=623cac1d7cef"></script>
+<script src="/games/showroom.js?v=959030039820"></script>
 
 <!-- 账号弹窗 -->
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mo-title">
@@ -646,7 +658,7 @@
 <script src="/games/site-auth.js?v=734669405128"></script>
 <script src="/games/site-saves.js?v=bc229346964a"></script>
 <script src="/games/account.js?v=a3f10d425d5f"></script>
-<script src="/games/hall-account.js?v=48df1e7bb84a"></script>
+<script src="/games/hall-account.js?v=79dec9a2fa2c"></script>
 <script>
 /* 特别鸣谢名单——加人只往这里 push 一条：
    { name:'称呼', roles:['贡献类型', …], link:'https://…（可省）', note:'一句话（可省）' }

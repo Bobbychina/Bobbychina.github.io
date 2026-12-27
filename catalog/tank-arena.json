@@ -25,12 +25,21 @@
     }
   ],
   "updates": [
+    "2026-12-27",
     "2026-12-13"
   ],
   "actions": [
     {
       "label": "games.zombie.start",
       "href": "/games/tank-arena/"
+    },
+    {
+      "label": "games.tank.league",
+      "href": "/games/tank-arena/#league"
+    },
+    {
+      "label": "games.tank.workshop",
+      "href": "/games/tank-arena/#lab"
     }
   ]
 }

@@ -3,7 +3,7 @@
   'use strict';
   var main = 'https://bobbycn.cc';
   var relay = 'https://bobbychina-games.pages.dev';
-  var dynamic = /^\/(?:login|register|account|reset-password|verify-email|admin|stock)(?:\/|$)/;
+  var dynamic = /^\/(?:login|register|account|reset-password|verify-email|admin|stock|games\/tank-arena)(?:\/|$)/;
   function mainURL(path) { return main + path; }
   if (dynamic.test(location.pathname)) {
     location.replace(mainURL(location.pathname + location.search + location.hash));

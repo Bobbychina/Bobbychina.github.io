@@ -65,7 +65,7 @@ export function validateCatalog(games, dictionaries) {
     }
     for (const action of actions) {
       // The game service owns this complete path. Never bundle a fallback engine here.
-      const externalService = id === 'tank-arena' && action.href === '/games/tank-arena/';
+      const externalService = id === 'tank-arena' && /^\/games\/tank-arena\/(?:#(?:league|lab))?$/.test(action.href);
       if (action.href.startsWith('/')) {
         if (!externalService) asset(action.href);
       } else if (!action.href.startsWith('https://')) throw Error('Invalid game URL: ' + id);

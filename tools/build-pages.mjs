@@ -29,7 +29,7 @@ function card(g) {
   const choices = g.shots.map(shot => `            <a class="shot-choice" href="${esc(shot.image)}"><img loading="lazy" width="560" height="315" src="${esc(thumbnail(shot.image))}" alt="">${label('span',shot.caption)}</a>`);
   const badges = g.badges.map(({label:key, style}) => label('span',key,` class="badge${style ? ' ' + style : ''}"`));
   const actions = g.actions.map(({label:key, href, external}, i) => label('a',key,
-    ` class="btn${i ? '' : ' ok'}" href="${esc(href)}"${external ? ' target="_blank" rel="noopener"' : ''}`));
+    ` class="btn${i ? '' : ' ok'}"${i ? '' : ' data-launch="'+id+'"'} href="${esc(href)}"${external ? ' target="_blank" rel="noopener"' : ''}`));
   actions.push(label('a', 'site.footer.issues', ' class="btn" href="/games/feedback/?game=' + id + '"'));
   const updates = g.updates.map(date => `              <li>
                 <time datetime="${date}">${date}</time>
@@ -58,7 +58,7 @@ ${choices.join('\n')}
 ${updates.join('\n')}
             </ol>
           </section>
-          <div class="acts">${actions.join('')}</div>
+          <div class="acts">${actions.join('')}<button type="button" class="btn" data-favorite="${id}" aria-pressed="false" hidden></button></div>
         </div>
       </section>
     </div>`;
@@ -162,6 +162,11 @@ for (const page of ['/', '/games/', '/games/feedback/', '/resources/', '/sponsor
       '<meta name="viewport" content="width=device-width,initial-scale=1"><title>代部署项目 · Bobbychina</title>'+
       styles+'<script src="/i18n/i18n.js"></script><script src="/assets/site.js" defer></script></head>'+
       header+'<main>'+listing+'</main></div></body></html>\n'));
+  } else if (page === '/account/') {
+    const saves = games.filter(g=>g.shell?.saves).map(g =>
+      '    '+label('a',g.title,` data-save-game="${g.id}" href="${esc(g.actions[0].href)}"`));
+    update(file,stamp(replaceOne(source, /<template id="save-games">[\s\S]*?<\/template>/,
+      () => '<template id="save-games">\n'+saves.join('\n')+'\n  </template>')));
   } else if (page === '/games/feedback/') update(file, stamp(feedback(source)));
   else update(file, stamp(page === '/games/' ? hall(source) : source));
 }
@@ -175,7 +180,10 @@ if (blog) {
 // Standalone entry points share the same shell even without generated navigation.
 for (const page of ['games/oauth-callback.html','p2p/index.html','portal.index.html',
                     'secret/index.html','secret/room/index.html','mail/index.html','index.next.html']) {
-  update(resolve(root,page),stamp(text(page)));
+  let html=stamp(text(page));
+  if (page==='p2p/index.html') html=replaceOne(html,/src="\.\/app\.js(?:\?v=[a-f0-9]+)?"/,
+    'src="./app.js?v='+version(text('p2p/app.js'))+'"');
+  update(resolve(root,page),html);
 }
 for (const file of changes) console.log(check ? 'outdated' : 'updated', file);
 if (check && changes.length) process.exitCode = 1;

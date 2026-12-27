@@ -149,7 +149,7 @@
     btn.textContent = T('games.acct.siteLogin');
   }
   function siteLogin() {
-    if (!SA || !SA.status(HALL).available) { location.href = '/login/?next=/games/'; return; }
+    if (!SA || !SA.status(HALL).available) { location.href = '/login/?next=/games/%23acct'; return; }
     btnBusy(true);
     SA.signIn({ game: HALL }).catch(function () { btnBusy(false); });
   }
@@ -183,7 +183,7 @@
   document.getElementById('btn-acct').addEventListener('click', function () {
     var site = SA ? SA.status(HALL) : { signedIn: false };
     if (!sessionUser && window.SiteSession?.state === 'unavailable') return location.reload();
-    if (!sessionUser && site.signedIn) { location.href = '/login/?next=/games/'; return; }
+    if (!sessionUser && site.signedIn) { location.href = '/login/?next=/games/%23acct'; return; }
     if (accountMismatch(site)) return siteLogout();
     if (site.signedIn) {
       if (!A) return location.reload();

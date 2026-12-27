@@ -9,6 +9,7 @@ export async function buildMirror(source, destination) {
   // A new directory prevents stale files and avoids deleting any caller-owned path.
   await mkdir(destination);
   const runtime = await readFile(new URL('./mirror-runtime.js', import.meta.url), 'utf8');
+  const version = createHash('sha256').update(runtime).digest('hex').slice(0,12);
   let bytes = 0;
   for (const [name, entry] of Object.entries(manifest.files)) {
     if (!/^(?:[\w-]+\/)*[\w.-]+$/.test(name) || name.split('/').some(p => p.startsWith('.')))
@@ -20,7 +21,7 @@ export async function buildMirror(source, destination) {
     if (name.endsWith('.html')) {
       const html = data.toString('utf8');
       if (!/<head(?:\s[^>]*)?>/i.test(html)) throw new Error('Missing document head: ' + name);
-      content = Buffer.from(html.replace(/<head(\s[^>]*)?>/i, match => match + '\n<script src="/mirror-runtime.js?v=20261015a"></script>'));
+      content = Buffer.from(html.replace(/<head(\s[^>]*)?>/i, match => match + '\n<script src="/mirror-runtime.js?v='+version+'"></script>'));
     }
     if (name === 'games/auth-config.js') {
       content = Buffer.from(data.toString('utf8') + '\n// Static mirrors keep account sessions on the main site.\n' +
@@ -35,7 +36,7 @@ export async function buildMirror(source, destination) {
   await writeFile(join(destination, '.nojekyll'), '');
   // A real 404 prevents Cloudflare's SPA fallback from returning the homepage at missing paths.
   await writeFile(join(destination, '404.html'), '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>404 · Bobbychina</title><h1>404</h1><p>页面不存在 / Page not found</p><a href="/">首页 / Home</a></html>');
-  const dynamic = ['login', 'register', 'account', 'reset-password', 'verify-email', 'admin', 'stock'];
+  const dynamic = ['login', 'register', 'account', 'reset-password', 'verify-email', 'admin', 'stock', 'games/tank-arena'];
   const redirects = [];
   for (const path of dynamic) {
     const target = path === 'stock' ? 'https://game.bobbycn.cc/' : 'https://bobbycn.cc/' + path + '/';
