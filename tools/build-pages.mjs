@@ -180,9 +180,12 @@ if (blog) {
     ' $' + '{tab === \'posts\' ? \'class="on" aria-current="page"\' : \'\'}');
   update(file, stamp(replaceOne(text(file), /<nav class="tabs"[^>]*>[\s\S]*?<\/nav>/, () => nav)));
 }
+// Old home bookmarks should resolve to the one maintained page.
+for (const page of ['portal.index.html','index.next.html'])
+  update(resolve(root,page),text('tools/home-alias.html'));
 // Standalone entry points share the same shell even without generated navigation.
-for (const page of ['games/oauth-callback.html','p2p/index.html','portal.index.html',
-                    'secret/index.html','secret/room/index.html','mail/index.html','index.next.html']) {
+for (const page of ['games/oauth-callback.html','p2p/index.html',
+                    'secret/index.html','secret/room/index.html','mail/index.html']) {
   let html=stamp(text(page));
   if (page==='p2p/index.html') html=replaceOne(html,/src="\.\/app\.js(?:\?v=[a-f0-9]+)?"/,
     'src="./app.js?v='+version(text('p2p/app.js'))+'"');

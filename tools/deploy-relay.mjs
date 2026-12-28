@@ -2,6 +2,7 @@
 // Usage: WRANGLER_CLI=<installed cli.js> node tools/deploy-relay.mjs <project> <release>
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
+import { main, verifyArticleRoutes } from './mirror-articles.mjs';
 import { resolve, join, extname } from 'node:path';
 
 const [project, directory] = process.argv.slice(2);
@@ -9,11 +10,11 @@ if (!project || !directory || !/^[a-z0-9-]+$/.test(project))
   throw new Error('Usage: node tools/deploy-relay.mjs <project> <verified-release-directory>');
 const release = resolve(directory);
 const report = JSON.parse(await readFile(join(release, 'mirror-release.json'), 'utf8'));
-if (!Array.isArray(report.articles) || !report.articles.length)
-  throw new Error('Refusing to publish a mirror without production articles');
-for (const path of ['index.html', 'posts/index.html', '404.html', '_routes.json', ...report.articles])
+if (!Array.isArray(report.articles) || report.articles.length || report.articleOrigin!==main)
+  throw new Error('Refusing to publish a mirror with its own blog');
+for (const path of ['games/index.html','mirror-runtime.js','functions/[[path]].js','_redirects'])
   await stat(join(release, path));
-const extensions = new Set(['.html', '.js', '.mjs', '.css', '.json', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.mp3', '.ogg', '.wav', '.wasm', '.glb', '.gltf', '.bin', '.xml', '.webmanifest']);
+const extensions = new Set(['.html', '.js', '.mjs', '.css', '.json', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.mp3', '.mp4', '.ogg', '.wav', '.wasm', '.glb', '.gltf', '.bin', '.xml', '.webmanifest']);
 async function audit(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (entry.isSymbolicLink() || (entry.name.startsWith('.') && entry.name !== '.nojekyll') ||
@@ -29,6 +30,11 @@ async function audit(directory) {
   }
 }
 await audit(release);
+await verifyArticleRoutes(release);
+const handler='functions/[[path]].js';
+const code=async path=>(await readFile(path,'utf8')).replace(/\r\n/g,'\n');
+if (await code(join(release,handler))!==await code(new URL('../'+handler,import.meta.url)))
+  throw Error('Mirror redirect function differs from the reviewed version');
 if (process.env.MIRROR_VALIDATE_ONLY === '1') {
   console.log('Mirror release passed deployment checks: ' + release);
 } else {

@@ -5,19 +5,21 @@ const item = slug => ({slug,title:'Title & example',summary:'同标题',date:'20
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.BROWSER_EXE});
   try {
-    for (const [file,width] of [['index.html',390],['index.html',1366],['index.next.html',390]]) {
+    for (const [file,width] of [['index.html',390],['index.html',1366],['index.next.html',390],['portal.index.html',390]]) {
       const page = await browser.newPage({viewport:{width,height:840}});
       page.setDefaultTimeout(4000);
       let posts = [item('new')];
       await page.route('**/*', route => {
         const path = new URL(route.request().url()).pathname;
         if (path==='/posts/latest.json') return route.fulfill({json:posts,status:posts===null?503:200});
-        const local = path==='/' ? file : path.slice(1);
-        if (/^(index(\.next)?\.html|assets\/[\w.-]+\.(css|js)|i18n\/i18n\.js)$/.test(local) && fs.existsSync(local))
+        const local = path==='/' ? 'index.html' : path.slice(1);
+        if (/^(index(\.next)?\.html|portal\.index\.html|assets\/[\w.-]+\.(css|js)|i18n\/i18n\.js)$/.test(local) && fs.existsSync(local))
           return route.fulfill({path:local});
         return route.abort();
       });
-      await page.goto('https://bobbycn.cc/');
+      const bookmark=file==='index.html'?'':file+'?lang=zh-CN#writing';
+      await page.goto('https://bobbycn.cc/'+bookmark);
+      if(bookmark)await page.waitForURL('https://bobbycn.cc/?lang=zh-CN#writing');
       const rows = page.locator('[data-latest-posts] a');
       await rows.first().waitFor();
       const first = await rows.first().getAttribute('href');

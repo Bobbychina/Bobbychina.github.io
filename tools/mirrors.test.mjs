@@ -1,21 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, writeFile, mkdir, mkdtemp, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, mkdtemp, stat, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { verifyArticleRoutes, main, articleRoutes } from './mirror-articles.mjs';
 import { buildMirror } from './build-mirrors.mjs';
 
 const source = await readFile(new URL('../functions/[[path]].js', import.meta.url), 'utf8');
 const { onRequest } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 
-test('release contains production articles and a real 404 on both hosts', async () => {
+test('old export cannot put stale articles, private files or images into the new mirror', async t => {
   const root = await mkdtemp(join(tmpdir(), 'mirror-test-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
   const input = join(root, 'source');
   await mkdir(join(input, 'posts', 'online-only'), { recursive: true });
+  await mkdir(join(input, 'media'));
   const files = {};
-  for (const name of ['index.html', 'posts/index.html', 'posts/online-only/index.html']) {
-    const data = '<!doctype html><html><head><title>' + name + '</title></head><body>production</body></html>';
+  for (const name of ['index.html', 'posts/index.html', 'posts/online-only/index.html', 'feed.xml','sitemap.xml','media/photo.png','portal.index.html']) {
+    const data = name==='index.html' ?
+      '<!doctype html><html><head><link href="/feed.xml"><script src="/assets/latest-posts.js"></script></head>' +
+      '<body><a href="/posts/">Blog</a><section id="writing"><a href="/posts/old/">Old excerpt</a></section></body></html>' :
+      'production article - do not copy';
     await writeFile(join(input, name), data);
     files[name] = { bytes: Buffer.byteLength(data), sha256: createHash('sha256').update(data).digest('hex') };
   }
@@ -24,8 +30,17 @@ test('release contains production articles and a real 404 on both hosts', async 
   await writeFile(join(input, 'prod.env'), 'fixture private file');
   const output = join(root, 'release');
   const result = await buildMirror(input, output);
-  assert.deepEqual(result.articles, ['posts/online-only/index.html']);
-  assert.match(await readFile(join(output, 'posts/online-only/index.html'), 'utf8'), /mirror-runtime.js/);
+  assert.deepEqual(result.articles, []);
+  assert.equal(result.articleOrigin,main);
+  const home=await readFile(join(output,'index.html'),'utf8');
+  assert.match(home,/mirror-runtime.js/);
+  assert.doesNotMatch(home,/Old excerpt|latest-posts|production article/);
+  assert.match(await readFile(join(output,'feed.xml'),'utf8'),/请更新订阅地址/);
+  for(const file of ['posts/online-only/index.html','media','sitemap.xml','admin'])
+    await assert.rejects(stat(join(output,file)),{code:'ENOENT'});
+  await verifyArticleRoutes(output);
+  await writeFile(join(output,'posts/old.html'),'stale');
+  await assert.rejects(verifyArticleRoutes(output),/article policy/);
   assert.match(await readFile(join(output, '404.html'), 'utf8'), /Page not found/);
   assert.match(await readFile(join(output, 'login/index.html'), 'utf8'), /https:\/\/bobbycn.cc\/login\//);
   assert.match(await readFile(join(output, '_redirects'), 'utf8'), /\/stock https:\/\/game.bobbycn.cc\//);
@@ -60,8 +75,18 @@ test('blog requests go to the production blog; legacy saves keep their Worker', 
   assert.equal(calls.length, before);
 });
 
+test('Cloudflare redirects legacy article and feed requests directly to the main origin',async()=>{
+  const origin='https://bobbychina-games.pages.dev';
+  for(const method of ['GET','HEAD'])for(const route of ['/posts','/posts/','/posts/Case42/?lang=en','/media/desk/test.png','/feed.xml?old=1','/sitemap.xml']){
+    assert(articleRoutes.some(s=>s.endsWith('*')?route.startsWith(s.slice(0,-1)):route.split('?')[0]===s));
+    const result=await onRequest({request:new Request(origin+route,{method}),env:{}});
+    assert.equal(result.status,302);
+    assert.equal(result.headers.get('location'),main+route);
+  }
+});
+
 test('static subpages reach the static server, never an API or homepage replacement', async () => {
-  for (const route of ['/posts/', '/posts/online-only/', '/games/', '/not-a-page/']) {
+  for (const route of ['/posts-extra/', '/feed.xml.html', '/games/', '/not-a-page/']) {
     let passed = 0;
     const response = await onRequest({ request: new Request('https://bobbychina-games.pages.dev' + route), env: {}, next: () => { passed++; return new Response('static result', { status: route === '/not-a-page/' ? 404 : 200 }); } });
     assert.equal(passed, 1);

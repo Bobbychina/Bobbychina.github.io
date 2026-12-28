@@ -3,7 +3,7 @@
   'use strict';
   var main = 'https://bobbycn.cc';
   var relay = 'https://bobbychina-games.pages.dev';
-  var dynamic = /^\/(?:login|register|account|reset-password|verify-email|admin|stock|games\/tank-arena)(?:\/|$)/;
+  var dynamic = /^\/(?:login|register|account|reset-password|verify-email|posts|feed\.xml|resources|status|hosted|p2p|chat|stock|games\/tank-arena)(?:\/|$)/;
   function mainURL(path) { return main + path; }
   if (dynamic.test(location.pathname)) {
     location.replace(mainURL(location.pathname + location.search + location.hash));
@@ -40,8 +40,8 @@
     function translate() {
       var en = document.documentElement.lang === 'en';
       var traditional = /zh-(?:TW|HK)/i.test(document.documentElement.lang);
-      notice.replaceChildren(document.createTextNode(en ? 'Static mirror · Articles and offline play are available here. ' : traditional ? '靜態鏡像 · 可閱讀文章與單機遊玩。' : '静态镜像 · 可阅读文章与单机游玩。'), link);
-      link.textContent = en ? 'Open the main site for accounts and cloud features →' : traditional ? '帳號與雲端功能請前往主站 →' : '账号与云端功能请前往主站 →';
+      notice.replaceChildren(document.createTextNode(en ? 'Static mirror · Play offline here. ' : traditional ? '靜態鏡像 · 可在這裡單機遊玩。' : '静态镜像 · 可在这里单机游玩。'), link);
+      link.textContent = en ? 'Open the main site for articles, RSS and accounts →' : traditional ? '文章、訂閱與帳號請前往主站 →' : '文章、订阅与账号请前往主站 →';
     }
     translate();
     new MutationObserver(translate).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });

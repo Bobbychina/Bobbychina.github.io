@@ -7,7 +7,7 @@ import tarfile
 from pathlib import Path
 
 PORTAL_FILES = (
-    "index.html", "portal.index.html", "favicon.svg", "favicon.ico",
+    "index.html", "favicon.svg", "favicon.ico",
     "apple-touch-icon.png", "icon-32.png", "icon-192.png", "icon-512.png",
     "beta-notice.js", "easter-egg.js", "mac-block.js", "LICENSE",
 )
@@ -15,11 +15,11 @@ PORTAL_DIRS = ("assets", "games", "i18n", "secret", "sponsor", "og", "mail")
 EXTENSIONS = {
     ".html", ".js", ".mjs", ".css", ".json", ".png", ".jpg", ".jpeg", ".svg",
     ".webp", ".gif", ".ico", ".woff", ".woff2", ".ttf", ".mp3", ".ogg",
-    ".wav", ".wasm", ".glb", ".gltf", ".bin", ".xml", ".webmanifest",
+    ".wav", ".mp4", ".wasm", ".glb", ".gltf", ".bin", ".xml", ".webmanifest",
 }
 
 
-def collect(portal, blog):
+def collect(portal):
     files = {}
 
     def add(root, relative):
@@ -27,6 +27,12 @@ def collect(portal, blog):
         # Never follow symlinks, hidden paths, development files or old removed games.
         if any(p.startswith(".") or p in {"node_modules", "tools", "docs", "dreamcore"}
                for p in relative.parts):
+            return
+        if (relative.as_posix() in {"assets/latest-posts.js", "assets/blog.js",
+                                    "assets/comment-form.js", "assets/blog-assets.json"}
+                or relative.parts[:2] == ("games", "tank-arena")
+                or ("review" in relative.parts and relative.parts[:2] != ("games", "blacktop-21"))
+                or {"test", "tests"}.intersection(relative.parts)):
             return
         if any((root / Path(*relative.parts[:i])).is_symlink()
                for i in range(1, len(relative.parts) + 1)):
@@ -41,12 +47,7 @@ def collect(portal, blog):
     for name in PORTAL_DIRS:
         for path in (portal / name).rglob("*"):
             add(portal, path.relative_to(portal))
-    for name in ("posts", "media"):
-        for path in (blog / name).rglob("*"):
-            add(blog, path.relative_to(blog))
-    for name in ("feed.xml", "sitemap.xml"):
-        add(blog, Path(name))
-    for required in ("index.html", "games/index.html", "posts/index.html",
+    for required in ("index.html", "games/index.html",
                      "assets/site.js", "i18n/zh-CN.js", "i18n/zh-TW.js", "i18n/en.js"):
         if required not in files:
             raise ValueError(f"Missing public file: {required}")
@@ -56,10 +57,11 @@ def collect(portal, blog):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--portal", type=Path, default=Path("/var/www/portal"))
-    parser.add_argument("--blog", type=Path, default=Path("/opt/stockgame/blog-dist"))
+    # Retain the old CLI spelling for existing invocations. Never read that directory.
+    parser.add_argument("--blog", help=argparse.SUPPRESS)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    files = collect(args.portal, args.blog)
+    files = collect(args.portal)
     manifest = {}
     with tarfile.open(args.out, "x:gz") as archive:
         for name, path in sorted(files.items()):
