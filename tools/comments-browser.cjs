@@ -51,7 +51,7 @@ async function check(browser,width) {
     const ready=()=>page.waitForFunction(()=>window.turnstile);
     await ready();
     const cdp=await page.context().newCDPSession(page);
-    const cases=['append','edit','paste','same-prefix','ime','unchanged'];
+    const cases=['append','edit','paste','same-prefix','ime','erase','ime-cancel','unchanged'];
     for(const change of cases){
       const old='一条反馈'+change;
       const n=writes.length;
@@ -73,8 +73,13 @@ async function check(browser,width) {
         await ta.focus();
         await page.keyboard.press('Control+a');
         await page.keyboard.insertText(expected);
-      } else if(change==='ime'){
-        expected='拼音';
+      } else if(change==='erase'){
+        await ta.focus();
+        await page.keyboard.press('Control+End');
+        await page.keyboard.insertText('B');
+        await page.keyboard.press('Backspace');
+      } else if(change.startsWith('ime')){
+        expected=change==='ime'?'拼音':'';
         await ta.focus();
         await page.keyboard.press('Control+End');
         await cdp.send('Input.imeSetComposition',{text:'pin',selectionStart:3,selectionEnd:3});
@@ -90,10 +95,11 @@ async function check(browser,width) {
       const ack=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/comments'));
       release();
       await (await ack).finished();
-      if(change==='ime'){
+      if(change.startsWith('ime')){
         await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
         assert(await send.isDisabled());
-        await cdp.send('Input.insertText',{text:expected});
+        if(expected)await cdp.send('Input.insertText',{text:expected});
+        else await cdp.send('Input.imeSetComposition',{text:'',selectionStart:0,selectionEnd:0});
       }
       delayed=null;
       await once();

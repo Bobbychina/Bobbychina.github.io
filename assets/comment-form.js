@@ -52,20 +52,19 @@ function verification(host, retry) {
 // Replacing the whole field with text starting the same way is a new draft.
 function trackSubmission(text) {
   const original=text.value;
-  let changed=false, untouchedPrefix=true;
+  let untouchedPrefix=true;
   function before(event) {
     if (text.selectionStart<original.length || event.inputType?.startsWith('history'))
       untouchedPrefix=false;
   }
   function after() {
-    changed=true;
     if (!text.value.startsWith(original)) untouchedPrefix=false;
   }
   text.addEventListener('beforeinput',before);
   text.addEventListener('input',after);
   return {
     confirm() {
-      if (!changed && text.value===original) text.value='';
+      if (untouchedPrefix && text.value===original) text.value='';
       else if (untouchedPrefix && text.value.length>original.length && text.value.startsWith(original))
         text.setRangeText('',0,original.length,'preserve');
     },
