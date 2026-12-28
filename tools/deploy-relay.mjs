@@ -2,6 +2,7 @@
 // Usage: WRANGLER_CLI=<installed cli.js> node tools/deploy-relay.mjs <project> <release>
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
+import { verifyGameFiles } from './build-mirrors.mjs';
 import { main, verifyArticleRoutes } from './mirror-articles.mjs';
 import { resolve, join, extname } from 'node:path';
 
@@ -14,7 +15,7 @@ if (!Array.isArray(report.articles) || report.articles.length || report.articleO
   throw new Error('Refusing to publish a mirror with its own blog');
 for (const path of ['games/index.html','mirror-runtime.js','functions/[[path]].js','_redirects'])
   await stat(join(release, path));
-const extensions = new Set(['.html', '.js', '.mjs', '.css', '.json', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.mp3', '.mp4', '.ogg', '.wav', '.wasm', '.glb', '.gltf', '.bin', '.xml', '.webmanifest']);
+const extensions = new Set(['.html', '.js', '.mjs', '.css', '.json', '.png', '.jpg', '.jpeg', '.svg', '.webp', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.mp3', '.mp4', '.hdr', '.ogg', '.wav', '.wasm', '.glb', '.gltf', '.bin', '.xml', '.webmanifest']);
 async function audit(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (entry.isSymbolicLink() || (entry.name.startsWith('.') && entry.name !== '.nojekyll') ||
@@ -23,7 +24,7 @@ async function audit(directory) {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) await audit(path);
     else {
-      if (!extensions.has(extname(path)) && !['.nojekyll', '_redirects'].includes(entry.name) && !/^(LICENSE|COPYING)/.test(entry.name))
+      if (!extensions.has(extname(path)) && !['.nojekyll', '_redirects', 'OFL.txt', 'peerjs.LICENSE'].includes(entry.name) && !/^(LICENSE|COPYING)/.test(entry.name))
         throw new Error('Unexpected deployment extension: ' + entry.name);
       if ((await stat(path)).size >= 25 * 1024 * 1024) throw new Error('Pages file exceeds 25 MiB: ' + entry.name);
     }
@@ -31,6 +32,7 @@ async function audit(directory) {
 }
 await audit(release);
 await verifyArticleRoutes(release);
+await verifyGameFiles(release);
 const handler='functions/[[path]].js';
 const code=async path=>(await readFile(path,'utf8')).replace(/\r\n/g,'\n');
 if (await code(join(release,handler))!==await code(new URL('../'+handler,import.meta.url)))

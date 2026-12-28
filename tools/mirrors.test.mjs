@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { verifyArticleRoutes, main, articleRoutes } from './mirror-articles.mjs';
-import { buildMirror } from './build-mirrors.mjs';
+import { buildMirror, verifyGameFiles } from './build-mirrors.mjs';
 
 const source = await readFile(new URL('../functions/[[path]].js', import.meta.url), 'utf8');
 const { onRequest } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
@@ -50,6 +50,21 @@ test('old export cannot put stale articles, private files or images into the new
   files['index.html'].sha256 = 'wrong';
   await writeFile(join(input, 'mirror-source.json'), JSON.stringify({ files }));
   await assert.rejects(buildMirror(input, join(root, 'changed')), /Export changed/);
+});
+
+test('full game exports keep lighting and packaged licenses',async t=>{
+  const root=await mkdtemp(join(tmpdir(),'mirror-test-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const basket=join(root,'games/blacktop-21'), peer=join(root,'games/alan/online/vendor');
+  await mkdir(join(basket,'assets'),{recursive:true});
+  await mkdir(peer,{recursive:true});
+  await writeFile(join(basket,'index.html'),'game');
+  await writeFile(join(peer,'peerjs.min.js'),'vendor');
+  for(const [dir,name] of [[basket,'assets/street-light.hdr'],[basket,'assets/OFL.txt'],[peer,'peerjs.LICENSE']]){
+    await assert.rejects(verifyGameFiles(root),{code:'ENOENT'});
+    await writeFile(join(dir,name),'asset');
+  }
+  await verifyGameFiles(root);
 });
 
 test('blog requests go to the production blog; legacy saves keep their Worker', async t => {

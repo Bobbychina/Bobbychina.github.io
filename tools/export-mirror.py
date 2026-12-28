@@ -15,7 +15,7 @@ PORTAL_DIRS = ("assets", "games", "i18n", "secret", "sponsor", "og", "mail")
 EXTENSIONS = {
     ".html", ".js", ".mjs", ".css", ".json", ".png", ".jpg", ".jpeg", ".svg",
     ".webp", ".gif", ".ico", ".woff", ".woff2", ".ttf", ".mp3", ".ogg",
-    ".wav", ".mp4", ".wasm", ".glb", ".gltf", ".bin", ".xml", ".webmanifest",
+    ".wav", ".mp4", ".hdr", ".wasm", ".glb", ".gltf", ".bin", ".xml", ".webmanifest",
 }
 
 
@@ -38,6 +38,7 @@ def collect(portal):
                for i in range(1, len(relative.parts) + 1)):
             return
         if not path.is_file() or (path.suffix.lower() not in EXTENSIONS
+                                  and path.name not in {"OFL.txt","peerjs.LICENSE"}
                                   and not path.name.upper().startswith(("LICENSE", "COPYING"))):
             return
         files[relative.as_posix()] = path

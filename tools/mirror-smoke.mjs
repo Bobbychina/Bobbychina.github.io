@@ -1,6 +1,6 @@
 // Exercise the generated release at both real mirror origins without publishing or logging in.
 import { createRequire } from 'node:module';
-import { writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir, stat } from 'node:fs/promises';
 import { resolve, join, extname } from 'node:path';
 import { mirrorHosts,mirrorHost } from './mirror-host.mjs';
 import assert from 'node:assert/strict';
@@ -74,6 +74,16 @@ try {
         await page.locator('#startBtn').click();
         await page.waitForFunction(()=>window.VS.Game.current.state==='playing');
       }
+    }
+    if(await stat(join(root,'games/blacktop-21/index.html')).catch(e=>{if(e.code!=='ENOENT')throw e;})){
+      const lighting=page.waitForResponse(r=>r.url().endsWith('/street-light.hdr'),{timeout:25000});
+      await page.goto(origin+'/games/blacktop-21/');
+      assert.equal((await lighting).status(),200);
+      await page.locator('#arena[data-screen="intro"] #start').waitFor({timeout:25000});
+      await page.click('#start');
+      await page.locator('#pause').waitFor({state:'visible',timeout:20000});
+      assert.equal(await page.locator('#court').isVisible(),true);
+      console.log('PASS',host,'Blacktop 21',await page.locator('#arena').getAttribute('data-screen'));
     }
     await page.goto(origin + '/not-a-real-page/');
     assert.match(await page.title(), /404/);

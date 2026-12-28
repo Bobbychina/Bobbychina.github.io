@@ -1,9 +1,24 @@
 // Build both providers from the same audited export of production's public files.
-import { readFile, writeFile, mkdir, cp } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, cp, stat } from 'node:fs/promises';
 import { resolve, join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { main, obsolete, articleRoutes, mirrorHTML, writeArticleRoutes, verifyArticleRoutes } from './mirror-articles.mjs';
+
+// Keep older releases with a smaller game catalogue playable as well.
+export async function verifyGameFiles(root) {
+  for (const [entry,required] of [
+    ['blacktop-21/index.html',['blacktop-21/assets/street-light.hdr','blacktop-21/assets/OFL.txt']],
+    ['alan/online/vendor/peerjs.min.js',['alan/online/vendor/peerjs.LICENSE']]
+  ]) {
+    const file=name=>join(root,'games',name);
+    const exists=await stat(file(entry)).catch(e=>{if (e.code!=='ENOENT')throw e;});
+    if(exists)for(const name of required){
+      const data=await stat(file(name));
+      if(!data.isFile()||!data.size)throw Error('Incomplete game release: '+name);
+    }
+  }
+}
 
 export async function buildMirror(source, destination) {
   const manifest = JSON.parse(await readFile(join(source, 'mirror-source.json'), 'utf8'));
@@ -62,6 +77,7 @@ export async function buildMirror(source, destination) {
   // No wildcard for the landing page or games.
   await writeFile(join(destination, '_routes.json'), JSON.stringify({ version: 1, include: ['/api', '/api/*', '/oauth/access_token', '/login/device/code', ...articleRoutes], exclude: [] }, null, 2));
   await verifyArticleRoutes(destination);
+  await verifyGameFiles(destination);
   const report = { source: manifest.source, files: copied, bytes, articles: [], articleOrigin: main };
   await writeFile(join(destination, 'mirror-release.json'), JSON.stringify(report, null, 2));
   return report;
