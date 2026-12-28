@@ -130,6 +130,9 @@ function update(file, content) {
 }
 const engine = replaceOne(text('i18n/i18n.js'), /var VER = '[^']+';/, `var VER = '${hash}';`);
 update(resolve(root,'i18n/i18n.js'), engine);
+// Stamp nested imports before hashing the entry script in the blog manifest.
+update(resolve(root,'assets/blog.js'),replaceOne(text('assets/blog.js'),
+  /comment-form\.js\?v=[a-f0-9]{12}/,'comment-form.js?v='+version(text('assets/comment-form.js'))));
 // Stamp the lazy logout dependency before hashing its two callers.
 const cookieVersion = version(text('assets/cookie-session.js'));
 for (const caller of ['assets/site.js', 'games/site-auth.js']) {

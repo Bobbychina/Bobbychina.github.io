@@ -8,12 +8,11 @@
  *   POST /api/blog/view            {slug}            → {slug, views}
  *   GET  /api/blog/views?slugs=a,b                   → {views:{a:1,b:2}}
  *   GET  /api/blog/comments?slug=…                   → {total, comments:[{id,author,body,createdAt}]}
- *   POST /api/blog/comments        {slug,body,author,cfToken} → {comment}（401 = 没登录）
+ *   POST /api/blog/comments        {slug,body,author,requestId?,cfToken} → {comment}（401 = 没登录）
  *
  * 安全：评论一律用 textContent 渲染，绝不拼 innerHTML —— 后端存的是原文（没做 HTML 转义）。
  */
 (function () {
-  var SK = '0x4AAAAAAFG_gA9qpBv-0gsz';         // Turnstile site key（公开值）
   var API = '/api/blog';
   var body = document.body;
   var slug = body.getAttribute('data-slug') || '';
@@ -32,14 +31,14 @@
     return I18N.date(d,{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
   }
   function getJSON(url) {
-    return fetch(url, { credentials: 'same-origin' }).then(function (r) {
+    return fetch(url, { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(12000) }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     });
   }
   function postJSON(url, data) {
     return fetch(url, {
-      method: 'POST', credentials: 'same-origin',
+      method: 'POST', credentials: 'same-origin', signal: AbortSignal.timeout(20000),
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(data),
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { status: r.status, ok: r.ok, data: d }; }); });
@@ -89,25 +88,12 @@
       var h = hs[i];
       if (!h.id) h.id = 'h-' + i;
       var a = el('a', h.tagName === 'H3' ? 'lv3' : '', h.textContent.trim());
-      a.href = '#' + h.id;
+      a.href = h.closest('#comments') ? '#comments' : '#' + h.id;
       toc.appendChild(a);
     }
   }
 
   /* ───────────── 评论 ───────────── */
-  var tsWidget = null, tsLoading = false;
-
-  function loadTurnstile(cb) {
-    if (window.turnstile) { cb(); return; }
-    if (tsLoading) { setTimeout(function () { loadTurnstile(cb); }, 300); return; }
-    tsLoading = true;
-    var s = document.createElement('script');
-    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    s.async = true; s.defer = true;
-    s.onload = function () { cb(); };
-    document.head.appendChild(s);
-  }
-
   function renderComments(list, box) {
     renderComments.cached = { list:list, box:box };
     box.textContent = '';
@@ -126,100 +112,100 @@
     });
   }
 
-  function buildForm(container, reload) {
-    var form = el('form', 'cmt-form');
-    var name = el('input', 'cmt-name');
-    name.type = 'text'; name.maxLength = 40; I18N.bind(name, "placeholder", function(){return I18N.t("site.copy.e8a8a9ff191b");});
-    try { name.value = localStorage.getItem('bobbycn.cmt.name') || ''; } catch (e) {}
-    var ta = el('textarea', 'cmt-text');
-    ta.rows = 4; ta.maxLength = 2000; I18N.bind(ta, "placeholder", function(){return I18N.t("site.copy.1171ffa79cae");});
-    var cf = el('div', 'cmt-cf');
-    var row = el('div', 'cmt-row');
-    var btn = el('button', 'cmt-send', I18N.t("site.copy.7e56509428cb"));
-    btn.type = 'submit';
-    var msg = el('span', 'cmt-msg', '');
-    row.appendChild(btn); row.appendChild(msg);
-    form.appendChild(name); form.appendChild(ta); form.appendChild(cf); form.appendChild(row);
-    container.appendChild(form);
-    function localizeForm() {
-      name.placeholder = I18N.t('site.copy.e8a8a9ff191b');
-      name.setAttribute('aria-label', name.placeholder);
-      ta.placeholder = I18N.t('site.copy.1171ffa79cae');
-      ta.setAttribute('aria-label', ta.placeholder);
-      btn.textContent = I18N.t('site.copy.7e56509428cb');
-    }
-    localizeForm(); I18N.onChange(localizeForm);
-
-    function ensureWidget() {
-      if (tsWidget !== null || !window.turnstile) return;
-      tsWidget = window.turnstile.render(cf, { sitekey: SK, action: 'comment', theme: 'dark', language: I18N.turnstileLanguage() });
-    }
-    loadTurnstile(ensureWidget);
-    I18N.onChange(function () {
-      if(window.turnstile && tsWidget !== null) { window.turnstile.remove(tsWidget); tsWidget=null; ensureWidget(); }
+  async function identify() {
+    const reply = await fetch('/api/auth/identity/me', {
+      credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000)
     });
+    if (reply.status === 401) return null;
+    if (!reply.ok) throw Error('Account unavailable');
+    const user=await reply.json();
+    if (!user?.id) throw Error('Invalid account');
+    return user;
+  }
 
-    form.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      var text = ta.value.trim();
-      if (text.length < 1) { I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.9ddcc549d251");}); msg.className = 'cmt-msg err'; return; }
-      var token = '';
-      try { token = (tsWidget !== null && window.turnstile) ? (window.turnstile.getResponse(tsWidget) || '') : ''; } catch (e) {}
-      if (!token) { I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.21a059099d9f");}); msg.className = 'cmt-msg err'; return; }
-      btn.disabled = true; I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.364970d8168c");}); msg.className = 'cmt-msg';
-      try { localStorage.setItem('bobbycn.cmt.name', name.value.trim()); } catch (e) {}
-      postJSON(API + '/comments', { slug: slug, body: text, author: name.value.trim(), cfToken: token })
-        .then(function (r) {
-          btn.disabled = false;
-          if (r.ok) {
-            ta.value = ''; I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.49e9dbee1fa2");}); msg.className = 'cmt-msg ok';
-            try { if (tsWidget !== null && window.turnstile) window.turnstile.reset(tsWidget); } catch (e) {}
-            reload();
-            return;
-          }
-          I18N.bind(msg,'textContent',function(){return I18N.error(r.data,r.status);});
-          msg.className = 'cmt-msg err';
-          try { if (tsWidget !== null && window.turnstile) window.turnstile.reset(tsWidget); } catch (e) {}
-        })
-        .catch(function () { btn.disabled = false; I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.a47e6b8881b7");}); msg.className = 'cmt-msg err'; });
-    });
+  async function initForm(holder, reload, initial = true) {
+    const loginUrl='/login/?next='+encodeURIComponent(location.pathname+'#comments');
+    try {
+      const session=initial && window.SiteSession;
+      const user=session ? await session.ready : await identify();
+      if (session && session.state==='unavailable') throw Error('Account unavailable');
+      if (!user) {
+        const p=el('p','cmt-login'), link=el('a');
+        link.href=loginUrl;
+        I18N.bind(link,'textContent',()=>I18N.t('games.login.do'));
+        p.append(link);
+        holder.replaceChildren(p);
+        return;
+      }
+      if (!user.id) throw Error('Invalid account');
+      const {mountCommentForm}=await import('/assets/comment-form.js?v=9c049f8958a4');
+      mountCommentForm(holder,{el,user,identify,loginUrl,slug,reload,
+        post:payload=>postJSON(API+'/comments',payload)});
+    } catch {
+      const info=el('p','cmt-account'), retry=el('button','btn');
+      retry.id='cmt-account-retry';
+      retry.type='button';
+      I18N.bind(info,'textContent',()=>I18N.t('blog.commentService'));
+      I18N.bind(retry,'textContent',()=>I18N.t('home.posts.retry'));
+      retry.onclick=()=>{retry.disabled=true; initForm(holder,reload,false);};
+      holder.replaceChildren(info,retry);
+    }
   }
 
   function initComments() {
-    var box = $('#cmt-list'), holder = $('#cmt-form');
+    const box=$('#cmt-list'), holder=$('#cmt-form');
     if (!box || !slug) return;
-    var pc = $('#pc');
-
-    function reload() {
-      getJSON(API + '/comments?slug=' + encodeURIComponent(slug))
-        .then(function (d) {
-          var list = (d && d.comments) || [];
-          renderComments(list, box);
-          if (pc) pc.textContent = (d && d.total) || list.length;
-          var n = $('#cmt-count');
-          if (n) n.textContent = (d && d.total) || 0;
-        })
-        .catch(function () { box.textContent = ''; box.appendChild(el('p', 'empty', I18N.t("site.copy.500e9051d863"))); });
+    const more=el('button','btn');
+    more.type='button';
+    more.id='cmt-more';
+    more.hidden=true;
+    box.after(more);
+    let sequence=0, records=[], total=0, offset=0, failed=false;
+    function counts() {
+      const heading=$('#comments h3');
+      for(const node of [$('#pc'),$('#cmt-count')]) if(node) node.textContent=total;
+      const link=$('#toc a[href="#comments"]');
+      if(link && heading) link.textContent=heading.textContent.trim();
+      more.hidden=!failed && offset>=total;
+      more.textContent=failed?I18N.t('home.posts.retry'):
+        I18N.t('blog.commentsMore',{count:Math.min(50,Math.max(0,total-offset))});
     }
-    reload();
-
-    // 登录态决定显示表单还是「登录后评论」
-    var session = window.SiteSession ? window.SiteSession.ready : getJSON('/api/auth/identity/me');
-    session.then(function (user) {
-        if (!user) throw Error('No site session');
-        buildForm(holder, reload);
-      })
-      .catch(function () {
-        holder.textContent = '';
-        var p = el('p', 'cmt-login');
-        p.appendChild(document.createTextNode(I18N.t("site.copy.aa4bca30a79a")));
-        var a = el('a', null, I18N.t("games.login.do"));
-        var next = encodeURIComponent(location.pathname + '#comments');
-        a.href = '/login/?next=' + next;
-        p.appendChild(a);
-        p.appendChild(document.createTextNode(I18N.t("site.copy.bb1174185722")));
-        holder.appendChild(p);
-      });
+    async function read(append=false) {
+      const request=++sequence;
+      const skip=append?offset:0;
+      more.disabled=true;
+      try {
+        const data=await getJSON(API+'/comments?slug='+encodeURIComponent(slug)+'&take=50&skip='+skip);
+        if (request!==sequence) return;
+        if (!Number.isSafeInteger(data?.total) || data.total<0 || !Array.isArray(data.comments) ||
+            (data.slug!=null && data.slug!==slug) || (!data.comments.length && data.total>skip))
+          throw Error('Invalid comments');
+        const merged=new Map((append?records:[]).map(c=>[c.id,c]));
+        for(const c of data.comments) {
+          if(!c?.id || typeof c.body!=='string')throw Error('Invalid comment');
+          merged.set(c.id,c);
+        }
+        records=[...merged.values()];
+        total=data.total;
+        offset=skip+data.comments.length;
+        failed=false;
+        renderComments(records,box);
+      } catch {
+        if (request!==sequence) return;
+        failed=true;
+        if (!append) {
+          offset=0;
+          renderComments.cached=null;
+          box.replaceChildren(el('p','empty',I18N.t('site.copy.500e9051d863')));
+        }
+      } finally {
+        if(request===sequence){counts();more.disabled=false;}
+      }
+    }
+    more.onclick=()=>read(offset>0);
+    I18N.onChange(counts);
+    read();
+    if(holder) initForm(holder,()=>read());
   }
 
   function init() {
@@ -228,12 +214,6 @@
   }
   I18N.onChange(function () {
     if (renderComments.cached) renderComments(renderComments.cached.list, renderComments.cached.box);
-    var p = document.querySelector('.cmt-login');
-    if (p) {
-      p.firstChild.textContent = I18N.t('site.copy.aa4bca30a79a');
-      p.querySelector('a').textContent = I18N.t('games.login.do');
-      p.lastChild.textContent = I18N.t('site.copy.bb1174185722');
-    }
   });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

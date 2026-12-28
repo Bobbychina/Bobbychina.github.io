@@ -155,6 +155,9 @@ def pack(root, filename, version):
         raise ValueError('Missing tracked site files: ' + ', '.join(sorted(missing)))
     check_hosted(data)
     check_versions(data)
+    form = data.get('assets/comment-form.js')
+    if not form or b"/assets/comment-form.js?v=" + digest(form.replace(b'\r\n', b'\n'))[:12].encode() not in data['assets/blog.js']:
+        raise ValueError('Stale or missing article comment form')
     data['assets/blog-assets.json'] = blog_assets(data)
     data[VERSION] = json_bytes({'commit': version})
     bundle(filename, data, version)
