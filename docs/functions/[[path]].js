@@ -16,7 +16,7 @@
    它是给 **Cloudflare Pages 的第二份部署**用的——只需要它当中继，静态内容原样即可：
 
      cd <主页仓库>
-     node tools/deploy-relay.mjs bobbychina-games          # 需要 wrangler login，一步到位
+     node tools/deploy-relay.mjs bobbychina-games <release>  # 只接受已验证的镜像目录
      # 然后把 https://bobbychina-games.pages.dev 填进 games/auth-config.js 的 github.relay
 
    安全边界与 Worker 版一致：只转发、不落盘、不需要 client secret
@@ -61,6 +61,11 @@ export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   const origin = request.headers.get('origin') || '';
+  // Run before static lookup, including for the GitHub-only migration feed.
+  if ((request.method === 'GET' || request.method === 'HEAD') &&
+      /^\/(?:posts(?:\/|$)|media\/|(?:feed|sitemap)\.xml$)/.test(url.pathname)) {
+    return Response.redirect(BLOG_UPSTREAM + url.pathname + url.search, 302);
+  }
   const isApi = url.pathname === '/api' || url.pathname.startsWith('/api/');
   const isRelay = !!ALLOW[url.pathname];
 

@@ -8,7 +8,7 @@
 /reset-password/* https://bobbycn.cc/reset-password/:splat 302
 /verify-email https://bobbycn.cc/verify-email/ 302
 /verify-email/* https://bobbycn.cc/verify-email/:splat 302
-/admin https://bobbycn.cc/admin/ 302
-/admin/* https://bobbycn.cc/admin/:splat 302
 /stock https://game.bobbycn.cc/ 302
 /stock/* https://game.bobbycn.cc/:splat 302
+/games/tank-arena https://bobbycn.cc/games/tank-arena/ 302
+/games/tank-arena/* https://bobbycn.cc/games/tank-arena/:splat 302

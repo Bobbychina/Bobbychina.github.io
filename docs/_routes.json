@@ -4,7 +4,12 @@
     "/api",
     "/api/*",
     "/oauth/access_token",
-    "/login/device/code"
+    "/login/device/code",
+    "/posts",
+    "/posts/*",
+    "/media/*",
+    "/feed.xml",
+    "/sitemap.xml"
   ],
   "exclude": []
 }
