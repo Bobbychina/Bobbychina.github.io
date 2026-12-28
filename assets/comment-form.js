@@ -48,11 +48,32 @@ function verification(host, retry) {
   };
 }
 
-function confirmText(text,submitted,edited) {
-  // Never delete part of a replacement. setRangeText also adjusts the current caret.
-  if (!edited && text.value===submitted) text.value='';
-  else if (text.value.length>submitted.length && text.value.startsWith(submitted))
-    text.setRangeText('',0,submitted.length,'preserve');
+// Only remove the sent prefix when every intervening edit stayed after it.
+// Replacing the whole field with text starting the same way is a new draft.
+function trackSubmission(text) {
+  const original=text.value;
+  let changed=false, untouchedPrefix=true;
+  function before(event) {
+    if (text.selectionStart<original.length || event.inputType?.startsWith('history'))
+      untouchedPrefix=false;
+  }
+  function after() {
+    changed=true;
+    if (!text.value.startsWith(original)) untouchedPrefix=false;
+  }
+  text.addEventListener('beforeinput',before);
+  text.addEventListener('input',after);
+  return {
+    confirm() {
+      if (!changed && text.value===original) text.value='';
+      else if (untouchedPrefix && text.value.length>original.length && text.value.startsWith(original))
+        text.setRangeText('',0,original.length,'preserve');
+    },
+    dispose() {
+      text.removeEventListener('beforeinput',before);
+      text.removeEventListener('input',after);
+    }
+  };
 }
 const normalized=value=>value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,'')
   .replace(/\r\n?/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
@@ -86,8 +107,8 @@ export function mountCommentForm(container,{el,user,identify,loginUrl,slug,post,
       return I18N.t(key);
     });
   const widget=verification(host,retry);
-  let pending=null, revision=0, composing=false;
-  text.addEventListener('input',()=>revision++);
+  const pending=new Map(); // unresolved receipts only, for the life of this form
+  let composing=false;
   text.addEventListener('compositionstart',()=>{composing=true;});
   text.addEventListener('compositionend',()=>{composing=false;});
   function note(key,kind='err') {
@@ -101,12 +122,13 @@ export function mountCommentForm(container,{el,user,identify,loginUrl,slug,post,
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     if (send.disabled || composing) return;
-    const raw=text.value, body=raw.trim(), author=name.value.trim(), submittedAt=revision;
+    const body=text.value.trim(), author=name.value.trim();
     if (!body) return note('site.copy.9ddcc549d251');
     const cfToken=widget.token();
     if (!cfToken) return note('site.copy.21a059099d9f');
-    const same=pending && pending.body===body && pending.author===author;
-    if (pending && !same && !confirm(I18N.t('blog.commentChanged'))) return;
+    const key=JSON.stringify([author,body]), previous=pending.get(key);
+    if (pending.size && !previous && !confirm(I18N.t('blog.commentChanged'))) return;
+    const edits=trackSubmission(text);
     send.disabled=true;
     login.hidden=true;
     note('site.copy.364970d8168c','');
@@ -114,13 +136,13 @@ export function mountCommentForm(container,{el,user,identify,loginUrl,slug,post,
     try {
       const now=await identify();
       if (!now || now.id!==user.id) return needsLogin();
-      const attempt=same ? pending : {body,author,requestId:crypto.randomUUID()};
-      pending=attempt;
+      const attempt=previous || {body,author,requestId:crypto.randomUUID()};
+      pending.set(key,attempt);
       try { localStorage.setItem('bobbycn.cmt.name',author); } catch {}
       dispatched=true;
       const result=await post({slug,...attempt,cfToken});
       if (!result.ok) {
-        if (!same && result.status<500) pending=null;
+        if (!previous && result.status<500) pending.delete(key);
         if (result.status===401 || result.status===403) return needsLogin();
         if (result.status>=500) return note('blog.commentUnknown');
         return note(()=>I18N.error(result.data,result.status));
@@ -128,13 +150,15 @@ export function mountCommentForm(container,{el,user,identify,loginUrl,slug,post,
       const comment=result.data?.comment;
       if (comment?.id!==attempt.requestId || comment.body!==normalized(body))
         return note('blog.commentUnknown');
-      pending=null;
-      if (!composing) confirmText(text,raw,revision!==submittedAt);
+      pending.delete(key);
+      if (composing) await new Promise(resolve=>text.addEventListener('compositionend',resolve,{once:true}));
+      edits.confirm();
       note(text.value?'blog.commentLater':'site.copy.49e9dbee1fa2','ok');
       reload();
     } catch {
       note(dispatched?'blog.commentUnknown':'blog.commentService');
     } finally {
+      edits.dispose();
       send.disabled=false;
       if (dispatched) widget.reset();
     }

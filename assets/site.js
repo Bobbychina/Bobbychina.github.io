@@ -97,7 +97,7 @@
         };
         var session = { state: 'loading', ready: null, user: null };
         window.SiteSession = session;
-        session.ready = fetch('/api/auth/identity/me', { credentials: 'same-origin', cache: 'no-store' })
+        session.ready = fetch('/api/auth/identity/me', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(12000) })
             .then(function (r) {
                 if (r.status === 401) return null;
                 if (!r.ok) throw Error('Session unavailable');

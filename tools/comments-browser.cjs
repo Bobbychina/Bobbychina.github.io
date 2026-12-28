@@ -33,6 +33,7 @@ async function check(browser,width) {
       const data=req.postDataJSON();
       writes.push(data);
       if(delayed)await delayed;
+      if(data.body==='冷却拒绝')return route.fulfill({status:400,json:{message:'冷却中'}});
       const prior=replies.find(item=>data.requestId && item.id===data.requestId);
       const comment=prior||{id:data.requestId||'old-form',body:data.body,author:'Test',createdAt:'2026-12-26'};
       if(!prior)replies.unshift(comment);
@@ -49,7 +50,9 @@ async function check(browser,width) {
     const once=()=>page.waitForFunction(()=>!document.querySelector('.cmt-send').disabled);
     const ready=()=>page.waitForFunction(()=>window.turnstile);
     await ready();
-    for(const change of ['append','edit','paste','unchanged']){
+    const cdp=await page.context().newCDPSession(page);
+    const cases=['append','edit','paste','same-prefix','ime','unchanged'];
+    for(const change of cases){
       const old='一条反馈'+change;
       const n=writes.length;
       let release;
@@ -65,6 +68,16 @@ async function check(browser,width) {
         await page.keyboard.press('Control+End');
         expected='，还有一句补充。';
         await page.keyboard.insertText(expected);
+      } else if(change==='same-prefix'){
+        expected=old+'。这是本文替代稿';
+        await ta.focus();
+        await page.keyboard.press('Control+a');
+        await page.keyboard.insertText(expected);
+      } else if(change==='ime'){
+        expected='拼音';
+        await ta.focus();
+        await page.keyboard.press('Control+End');
+        await cdp.send('Input.imeSetComposition',{text:'pin',selectionStart:3,selectionEnd:3});
       } else if(change==='edit'){
         expected='改了开头。'+old;
         await ta.fill(expected);
@@ -74,7 +87,14 @@ async function check(browser,width) {
         await page.keyboard.press('Control+a');
         await page.keyboard.insertText(expected);
       }
+      const ack=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/comments'));
       release();
+      await (await ack).finished();
+      if(change==='ime'){
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        assert(await send.isDisabled());
+        await cdp.send('Input.insertText',{text:expected});
+      }
       delayed=null;
       await once();
       assert.equal(await ta.inputValue(),expected,'reply erased '+change);
@@ -90,14 +110,22 @@ async function check(browser,width) {
     await once();
     assert.equal(await ta.inputValue(),'一次提交');
     lose=false;
+    const uncertain=writes.at(-1).requestId;
+    page.once('dialog',d=>d.accept());
+    await ta.fill('冷却拒绝');
+    await send.click();
+    await once();
+    assert.equal(await ta.inputValue(),'冷却拒绝');
+    await ta.fill('一次提交');
     await send.click();
     await once();
     assert(writes.at(-1).requestId);
-    assert.equal(writes.at(-2).requestId,writes.at(-1).requestId);
+    assert.equal(uncertain,writes.at(-1).requestId);
     assert.equal(replies.length,count+1);
     assert.equal(await ta.inputValue(),'');
     await page.waitForFunction(n=>document.querySelector('#cmt-count').textContent===String(n),replies.length);
     assert.match(await page.textContent('#toc a[href="#comments"]'),new RegExp(String(replies.length)));
+    replies.unshift({id:'newest',author:'other',body:'changed while reading',createdAt:'2026-12-28'});
     await page.click('#cmt-more');
     await page.waitForFunction(n=>document.querySelectorAll('.cmt').length===n,replies.length);
     identity=503;
@@ -122,7 +150,7 @@ async function check(browser,width) {
     await send.click();
     await page.waitForSelector('.cmt-form a[href^="/login/"]');
     assert.equal(await ta.inputValue(),'验证重试草稿');
-    assert.equal(writes.length,6);
+    assert.equal(writes.length,cases.length+3);
     assert.deepEqual(errors,[]);
     console.log('PASS comments',width,'append, edit, paste, duplicate, pagination, identity, verification');
   } finally {await page.close();}

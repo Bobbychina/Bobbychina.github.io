@@ -138,7 +138,7 @@
         return;
       }
       if (!user.id) throw Error('Invalid account');
-      const {mountCommentForm}=await import('/assets/comment-form.js?v=9c049f8958a4');
+      const {mountCommentForm}=await import('/assets/comment-form.js?v=d065bfff653d');
       mountCommentForm(holder,{el,user,identify,loginUrl,slug,reload,
         post:payload=>postJSON(API+'/comments',payload)});
     } catch {
@@ -149,6 +149,33 @@
       I18N.bind(retry,'textContent',()=>I18N.t('home.posts.retry'));
       retry.onclick=()=>{retry.disabled=true; initForm(holder,reload,false);};
       holder.replaceChildren(info,retry);
+    }
+  }
+
+  // An insertion or removal can move the offset while "more" is open.
+  // Re-read the requested window once, preserving the visible list on failure.
+  async function commentsWindow(previous,knownTotal,current) {
+    const target=previous.length+50;
+    let rows=previous.slice(), expected=knownTotal;
+    let restarted=false;
+    while (current()) {
+      const skip=rows.length;
+      const data=await getJSON(API+'/comments?slug='+encodeURIComponent(slug)+'&take=50&skip='+skip);
+      if (!Number.isSafeInteger(data?.total) || data.total<0 || !Array.isArray(data.comments) ||
+          (data.slug!=null && data.slug!==slug) ||
+          data.comments.some(c=>!c?.id || typeof c.body!=='string'))
+        throw Error('Invalid comments');
+      const next=rows.concat(data.comments);
+      if ((skip && data.total!==expected) || new Set(next.map(c=>c.id)).size!==next.length) {
+        if (restarted) throw Error('Comment list changed again');
+        rows=[];
+        restarted=true;
+        continue;
+      }
+      expected=data.total;
+      if (next.length>expected || (!data.comments.length && skip<expected)) throw Error('Invalid page');
+      if (next.length>=Math.min(target,expected)) return {list:next,total:expected};
+      rows=next;
     }
   }
 
@@ -172,22 +199,13 @@
     }
     async function read(append=false) {
       const request=++sequence;
-      const skip=append?offset:0;
       more.disabled=true;
       try {
-        const data=await getJSON(API+'/comments?slug='+encodeURIComponent(slug)+'&take=50&skip='+skip);
+        const data=await commentsWindow(append?records:[],total,()=>request===sequence);
         if (request!==sequence) return;
-        if (!Number.isSafeInteger(data?.total) || data.total<0 || !Array.isArray(data.comments) ||
-            (data.slug!=null && data.slug!==slug) || (!data.comments.length && data.total>skip))
-          throw Error('Invalid comments');
-        const merged=new Map((append?records:[]).map(c=>[c.id,c]));
-        for(const c of data.comments) {
-          if(!c?.id || typeof c.body!=='string')throw Error('Invalid comment');
-          merged.set(c.id,c);
-        }
-        records=[...merged.values()];
+        records=data.list;
         total=data.total;
-        offset=skip+data.comments.length;
+        offset=records.length;
         failed=false;
         renderComments(records,box);
       } catch {
