@@ -43,7 +43,7 @@ class TestReceiver(unittest.TestCase):
         self.assertEqual(len(rows),1);self.assertEqual(rows[0][0],2)
         self.assertEqual(json.loads(rows[0][1]),second)
     def test_compatible_opt_in_builds(self):
-        for build in ("2.1.3", "2.1.4", "2.1.5", "2.1.6", "3.0.0"):
+        for build in ("2.1.3", "2.1.4", "2.1.5", "2.1.6", "3.0.0", "4.0.0"):
             with self.subTest(build=build):
                 self.assertEqual(self.request({**report(), "build": build}), 204)
         self.assertEqual(self.request({**report(), "build": "unlisted"}), 400)

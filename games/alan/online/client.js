@@ -58,18 +58,21 @@
     try { consent.checked=window.InkOnlineDiagnostics.readConsent(window.localStorage); } catch { consent.checked=false; }
     transport.diagnostics.consentChanged();
   });
-  const held = new Set();
+  const held = new Map();
   const edges = new Set();
   let room = null;
   let snapshot = null;
-  let snapshotAt = 0;
+  let inputSeq=0, lostUntil=0, recoveryTimer=null, attempt=0;
+  const frames=new window.InkDuelFrames();
+  for(const id of ['character','room-character','result-character']) {
+    $(id).replaceChildren(...Object.entries(P.CHARACTERS).map(([key,label])=>new Option(label,key)));
+  }
   let busy = false;
   let lastAction = null;
   let renderError = false;
   let lastPingAt = 0;
   let route = null;
   const ctx = $('arena').getContext('2d', { alpha: false });
-  const actors = [{}, {}];
   const scene = { world: { width: 1280, height: 720, groundY: 580 }, levelIndex: 0, level: {}, cameraX: 0, state: 'playing', platforms: [], hazards: [], gates: [], checkpoints: [], projectiles: [], sceneReveal: 1, storyTime: 99, effects: [], particles: [] };
   const viewport = { width: 1280, height: 720, time: 0, shakeX: 0, shakeY: 0, flash: 0 };
   function status(text, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
@@ -107,11 +110,11 @@
     link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     $('diagnostics-status').textContent = '已请求下载报告；下载操作不会额外上传。';
   });
-  function setBusy(value) { busy = value; $('create').disabled = value; $('join').disabled = value; $('retry').disabled = value; }
+  function setBusy(value) { busy = value; $('cancel-connect').hidden=!value; $('create').disabled = value; $('join').disabled = value; $('retry').disabled = value; }
   function clearInput(send = true) {
     held.clear(); edges.clear();
     for (const button of document.querySelectorAll('.touch .held')) button.classList.remove('held');
-    if (send && room?.state === 'playing') transport.send({ type: 'input', input: { move: 0, attack: false } });
+    if (send && room?.state === 'playing') sendInput();
   }
   function config() {
     const options = P.signalOptions($('signal-url').value.trim());
@@ -134,6 +137,7 @@
     try { options = config(); } catch (error) { transport.diagnostics.begin(role); transport.diagnostics.record('config-invalid'); showDiagnostics(); status(error.message, true); return; }
     const code = role === 'guest' ? P.roomCode($('room-code').value) : undefined;
     if (role === 'guest' && !code) { transport.diagnostics.begin(role, options); transport.diagnostics.record('room-code-invalid'); showDiagnostics(); status('请填写完整的 10 位房间码，可以直接粘贴带空格的房间码。', true); $('room-code').focus(); return; }
+    const token=++attempt;
     lastAction = role;
     setBusy(true); $('retry').hidden = true;
     clearInput(false); room = snapshot = null; route = null;
@@ -155,12 +159,15 @@
       }
       await starting;
     }
-    catch (error) { if (!transport.closed) status(error.message, true); }
-    finally { setBusy(false); }
+    catch (error) { if (attempt===token&&!transport.closed) status(error.message, true); }
+    finally { if(attempt===token)setBusy(false); }
   }
   function resetView() {
+    attempt++;setRecovery();resetFrames();
+    $('ping').textContent='— ms';
     clearInput(false); room = snapshot = null; route = null;
     $('room').hidden = true; $('setup').hidden = false;
+    $('status').before(consent.closest('label'));
     $('network-badge').textContent = '尚未连接'; $('network-badge').classList.remove('connected');
     $('invite-code').textContent = '';
     $('latency-status').textContent = '端到端延迟：尚无样本';
@@ -168,79 +175,171 @@
     $('turn-expiry-status').textContent='';
     setBusy(false);
   }
-  function updateRoom(packet) {
-    const previous = room?.state;
-    room = packet;
-    $('setup').hidden = true; $('room').hidden = false;
-    $('room-phase').textContent = ({ waiting: '等待准备', countdown: '即将开战', playing: '论剑中', paused: '暂停，等待重连', result: '本局结束' })[room.state] || room.state;
-    $('waiting').hidden = room.state !== 'waiting';
-    $('battle').hidden = room.state === 'waiting';
-    $('countdown').hidden = room.state !== 'countdown';
-    $('countdown').textContent = room.countdown || '开';
-    $('pause').hidden = room.state !== 'paused';
-    if (room.state === 'paused') {
-      const detail = document.createElement('span');
-      const background = room.pauseReason === 'host-hidden';
-      detail.textContent = background ? '房主回到本页后自动继续' : '等待对方重连，最多保留 20 秒';
-      $('pause').replaceChildren(document.createTextNode(background ? '房主暂离，战斗已暂停' : '连接中断，战斗已暂停'), detail);
+  function send(command) {
+    if (!room || lostUntil) return false;
+    return transport.send({...command,roundId:room.roundId,revision:room.revision});
+  }
+  function resetFrames() {
+    snapshot=null;frames.reset();renderError=false;
+    scene.player=null;scene.enemies=[];
+    $('clock').textContent='180';
+    ctx.fillStyle='#e5dfcf';ctx.fillRect(0,0,1280,720);
+  }
+  function updateNetwork() {
+    const node=$('network-badge'), routeKnown=route && !lostUntil;
+    const waiting=transport.role==='host'&&!room?.players[1];
+    const text=lostUntil?'正在重连':waiting?'等待来客':routeKnown?
+      (route.relay?'TURN 中继':'P2P 直连') : '正在确认路径';
+    node.textContent=text;
+    node.classList.toggle('connected',!!routeKnown&&!waiting);
+    $('path-label').textContent=text+(routeKnown&&route.protocol?' / '+route.protocol.toUpperCase():'');
+  }
+  function recovery() {
+    const waiting=lostUntil>0, node=$('recovery');
+    node.hidden=!waiting;
+    const remaining=Math.max(0,Math.ceil((lostUntil-Date.now())/1000));
+    const text=(transport.role==='host'?'对方暂时掉线，保留座位':'正在重新连接房主')+'，剩余 '+remaining+' 秒';
+    if(waiting)node.textContent=text;
+    const paused=room?.state==='paused';
+    $('pause').hidden=!paused&&!(waiting&&room?.state==='playing');
+    if (!$('pause').hidden) {
+      const background=room?.pauseReason==='host-hidden'&&!waiting;
+      const detail=document.createElement('span');
+      detail.textContent=background?'房主回到本页后自动继续':waiting?text:'等待对方重连';
+      $('pause').replaceChildren(document.createTextNode(background?'房主暂离':'战斗已暂停'),detail);
     }
-    $('result').hidden = room.state !== 'result';
-    $('surrender').disabled = !['playing', 'paused'].includes(room.state);
-    if (room.state !== previous) {
-      clearInput(false);
-      if (room.state === 'playing') status('论剑中 · 双方操作由房主统一计算，请保持游戏页打开。');
-      if (room.state === 'countdown') status('双方已准备，三秒后开战。');
-      if (room.state === 'result') status('本局结束。两人都选择“再战一局”即可继续。');
-      if (room.state === 'countdown') { snapshot = null; ctx.fillStyle = '#e5dfcf'; ctx.fillRect(0, 0, 1280, 720); }
-      if (room.state === 'waiting') snapshot = null;
-      if (room.state === 'playing') { $('arena').tabIndex = 0; $('arena').focus({ preventScroll: true }); }
+    $('room').classList.toggle('link-lost',waiting);
+    $('waiting').inert=waiting;$('result').inert=waiting;
+    $('surrender').disabled=waiting||!['playing','paused'].includes(room?.state);
+    updateNetwork();
+  }
+  function setRecovery(until=0) {
+    clearInterval(recoveryTimer);
+    lostUntil=until;
+    if (until) {
+      clearInput(false);route=null;
+      recoveryTimer=setInterval(recovery,500);
     }
-    const seatList = $('seats'); seatList.replaceChildren();
-    room.players.forEach((player, index) => {
-      const seat = document.createElement('div'); seat.className = 'seat' + (player ? '' : ' empty');
-      const tag = document.createElement('small'); tag.textContent = index === room.slot ? '你 / ' + (index === 0 ? '房主' : '来客') : '对方';
-      const name = document.createElement('h3'); name.textContent = player?.name || '虚席以待';
-      const detail = document.createElement('p'); detail.textContent = player ? P.CHARACTERS[player.character] + ' · Lv.1' : '等待另一位行者';
-      const ready = document.createElement('p'); ready.textContent = player ? (player.ready ? '已准备' : '尚未准备') : '把房间码发给朋友';
-      ready.className = player?.ready ? 'prepared' : '';
-      seat.append(tag, name, detail, ready); seatList.append(seat);
+    recovery();
+  }
+  function showSeats() {
+    const list=$('seats');
+    list.replaceChildren();
+    room.players.forEach((player,index)=>{
+      const node=document.createElement('div');node.className=player?'seat':'seat empty';
+      const tag=document.createElement('small');
+      tag.textContent=(index===room.slot?'你':'对方')+' / '+(index?'来客':'房主');
+      const name=document.createElement('h3');name.textContent=player?.name||'虚席以待';
+      const detail=document.createElement('p');
+      detail.textContent=player?P.CHARACTERS[player.character]+'　Lv.1':'等待加入';
+      const ready=document.createElement('p');
+      ready.textContent=player?(player.ready?'已准备':'尚未准备'):'请分享邀请链接';
+      ready.className=player?.ready?'prepared':'';
+      node.append(tag,name,detail,ready);
+      if(player)node.append(window.InkRoomArt.portrait(player.character));
+      list.append(node);
     });
-    const own = room.players[room.slot];
-    $('room-character').value = own?.character || 'nameless';
-    $('room-character').disabled = room.state !== 'waiting';
-    $('ready').textContent = own?.ready ? '取消准备' : '准备';
-    $('rematch').textContent = own?.ready ? '已准备，等待对方' : '再战一局';
-    $('rematch').disabled = !!own?.ready;
-    $('network-badge').textContent = route ? (route.relay ? 'TURN 中继' : 'P2P 直连') : (transport.role === 'host' && !room.players[1] ? '房间已登记' : '对战通道已连接');
-    $('network-badge').classList.add('connected');
+    const own=room.players[room.slot];
+    $('room-character').value=own.character;
+    $('ready').textContent=own.ready?'取消准备':'准备';
+    const host=room.slot===0, series=room.series;
+    $('format-picker').hidden=!host;
+    $('format-heading').textContent=host?'约定赛制':P.FORMATS[series.bestOf];
+    for(const button of document.querySelectorAll('[data-format]')){
+      button.setAttribute('aria-pressed',String(Number(button.dataset.format)===series.bestOf));
+    }
+    $('format-hint').textContent=series.bestOf===1?'一局定胜负，赛后可直接再战。':
+      '先赢 '+series.target+' 局获胜。平局不计分，继续加赛。';
+  }
+  function showResult() {
+    const {series,slot,players}=room, own=players[slot], other=players[1-slot];
+    const single=series.bestOf===1, last=series.history.at(-1);
+    const verdict=last.winner===null?'平局':last.winner===slot?'胜':'败';
+    const won=series.wins[slot]>=series.target;
+    $('result-label').textContent=P.FORMATS[series.bestOf]+'  /  第 '+series.number+' 局'+(single?'':'  '+verdict);
+    $('result-title').textContent=series.complete?
+      (single?(won?'胜 · 落笔成锋':'败 · 整剑再来'):(won?'赢下整场':'惜败收场')):
+      last.winner===null?'平分秋色':last.winner===slot?'拿下一局':'对手拿下一局';
+    $('result-score').textContent='你  '+series.wins[slot]+'  ∶  '+series.wins[1-slot]+'  对方';
+    $('result-score').hidden=single;
+    const reason=snapshot?.reason==='对手认输'&&last.winner!==slot?'你已认输':snapshot?.reason;
+    $('result-reason').textContent=snapshot?.over?reason+' · 切磋不发放单机奖励':'';
+    $('result-character').value=own.character;
+    $('next-label').textContent=series.complete?'下场行者':'下局行者';
+    $('rematch').textContent=own.ready?'取消准备':series.complete?(single?'再战一局':'再开一场'):'准备下一局';
+    $('next-status').textContent='对方选用'+P.CHARACTERS[other.character]+'，'+(other.ready?'已准备':'尚未准备')+
+      (own.ready?'。你已准备，换人后须重新准备。':'。');
+    $('reformat').hidden=!series.complete||slot!==0;
+  }
+  function updateRoom(packet) {
+    if (!packet.series||!packet.players?.[packet.slot])return;
+    const prev=room;
+    room=packet;
+    if (!prev) $('connection-diagnostics').before(consent.closest('label'));
+    $('setup').hidden=true;$('room').hidden=false;
+    const series=room.series, state=room.state, round='第 '+series.number+' 局';
+    const phase=({waiting:'等待准备',countdown:'即将开战',playing:'论剑中',paused:'暂停',result:series.complete?'整场结束':'局间休息'})[state];
+    $('room-phase').textContent=P.FORMATS[series.bestOf]+' / '+phase;
+    $('waiting').hidden=state!=='waiting';
+    $('battle').hidden=state==='waiting';
+    $('countdown').hidden=state!=='countdown';
+    $('countdown').textContent=room.countdown||'开';
+    $('round-label').textContent=round;
+    $('result').hidden=state!=='result';
+    $('room').dataset.state=state;
+    if (state!==prev?.state || room.roundId!==prev?.roundId) {
+      clearInput(false);
+      if (state==='waiting'||state==='countdown'||prev?.roundId!==room.roundId) resetFrames();
+      if (state==='playing') {
+        status('论剑中，请保持游戏页打开。');
+        $('arena').tabIndex=0;$('arena').focus({preventScroll:true});
+      }
+      if (state==='countdown')status('双方已准备，三秒后开战。');
+      if (state==='result')status(series.complete?'整场结束，可换人再战。':'局间休息，双方准备后开始下一局。');
+      if (state==='waiting'&&prev?.state==='result')status('已返回备战，房主可调整赛制。');
+    }
+    if (prev?.state==='waiting'&&state==='waiting'&&prev.series.bestOf!==series.bestOf)
+      status('赛制已改为'+P.FORMATS[series.bestOf]+'，请双方重新准备。');
+    if(state==='waiting') showSeats();
+    if(state==='result') showResult();
+    if(room.state==='countdown'||room.state==='playing'||room.state==='paused'){
+      room.players.forEach((player,index)=>{
+        const node=$('score-'+index).querySelector('strong');
+        const wins=series.bestOf===1?'':series.wins[index]+' 胜  /  ';
+        node.textContent=wins+(room.slot===index?'你 · ':'')+player.name+' · '+P.CHARACTERS[player.character];
+        if(!snapshot) {
+          $('score-'+index).querySelector('progress').value=$('score-'+index).querySelector('progress').max;
+          $('score-'+index).querySelector('span').textContent='准备入场';
+        }
+      });
+    }
+    recovery();
   }
   function updateSnapshot(packet) {
-    if (!room || !Array.isArray(packet.players) || packet.players.length !== 2) return;
-    if (snapshot && packet.seq <= snapshot.seq) return;
-    snapshot = packet; snapshotAt = performance.now();
-    packet.players.forEach((actor, index) => {
-      Object.assign(actors[index], actor);
-      const score = $('score-' + index);
-      score.querySelector('strong').textContent = (room.slot === index ? '你 · ' : '') + (room.players[index]?.name || '行者') + ' · ' + P.CHARACTERS[actor.character];
-      score.querySelector('progress').max = actor.maxHp; score.querySelector('progress').value = actor.hp;
-      const gauge = packet.gauges[index];
-      score.querySelector('span').textContent = Math.ceil(actor.hp) + '/' + actor.maxHp + '　彩墨 ' + Math.floor(gauge.energy) + '　J ' + (gauge.j > 0 ? gauge.j.toFixed(1) : '就绪') + '　I ' + (gauge.i > 0 ? gauge.i.toFixed(1) : '就绪');
+    if(!room||room.roundId!==packet.roundId||!['playing','paused','result'].includes(room.state)||
+      packet.over!==(room.state==='result')||!frames.accept(packet,performance.now(),room.state==='playing'))return;
+    snapshot=packet;
+    packet.players.forEach((actor,index)=>{
+      const score=$('score-'+index);
+      score.querySelector('progress').max=actor.maxHp;score.querySelector('progress').value=actor.hp;
+      const g=packet.gauges[index];
+      const text=Math.ceil(actor.hp)+'/'+actor.maxHp+'　彩墨 '+Math.floor(g.energy)+'\nJ '+(g.j>0?g.j.toFixed(1):'就绪')+'　I '+(g.i>0?g.i.toFixed(1):'就绪');
+      const label=score.querySelector('span');
+      if(label.textContent!==text)label.textContent=text;
     });
-    $('clock').textContent = packet.remaining;
-    scene.player = actors[room.slot]; scene.enemies = [actors[1 - room.slot]];
-    Object.assign(scene, { time: packet.time, effects: packet.effects, particles: packet.particles, hitStop: packet.hitStop });
-    if (packet.over) {
-      $('result').hidden = false;
-      $('result-title').textContent = packet.winner === null ? '平分秋色' : packet.winner === room.slot ? '胜 · 落笔成锋' : '败 · 整剑再来';
-      $('result-reason').textContent = packet.reason + ' · 切磋不发放单机奖励';
-    }
+    if($('clock').textContent!==String(packet.remaining))$('clock').textContent=packet.remaining;
+    scene.player=frames.actors[room.slot];scene.enemies=[frames.actors[1-room.slot]];
+    Object.assign(scene,{time:packet.time,effects:packet.effects,particles:packet.particles,hitStop:packet.hitStop});
+    if (packet.over)showResult();
   }
   transport.addEventListener('status', event => status(event.detail.text, event.detail.error));
   transport.addEventListener('failure', event => { resetView(); $('retry').hidden = !lastAction; status(event.detail, true); showDiagnostics(); });
   transport.addEventListener('code', event => { $('invite-code').textContent = event.detail.slice(0, 5) + ' ' + event.detail.slice(5); });
-  transport.addEventListener('lost', () => { clearInput(false); $('pause').hidden = false; });
+  transport.addEventListener('lost', e=>setRecovery(e.detail));
+  transport.addEventListener('restored',()=>setRecovery());
   transport.addEventListener('latency', event => {
     const {n,p95,lost,pass}=event.detail;
+    if(!n&&!transport.stats){route=null;updateNetwork();}
     const node=$('latency-status');
     node.textContent=n<5 ? 'RTT：采样中 '+n+'/5' :
       'RTT P95 '+(p95===null?'—':p95+'ms')+' · '+(lost ? '探测丢失 '+lost : pass ? '低于 100ms' : '超过目标');
@@ -248,7 +347,7 @@
   });
   transport.addEventListener('path', event => {
     route = event.detail;
-    $('network-badge').textContent = route.relay ? 'TURN 中继' : 'P2P 直连';
+    updateNetwork();
   });
   transport.addEventListener('packet', event => {
     const packet = event.detail;
@@ -260,11 +359,29 @@
   $('create').addEventListener('click', () => connect('host'));
   $('join-form').addEventListener('submit', event => { event.preventDefault(); connect('guest'); });
   $('retry').addEventListener('click', () => connect(lastAction || 'guest'));
-  $('ready').addEventListener('click', () => transport.send({ type: 'ready', ready: !room?.players[room.slot]?.ready }));
-  $('room-character').addEventListener('change', () => transport.send({ type: 'select', character: $('room-character').value }));
-  $('rematch').addEventListener('click', () => transport.send({ type: 'rematch' }));
-  $('surrender').addEventListener('click', () => transport.send({ type: 'surrender' }));
-  $('leave').addEventListener('click', () => { transport.diagnostics.record('leave'); transport.send({ type: 'leave' }); transport.close(); resetView(); status('已退出房间，可以重新创建或加入。'); });
+  $('cancel-connect').addEventListener('click',()=>{
+    transport.close(); resetView(); status('已取消连接。');
+  });
+  $('ready').addEventListener('click',()=>send({type:'ready',ready:!room?.players[room.slot]?.ready}));
+  for(const id of ['room-character','result-character']){
+    $(id).addEventListener('change',()=>send({type:'select',character:$(id).value}));
+  }
+  for(const button of document.querySelectorAll('[data-format]')){
+    button.addEventListener('click',()=>send({type:'format',bestOf:Number(button.dataset.format)}));
+  }
+  $('rematch').addEventListener('click',()=>send({type:'rematch',ready:!room.players[room.slot].ready}));
+  $('reformat').addEventListener('click',()=>send({type:'lobby'}));
+  $('surrender').addEventListener('click',()=>send({type:'surrender'}));
+  transport.addEventListener('ended',e=>{resetView();status(e.detail);});
+  $('leave').addEventListener('click',async()=>{
+    const token=attempt;
+    $('leave').disabled=true;
+    clearInput();
+    await transport.leave();
+    $('leave').disabled=false;
+    if (attempt!==token) return;
+    resetView();status('已退出房间，可以重新创建或加入。');
+  });
   $('copy-code').addEventListener('click', async () => {
     const code = transport.code;
     if (!code) return;
@@ -275,62 +392,60 @@
   const keyMap = { KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyK: 'attack' };
   const edgeMap = { KeyW: 'jump', ArrowUp: 'jump', KeyS: 'dive', ArrowDown: 'dive', Space: 'dash', KeyJ: 'heavy', KeyI: 'skill2', KeyL: 'ultimate' };
   function sendInput() {
-    if (room?.state !== 'playing') return;
-    const input = { move: (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0), attack: held.has('attack') };
-    for (const key of P.EDGES) input[key] = edges.has(key);
-    edges.clear(); transport.send({ type: 'input', input });
+    if(room?.state!=='playing'||lostUntil)return;
+    const active=new Set(held.values());
+    const input={move:Number(active.has('right'))-Number(active.has('left')),attack:active.has('attack')};
+    for(const key of edges)input[key]=true;
+    if(send({type:'input',seq:++inputSeq,input}))edges.clear();
   }
-  window.addEventListener('keydown', event => {
-    if (room?.state !== 'playing' || event.target.closest?.('input,select,textarea,button,[contenteditable]') || event.ctrlKey || event.altKey || event.metaKey) return;
-    const hold = keyMap[event.code]; const edge = edgeMap[event.code];
-    if (!hold && !edge) return;
+  function press(source,hold,edge) {
+    if(hold)held.set(source,hold);
+    if(hold==='attack')edges.add('attackPress');
+    if(edge)edges.add(edge);
+    sendInput();
+  }
+  function release(source) {
+    if(held.delete(source))sendInput();
+  }
+  window.addEventListener('keydown',event=>{
+    if(room?.state!=='playing'||lostUntil||event.target.closest?.('input,select,textarea,button,[contenteditable]')||
+       event.ctrlKey||event.altKey||event.metaKey)return;
+    const hold=keyMap[event.code], edge=edgeMap[event.code];
+    if(!hold&&!edge)return;
     event.preventDefault();
-    if (hold) { held.add(hold); if (hold === 'attack' && !event.repeat) edges.add('attackPress'); }
-    if (edge && !event.repeat) edges.add(edge);
-    sendInput();
+    if(!event.repeat)press(event.code,hold,edge);
   });
-  window.addEventListener('keyup', event => { if (keyMap[event.code]) { held.delete(keyMap[event.code]); sendInput(); } });
-  window.addEventListener('blur', () => clearInput());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput(); });
-  window.addEventListener('pagehide', () => transport.close());
-  for (const button of $('touch').querySelectorAll('button')) {
-    button.addEventListener('pointerdown', event => {
-      if (room?.state !== 'playing') return;
-      event.preventDefault(); button.setPointerCapture(event.pointerId); button.classList.add('held');
-      if (button.dataset.hold) held.add(button.dataset.hold);
-      if (button.dataset.hold === 'attack') edges.add('attackPress');
-      if (button.dataset.edge) edges.add(button.dataset.edge);
-      sendInput();
+  window.addEventListener('keyup',event=>release(event.code));
+  window.addEventListener('blur',()=>clearInput());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInput();});
+  window.addEventListener('pagehide',()=>transport.close());
+  for(const button of $('touch').querySelectorAll('button')){
+    button.addEventListener('pointerdown',event=>{
+      if(room?.state!=='playing'||lostUntil)return;
+      event.preventDefault();button.setPointerCapture(event.pointerId);button.classList.add('held');
+      press(event.pointerId,button.dataset.hold,button.dataset.edge);
     });
-    const release = () => { if (button.dataset.hold) held.delete(button.dataset.hold); button.classList.remove('held'); sendInput(); };
-    button.addEventListener('pointerup', release); button.addEventListener('pointercancel', release); button.addEventListener('lostpointercapture', release);
+    const end=event=>{button.classList.remove('held');release(event.pointerId);};
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(type,end);
   }
-  setInterval(() => {
-    sendInput();
-    if (room && Date.now() - lastPingAt >= 2000) { lastPingAt = Date.now(); transport.send({ type: 'ping', at: lastPingAt }); }
-  }, 34);
+  // Send changes immediately, then refresh holds well inside the worker's 300 ms release window.
+  setInterval(()=>{
+    if(held.size||edges.size)sendInput();
+    if(room&&Date.now()-lastPingAt>=2000){lastPingAt=Date.now();send({type:'ping',at:lastPingAt});}
+  },85);
   function draw() {
     if (snapshot && !$('battle').hidden && !renderError) {
       try {
-        viewport.time = snapshot.time;
-        const ahead = room?.state === 'playing' ? Math.min(0.06, (performance.now() - snapshotAt) / 1000) : 0;
-        for (let index = 0; index < 2; index++) {
-          const actor = snapshot.players[index];
-          if (window.InkRiverCombat.hero(actor.character)) {
-            window.InkRiverMotion.project(actors[index], actor, snapshot.hitStop > 0 ? 0 : ahead);
-            continue;
-          }
-          actors[index].actionTime = actor.actionTime + ahead;
-          actors[index].x = Math.max(0, Math.min(1280, actor.x + (actor.runV || 0) * ahead));
-        }
-        window.InkArt.draw(ctx, scene, viewport);
-        window.InkArt.drawActorOverlays?.(ctx, { player: actors[1 - room.slot], enemies: [], time: snapshot.time });
+        viewport.time=frames.sample(performance.now(),room?.state==='playing'&&!lostUntil);
+        window.InkArt.draw(ctx,scene,viewport);
+        window.InkArt.drawActorOverlays?.(ctx,{player:frames.actors[1-room.slot],enemies:[],time:viewport.time});
       } catch (error) { renderError = true; status('画面加载失败：' + error.message + '。请确认完整解压本版游戏。', true); console.error('[online renderer]', error); }
     }
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
   function describeStyle() {
+    window.InkRoomArt.landscape($('duel-scene'),$('character').value);
     const blurb={duchuan:'渡川　枪尖命中增伤，J 挑枪，I 追刺，L 贯江。',tingyu:'听雨　J 迎击反打（论剑 180），I 飞伞两击，L 伞阵。'}[$('character').value];
     $('styleHint').textContent=blurb||'';
     $('styleHint').hidden=!blurb;

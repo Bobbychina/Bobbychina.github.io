@@ -3,7 +3,7 @@
 
 const { Duel } = root.InkOnlineCombat;
 
-const CHARACTERS = Object.freeze(['nameless', 'panshan', 'mingxiao', 'duchuan', 'tingyu']);
+const CHARACTERS = Object.freeze(Object.keys(root.InkOnlineProtocol.CHARACTERS));
 const EDGE_KEYS = Object.freeze([
   'jump',
   'dive',
@@ -76,7 +76,11 @@ class MatchRoom {
     this._countdownLeft = 0;
     this._seq = 0;
     this._playTicks = 0;
-    this._rematch = [false, false];
+    this.roundId = 0; // Never recycled during the lifetime of this room.
+    this.revision = 0;
+    this.bestOf = 1;
+    this._newSeries();
+    this._lastInputSeq = [-1, -1];
     this._input = [emptyInput(), emptyInput()];
     this._edges = [emptyEdges(), emptyEdges()];
     this._lastInputAt = [null, null];
@@ -94,7 +98,6 @@ class MatchRoom {
       ready: false,
     };
     this._resetSlotInput(slot);
-    this._rematch[slot] = false;
     this.broadcastRoom();
     return true;
   }
@@ -104,14 +107,14 @@ class MatchRoom {
     if (!this.players[slot]) return false;
     this.players[slot] = null;
     this._resetSlotInput(slot);
-    this._rematch[slot] = false;
+    this._newSeries();
+    this.revision++;
 
     if (this.duel && !this.duel.over) this.duel.finish(1 - slot, '对手离开');
     this.duel = null;
     this._prevState = null;
     this._countdownLeft = 0;
     this._playTicks = 0;
-    this._rematch = [false, false];
     this._clearInputs();
     this.state = 'waiting';
     for (let s = 0; s < 2; s += 1) {
@@ -133,7 +136,26 @@ class MatchRoom {
       this._error(slot, '消息格式不正确');
       return;
     }
+    // Late taps and confirmations from an earlier game cannot affect this one.
+    const staleRound=message.roundId!==undefined && message.roundId!==this.roundId;
+    const staleRules=message.revision!==undefined && message.revision!==this.revision;
+    if (staleRound || staleRules) {
+      if (['select','format','ready','rematch','lobby'].includes(message.type)) {
+        // Reconcile an optimistic <select> without rolling back a round
+        // the opponent already sees as locked.
+        this.broadcastRoom();
+        const locked='本局已锁定，使用'+root.InkOnlineProtocol.CHARACTERS[this.players[slot].character]+'。请在下一次局间调整。';
+        this._error(slot,staleRules?'备战设置已变更，请核对行者并重新准备。':locked);
+      }
+      return;
+    }
     switch (message.type) {
+      case 'format':
+        this._onFormat(slot, message.bestOf);
+        return;
+      case 'lobby':
+        this._returnToLobby(slot);
+        return;
       case 'ready':
         this._onReady(slot, message);
         return;
@@ -144,7 +166,7 @@ class MatchRoom {
         this._onInput(slot, message);
         return;
       case 'rematch':
-        this._onRematch(slot);
+        this._onRematch(slot, message);
         return;
       case 'surrender':
         this._onSurrender(slot);
@@ -155,6 +177,41 @@ class MatchRoom {
       default:
         this._error(slot, '未知的消息类型');
     }
+  }
+
+  _newSeries() {
+    this.series = {bestOf:this.bestOf, target:(this.bestOf+1)/2, wins:[0,0],
+      number:1, complete:false, history:[]};
+  }
+
+  _resetVotes() {
+    for (const player of this.players) if (player) player.ready = false;
+  }
+
+  _onFormat(slot, bestOf) {
+    if (slot !== 0 || this.state !== 'waiting' || ![1,3,5].includes(bestOf)) {
+      this._error(slot, '只能由房主在备战时选择赛制');
+      return;
+    }
+    if (bestOf === this.bestOf) return;
+    this.bestOf = bestOf;
+    this.revision++;
+    this._newSeries();
+    this._resetVotes();
+    this.broadcastRoom();
+  }
+
+  _returnToLobby(slot) {
+    if (slot !== 0 || this.state !== 'result' || !this.series.complete) {
+      this._error(slot, '请在整场结束后由房主调整赛制');
+      return;
+    }
+    this._newSeries();
+    this._resetVotes();
+    this.duel = null;
+    this.revision++;
+    this.state = 'waiting';
+    this.broadcastRoom();
   }
 
   _onReady(slot, message) {
@@ -168,12 +225,12 @@ class MatchRoom {
   }
 
   _onSelect(slot, message) {
-    if (this.state !== 'waiting') {
-      this._error(slot, '当前阶段不能切换角色');
+    if (this.state !== 'waiting' && this.state !== 'result') {
+      this._error(slot, '只能在备战或两局之间换人');
       return;
     }
     if (!CHARACTERS.includes(message.character)) {
-      this._error(slot, '只能选择无名、磐山、鸣霄、渡川或听雨');
+      this._error(slot, '请选择可用的行者');
       return;
     }
     this.players[slot].character = message.character;
@@ -195,6 +252,10 @@ class MatchRoom {
       this._error(slot, '输入格式不正确');
       return;
     }
+    if (message.seq !== undefined) {
+      if (message.seq <= this._lastInputSeq[slot]) return;
+      this._lastInputSeq[slot] = message.seq;
+    }
     const current = this._input[slot];
     current.move = input.move;
     current.attack = input.attack;
@@ -205,13 +266,12 @@ class MatchRoom {
     this._lastInputAt[slot] = this._now();
   }
 
-  _onRematch(slot) {
+  _onRematch(slot, message) {
     if (this.state !== 'result') {
       this._error(slot, '当前阶段不能再战');
       return;
     }
-    this._rematch[slot] = true;
-    this.players[slot].ready = true;
+    this.players[slot].ready = message.ready !== false;
     this.broadcastRoom();
     if (this._bothReady()) this._startCountdown();
   }
@@ -229,12 +289,18 @@ class MatchRoom {
   }
 
   _finishMatch(winner, reason) {
-    if (this.duel && !this.duel.over) this.duel.finish(winner, reason);
+    if (!this.duel || this.state === 'result') return;
+    if (!this.duel.over) this.duel.finish(winner, reason);
+    const series=this.series;
+    if (winner===0 || winner===1) series.wins[winner]++;
+    series.complete=series.wins.some(n=>n>=series.target);
+    series.history.push({number:series.number,winner,characters:this.players.map(p=>p.character)});
+    if (series.history.length>5) series.history.shift();
     this.state = 'result';
     this._prevState = null;
     this._countdownLeft = 0;
     this._playTicks = 0;
-    this._rematch = [false, false];
+    this._resetVotes();
     this._clearInputs();
     this.broadcastRoom();
     this.broadcastSnapshot();
@@ -247,31 +313,33 @@ class MatchRoom {
     if (step <= 0) return;
 
     if (this.state === 'countdown') {
+      const prior = Math.ceil(this._countdownLeft);
       this._countdownLeft = Math.max(0, this._countdownLeft - step);
       if (this._countdownLeft <= 0) {
         this._startMatch();
         return;
       }
-      this.broadcastRoom();
+      if (Math.ceil(this._countdownLeft) !== prior) this.broadcastRoom();
       return;
     }
     if (this.state !== 'playing' || !this.duel) return;
 
     const inputs = [this._tickInput(0), this._tickInput(1)];
+    const a=this.duel.games[0].player, b=this.duel.games[1].player;
+    const aMove=a.action, bMove=b.action, aHp=a.hp, bHp=b.hp;
+    const aFace=a.facing, bFace=b.facing;
     this._playTicks += 1;
     this.duel.update(inputs, step);
     if (this.duel.over) {
-      this.state = 'result';
-      this._prevState = null;
-      this._countdownLeft = 0;
-      this._playTicks = 0;
-      this._rematch = [false, false];
-      this._clearInputs();
-      this.broadcastRoom();
-      this.broadcastSnapshot();
+      this._finishMatch(this.duel.winner, this.duel.reason);
       return;
     }
-    if (this._playTicks % 2 === 0) this.broadcastSnapshot();
+    // Keep the 30 Hz cadence, but never hold a fresh hit or turn for the next pair of ticks.
+    if (this._playTicks%2===0 || a.action!==aMove || b.action!==bMove ||
+        a.hp!==aHp || b.hp!==bHp || aFace!==a.facing || bFace!==b.facing ||
+        a.action==='dash' || b.action==='dash') {
+      this.broadcastSnapshot();
+    }
   }
 
   setPaused(paused) {
@@ -281,6 +349,7 @@ class MatchRoom {
       this._clearInputs();
       this.state = 'paused';
       this.broadcastRoom();
+      if (this.duel) this.broadcastSnapshot();
       return true;
     }
     if (paused !== false) return false;
@@ -305,6 +374,9 @@ class MatchRoom {
         type: 'room',
         code: this.code,
         state: this.state,
+        roundId:this.roundId,
+        revision:this.revision,
+        series:{...this.series,wins:[...this.series.wins],history:this.series.history.slice()},
         players,
         countdown,
         slot,
@@ -317,7 +389,7 @@ class MatchRoom {
     if (!this.duel) return;
     const snap = this.duel.snapshot();
     this._seq += 1;
-    const message = { type: 'snapshot', seq: this._seq, ...snap };
+    const message = { type: 'snapshot', seq:this._seq, roundId:this.roundId, ...snap };
     for (let slot = 0; slot < 2; slot += 1) {
       if (this.players[slot]) this._emit(slot, message);
     }
@@ -326,12 +398,16 @@ class MatchRoom {
   /* ---------------------------------------------------------------- 内部 */
 
   _startCountdown() {
+    if (this.state === 'result') {
+      if (this.series.complete) this._newSeries();
+      else this.series.number++;
+    }
+    this.roundId++;
     this.duel = null;
     this.state = 'countdown';
     this._prevState = null;
     this._countdownLeft = this.countdownSeconds;
     this._playTicks = 0;
-    this._rematch = [false, false];
     this._clearInputs();
     this.broadcastRoom();
   }
@@ -345,7 +421,6 @@ class MatchRoom {
     this._prevState = null;
     this._countdownLeft = 0;
     this._playTicks = 0;
-    this._rematch = [false, false];
     this._clearInputs();
     this.broadcastRoom();
     this.broadcastSnapshot();
@@ -380,6 +455,7 @@ class MatchRoom {
     this._input[slot] = emptyInput();
     this._edges[slot] = emptyEdges();
     this._lastInputAt[slot] = null;
+    this._lastInputSeq[slot] = -1;
   }
 
   _clearInputs() {

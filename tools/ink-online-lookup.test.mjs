@@ -66,7 +66,7 @@ test('diagnostics track all retry stages without storing room IDs or arbitrary e
   d.record('unexpected-private-data', 'secret-pass');
   const serialized = d.export();
   const report = JSON.parse(serialized);
-  assert.equal(report.build, '3.0.0');
+  assert.equal(report.build, '4.0.0');
   assert.equal(report.attempts[0].signal, 'custom');
   assert.equal(report.attempts[0].turnConfigured, true);
   assert.equal(report.attempts[0].events.filter(e => e.event === 'lookup-retry').length, 2);
@@ -160,7 +160,7 @@ test('late response cannot mark a newer pending snapshot as sent',async()=>{
 });
 
 test('a rejected guest sees one failure even if the host speaks v2',async()=>{
-  for (const version of [2,protocol.VERSION]) {
+  for (const version of [2,3,protocol.VERSION]) {
     const connection=Object.assign(new EventEmitter(),{close(){}});
     const peer=Object.assign(new EventEmitter(),{connect:()=>connection,destroy(){}});
     const { transport: t } = setup({ realTimers: true });
@@ -172,7 +172,7 @@ test('a rejected guest sees one failure even if the host speaks v2',async()=>{
     await new Promise(resolve=>setImmediate(resolve));
     assert.equal(connection.listenerCount('data'),1);
     connection.emit('data',{v:version,type:'rejected',text:'房间已满'});
-    const reason=version===2?/双方的论剑版本不同/:/房间已满/;
+    const reason=version!==protocol.VERSION?/双方的论剑版本不同/:/房间已满/;
     await assert.rejects(request,reason);
     assert.equal(reasons.length,1);
     assert.match(reasons[0],reason);
@@ -184,7 +184,7 @@ test('a rejected guest sees one failure even if the host speaks v2',async()=>{
   }
 });
 
-test('the v3 host sends a readable rejection to v2 without opening a seat',async()=>{
+test('the v4 host sends a readable rejection to v2 without opening a seat',async()=>{
   const {transport}=setup();
   const packets=[];
   const connection=Object.assign(new EventEmitter(),{
@@ -220,4 +220,66 @@ test('rejecting a reconnect clears the prior session without another retry', asy
   assert.equal(transport.remote, null);
   assert.equal(transport.reconnectUntil, 0);
   assert.equal(transport.timers.size, 0);
+});
+
+
+test('a slow link drops only superseded live frames, never result, pause or controls',()=>{
+  const {transport:t}=setup();
+  const sent=[];
+  const connection={open:true,dataChannel:{bufferedAmount:100000},send(x){sent.push(x.packet);}};
+  const wire=(packet,live=true)=>t.wire(connection,{type:'packet',packet},live);
+  assert.equal(wire({type:'snapshot',seq:1}),false);
+  assert.equal(wire({type:'snapshot',seq:2,over:true}),true);
+  assert.equal(wire({type:'room',state:'paused'},false),true);
+  assert.equal(wire({type:'snapshot',seq:3},false),true);
+  connection.dataChannel.bufferedAmount=0;
+  assert.equal(wire({type:'snapshot',seq:4}),true);
+  assert.deepEqual(sent.map(x=>x.seq||x.state),[2,'paused',3,4]);
+});
+
+test('a failed reconnect handshake has exactly one retry owner and preserves the original deadline',async()=>{
+  const {transport:t}=setup({realTimers:true});
+  const peer=t.peer=Object.assign(new EventEmitter(),{
+    connect:()=>Object.assign(new EventEmitter(),{close(){this.emit('close');}}),destroy(){}
+  });
+  t.everConnected=true;
+  const deadline=t.reconnectUntil=Date.now()+18000;
+  const events=[];
+  for(const type of ['lost','failure','restored'])t.addEventListener(type,()=>events.push(type));
+  try {
+    t.scheduleReconnect=()=>events.push('retry');
+    const attempt=t.connectGuest(t.epoch,true);
+    t.remote.emit('close');
+    await assert.rejects(attempt,/通道关闭/);
+    const busy=t.connectGuest(t.epoch,true);
+    t.remote.emit('data',{type:'rejected',v:protocol.VERSION,text:'座位正在恢复',retryable:true});
+    await assert.rejects(busy,/座位正在恢复/);
+    assert.deepEqual(events,[]);
+    assert.equal(t.remote,null);
+    assert.equal(t.reconnectUntil,deadline);
+    assert.equal(peer.listenerCount('error'),0);
+    const ready=t.connectGuest(t.epoch,true);
+    const active=t.remote;
+    active.emit('data',{type:'welcome',v:protocol.VERSION});
+    await ready;
+    assert.equal(t.reconnectUntil,0);
+    active.emit('close');active.emit('close');
+    assert.deepEqual(events,['restored','lost','retry']);
+    assert.equal(peer.listenerCount('error'),0);
+    assert.equal(t.timers.size,0);
+  }finally{t.close();}
+});
+
+
+test('refresh retries a settling former channel for the same seat, with a fixed cap',async()=>{
+  for (const tries of [2,100]) {
+    const {transport,delays}=setup();
+    let seen=0;
+    transport.connectGuest=async()=>{
+      if (++seen<=tries) throw Object.assign(new Error('reserved'),{type:'seat-wait'});
+    };
+    const join=transport.joinWithLookupRetry(transport.epoch);
+    if (tries===2) {await join;assert.deepEqual(delays,[600,1200]);}
+    else {await assert.rejects(join,/reserved/);assert.equal(seen,7);}
+  }
 });

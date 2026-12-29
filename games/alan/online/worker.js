@@ -1,5 +1,5 @@
 /* 房主浏览器内的本机权威 Worker：固定 60Hz 推进 MatchRoom，并把房间消息按座位回传给页面。 */
-const assets = ['engine.js', '../src/river-combat.js', 'combat.js', 'room.js', 'protocol.js'];
+const assets = ['engine.js', '../src/river-combat.js', 'combat.js', 'protocol.js', 'room.js'];
 importScripts(...assets.map(file => file + (self.location?.search || '')));
 
 (function () {

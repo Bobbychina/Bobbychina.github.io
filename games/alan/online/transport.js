@@ -2,6 +2,7 @@
   'use strict';
   const P = window.InkOnlineProtocol;
   const GRACE = 20000;
+  const SNAPSHOT_BACKLOG = 48 * 1024;
   const errorText = error => {
     const type = error?.type;
     if (type === 'peer-unavailable') return '找不到这个房间。请核对房间码，并确认房主还开着页面、双方使用相同信令地址。';
@@ -112,11 +113,16 @@
         const timer = this.later(() => { this.diagnostics.record('signal-timeout'); peer?.destroy(); reject(new Error('连接信令服务超时。请检查网络，或在网络设置中更换双方可用的信令服务。')); }, 18000);
         try { peer = new Peer(id, options); } catch (error) { this.cancel(timer); reject(error); return; }
         this.pendingPeer = peer;
+        this.cancelOpening = () => reject(new Error('连接已取消。'));
+        let signalRetry;
         let opened = false;
         let reconnects = 0;
         peer.on('open', () => {
           this.cancel(timer);
           if (this.epoch !== epoch) { peer.destroy(); reject(new Error('连接已取消。')); return; }
+          if (!opened) this.cancelOpening = null;
+          this.cancel(signalRetry); signalRetry = null;
+          if (opened) this.emit('status',{text:'信令登记已恢复。'});
           this.diagnostics.record('signal-open'); opened = true; reconnects = 0; resolve(peer);
         });
         peer.on('error', error => {
@@ -127,6 +133,7 @@
         });
         peer.on('disconnected', () => {
           if (this.epoch !== epoch || this.closed) return;
+          if (signalRetry || !opened) return;
           this.diagnostics.record('signal-disconnected');
           this.emit('status', { text: '信令暂时断开，正在恢复登记；已建立的对战连接仍可继续。' });
           const reconnect = () => {
@@ -134,21 +141,23 @@
             if (++reconnects > 5) { this.diagnostics.record('signal-reconnect-exhausted'); this.emit('status', { text: '信令恢复失败。已连接玩家可继续；接纳新玩家前请重新建房。', error: true }); return; }
             this.diagnostics.record('signal-reconnect');
             try { peer.reconnect(); } catch (error) { this.emit('status', { text: errorText(error), error: true }); }
-            this.later(reconnect, 3000);
+            signalRetry = this.later(reconnect, 3000);
           };
-          this.later(reconnect, 1200);
+          signalRetry = this.later(reconnect, 1200);
         });
       });
     }
     wire(connection, payload, snapshot = false) {
       if (!connection?.open) return false;
-      if (snapshot && connection.dataChannel?.bufferedAmount > 131072) return false;
+      // A new live frame supersedes discarded ones. Never drop a pause, a
+      // final snapshot, or any control message just because a link is slow.
+      if (snapshot && !payload.packet?.over && connection.dataChannel?.bufferedAmount > SNAPSHOT_BACKLOG) return false;
       try { connection.send({ v: P.VERSION, ...payload }); return true; }
       catch (error) { this.emit('status', { text: '对战通道发送失败：' + error.message, error: true }); return false; }
     }
-    rejectConnection(connection, text) {
+    rejectConnection(connection, text, retryable = false) {
       connection.on('error', () => {});
-      const reject = () => { this.wire(connection, { type: 'rejected', text, v: connection.metadata?.v === 2 ? 2 : P.VERSION }); this.later(() => connection.close(), 200); };
+      const reject = () => { this.wire(connection, { type: 'rejected', text, retryable, v: [2,3].includes(connection.metadata?.v) ? connection.metadata.v : P.VERSION }); this.later(() => connection.close(), 200); };
       connection.open ? reject() : connection.once('open', reject);
       this.later(() => connection.close(), 5000);
     }
@@ -187,7 +196,10 @@
       }
       if (this.guestToken && (meta.session !== this.guestToken || this.remote?.open || this.guestConnecting)) {
         this.diagnostics.record('incoming-rejected', 'busy');
-        this.rejectConnection(connection, '房间已有两位玩家，或正为掉线玩家保留座位。'); return;
+        // The former channel may still appear open at the host when a local
+        // network switch is detected by the guest first.
+        this.rejectConnection(connection, '房间已有两位玩家，或正为掉线玩家保留座位。', meta.session===this.guestToken);
+        return;
       }
       this.guestConnecting = true;
       this.guestToken = meta.session;
@@ -199,15 +211,16 @@
       const timeout = this.later(() => { if (!connection.open) { this.diagnostics.record('channel-timeout'); connection.close(); } }, 25000);
       connection.on('data', value => {
         if (this.epoch !== epoch || connection !== this.remote || !value || value.v !== P.VERSION) return;
+        this.lastReceiveAt = Date.now();
         if (this.handleLatency(connection, value)) return;
         if (value.type !== 'command') return;
-        this.lastReceiveAt = Date.now();
         const now = Date.now();
         if (now - windowAt >= 1000) { windowAt = now; commands = 0; }
         if (++commands > 100) { connection.close(); return; }
         const command = P.command(value.command);
         if (!command) return;
         if (command.type === 'leave') { this.releaseGuest(); return; }
+        if (this.guestConnecting) return;
         if (this.proxy?.readyState === WebSocket.OPEN) this.proxy.send(JSON.stringify(command));
       });
       const opened = async () => {
@@ -216,14 +229,20 @@
         this.diagnostics.record('channel-open');
         this.lastReceiveAt = Date.now();
         this.cancel(this.graceTimer);
+        this.guestUntil=0;
         try {
           if (!this.proxy || this.proxy.readyState !== WebSocket.OPEN) {
             const local = await this.openSocket({ type: 'join', code: this.gameCode, ...P.profile(meta.profile) }, packet => {
-              if (packet.type === 'room') this.lastRoom = packet;
+              if (packet.type === 'room') {
+                this.lastRoom = packet;
+                if (packet.state === 'waiting' || packet.state === 'countdown') this.lastSnapshot = null;
+              }
               if (packet.type === 'snapshot') this.lastSnapshot = packet;
-              this.wire(this.remote, { type: 'packet', packet }, packet.type === 'snapshot');
+              if (!this.guestConnecting) {
+                this.wire(this.remote, {type:'packet',packet}, packet.type==='snapshot' && this.lastRoom?.state==='playing');
+              }
             }, epoch);
-            if (this.epoch !== epoch) { local.socket.close(); return; }
+            if (this.epoch !== epoch || this.remote !== connection) { local.socket.close(); return; }
             this.proxy = local.socket;
           }
           this.guestConnecting = false;
@@ -231,31 +250,41 @@
           if (this.lastRoom) this.wire(connection, { type: 'packet', packet: this.lastRoom });
           if (this.lastSnapshot) this.wire(connection, { type: 'packet', packet: this.lastSnapshot });
           this.local?.send(JSON.stringify({ type: 'pause', paused: false }));
-          this.emit('status', { text: '对方已连接。两人都准备后开始对战。' });
+          this.emit('restored');
+          this.emit('status', { text: this.lastRoom?.state==='waiting'?'对方已连接。两人都准备后开始对战。':'对方已重新连接。' });
         } catch (error) {
+          if (this.closed || this.epoch !== epoch || this.remote !== connection) return;
           this.diagnostics.record('welcome-rejected', 'engine');
           this.wire(connection, { type: 'rejected', text: error.message });
           this.releaseGuest();
           this.emit('status', { text: error.message, error: true });
         }
       };
-      connection.on('error', error => { if (!this.closed && this.epoch === epoch && this.remote === connection) this.diagnostics.error('channel-error', error); this.emit('status', { text: '对方连接异常：' + errorText(error), error: true }); });
+      connection.on('error', error => {
+        if (this.closed || this.epoch !== epoch || this.remote !== connection) return;
+        this.diagnostics.error('channel-error',error);
+        this.emit('status',{text:'对方连接异常，正在等待恢复。',error:true});
+      });
       connection.on('close', () => {
         this.cancel(timeout);
         if (this.closed || this.epoch !== epoch || this.remote !== connection) return;
         this.diagnostics.record('channel-close');
         this.resetLatency();
         this.guestConnecting = false;
-        this.local?.send(JSON.stringify({ type: 'pause', paused: true }));
-        if (this.proxy?.readyState === WebSocket.OPEN) this.proxy.send(JSON.stringify({ type: 'input', input: { move: 0, attack: false } }));
-        this.emit('status', { text: '对方连接中断，已暂停战斗。为对方保留座位 20 秒。', error: true });
+        if (this.leaving) return;
+        if (!this.proxy) { this.releaseGuest(); return; }
+        this.local?.send(JSON.stringify({type:'pause',paused:true}));
+        if (!this.guestUntil) this.guestUntil=Date.now()+GRACE;
+        this.emit('lost',this.guestUntil);
+        this.emit('status', { text:'对方连接中断，正在保留座位。',error:true });
         this.cancel(this.graceTimer);
-        this.graceTimer = this.later(() => this.releaseGuest(), GRACE);
+        this.graceTimer=this.later(()=>this.releaseGuest(),Math.max(0,this.guestUntil-Date.now()));
       });
       connection.open ? opened() : connection.once('open', opened);
     }
     releaseGuest() {
       this.cancel(this.graceTimer);
+      this.guestUntil=0;
       const remote = this.remote;
       this.remote = null;
       this.resetLatency();
@@ -263,111 +292,171 @@
       this.guestConnecting = false;
       this.proxy?.close();
       this.proxy = null;
+      this.local?.send(JSON.stringify({type:'pause',paused:false}));
       this.lastRoom = this.lastSnapshot = null;
+      this.emit('restored');
       remote?.close();
       if (!this.closed) this.emit('status', { text: '对方已离开，房间仍然开放，可以重新邀请。' });
     }
     async joinWithLookupRetry(epoch) {
       const retryDelays = [850, 1700];
-      for (let attempt = 0; ; attempt++) {
+      const reservationDeadline=Date.now()+GRACE;
+      let roomMisses=0, seatWaits=0;
+      for (;;) {
         try { await this.connectGuest(epoch); return; }
         catch (error) {
-          if (error.type !== 'peer-unavailable' || attempt >= retryDelays.length || this.closed || this.epoch !== epoch) throw error;
+          if (this.closed || this.epoch!==epoch) throw error;
+          const reserved=error.type==='seat-wait';
+          let delay;
+          if (reserved && seatWaits<6) {
+            // A reload may present the same seat before the host has seen
+            // the old channel close. Never evict the currently active peer.
+            delay=Math.min(2400,600*++seatWaits);
+            if (Date.now()+delay>=reservationDeadline) throw error;
+          } else if (error.type==='peer-unavailable' && roomMisses<retryDelays.length) {
+            delay=retryDelays[roomMisses++];
+          } else throw error;
           this.diagnostics.record('lookup-retry');
-          this.emit('status', { text: '信令暂未找到房间，正在重新查询…' });
-          await new Promise(resolve => setTimeout(resolve, retryDelays[attempt]));
+          this.emit('status', {text:reserved?'正在等待上一次连接释放，稍后自动重试…':'信令暂未找到房间，正在重新查询…'});
+          await new Promise(resolve=>setTimeout(resolve,delay));
           if (this.closed || this.epoch !== epoch) throw new Error('连接已取消。');
         }
       }
     }
     connectGuest(epoch, retry = false) {
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve,reject) => {
         this.diagnostics.record(retry ? 'reconnect-start' : 'lookup-start');
-        const connection = this.peer.connect('ink-duel-v2-' + this.code, {
-          reliable: true, serialization: 'json', label: 'ink-duel-v2',
-          metadata: { v: P.VERSION, session: this.session, profile: this.profile }
+        const peer=this.peer;
+        const connection=peer.connect('ink-duel-v2-' + this.code, {
+          reliable:true, serialization:'json', label:'ink-duel-v2',
+          metadata:{v:P.VERSION,session:this.session,profile:this.profile}
         });
-        this.remote = connection;
+        if (!connection) { reject(new Error('信令暂不可用，无法联系房主。')); return; }
+        this.remote=connection;
         this.resetLatency();
-        this.observeChannel(connection, epoch);
-        let welcomed = false;
-        const timer = this.later(() => {
-          this.diagnostics.record('channel-timeout');
-          reject(new Error('对战通道未连通。请确认房主在线、房间码和信令地址一致；校园网或对称 NAT 可能需要配置 TURN 中继。'));
+        this.observeChannel(connection,epoch);
+        const active=()=>!this.closed && this.epoch===epoch && this.remote===connection;
+        let welcomed=false, done=false, sawRoom=false, sawSnapshot=false;
+        const clearHandshake=()=>{
+          this.cancel(timer);
+          peer.off('error',peerError);
+          if (this.cancelOpening===cancel) this.cancelOpening=null;
+        };
+        const fail=error=>{
+          if (done || welcomed) return;
+          done=true;
+          clearHandshake();
+          if (this.remote===connection) this.remote=null;
+          reject(error);
           connection.close();
-        }, retry ? Math.max(1000, Math.min(8000, this.reconnectUntil - Date.now())) : 25000);
-        const peerError = error => {
-          if (!welcomed && error.type === 'peer-unavailable' && this.epoch === epoch && this.remote === connection) {
+        };
+        const cancel=()=>fail(new Error('连接已取消。'));
+        this.cancelOpening=cancel;
+        const timer=this.later(()=>{
+          this.diagnostics.record('channel-timeout');
+          fail(new Error('对战通道未连通。请确认房主在线、双方信令地址一致，受限网络可能需要 TURN 中继。'));
+        },retry?Math.max(1,Math.min(6500,this.reconnectUntil-Date.now())):25000);
+        const peerError=error=>{
+          if (!welcomed && active() && error.type==='peer-unavailable') {
             this.diagnostics.record('lookup-miss');
-            this.cancel(timer);
-            this.peer?.off('error', peerError);
-            reject(Object.assign(new Error(errorText(error)), { type: error.type }));
-            connection.close();
+            fail(Object.assign(new Error(errorText(error)),{type:error.type}));
           }
         };
-        this.peer.on('error', peerError);
-        connection.on('open', () => { if (!this.closed && this.epoch === epoch && this.remote === connection) this.diagnostics.record('channel-open'); });
-        let sawRoom = false, sawSnapshot = false;
-        connection.on('data', value => {
-          if (this.epoch !== epoch || this.remote !== connection || !value) return;
-          if (value.type === 'rejected' && (!welcomed || value.v === P.VERSION)) {
-            const reason = value.v === P.VERSION ? value.text : '双方的论剑版本不同，请刷新页面后重新建房。';
+        peer.on('error',peerError);
+        connection.on('open',()=>{ if (active()) this.diagnostics.record('channel-open'); });
+        connection.on('data',value=>{
+          if (!active() || !value) return;
+          if (value.type==='rejected' && !welcomed) {
+            const reason=value.v===P.VERSION?value.text:'双方的论剑版本不同，请刷新页面后重新建房。';
             this.diagnostics.record('welcome-rejected');
-            this.cancel(timer);
-            reject(new Error(reason));
-            this.close();
-            this.emit('failure', reason);
+            if (value.v===P.VERSION && value.retryable===true) {
+              fail(Object.assign(new Error(reason),{type:'seat-wait'}));
+              return;
+            }
+            fail(new Error(reason));
+            this.close(); this.emit('failure',reason);
             return;
           }
-          if (value.v !== P.VERSION) return;
-          if (this.handleLatency(connection, value)) return;
-          this.lastReceiveAt = Date.now();
-          if (value.type === 'welcome') {
+          if (value.v!==P.VERSION) return;
+          this.lastReceiveAt=Date.now();
+          if (this.handleLatency(connection,value)) return;
+          if (welcomed && value.type==='room-ended') {
+            this.close();
+            this.emit('ended','房主已结束本场论剑，可以重新建房或加入。');
+            return;
+          }
+          if (value.type==='welcome' && !welcomed) {
+            clearHandshake();
+            welcomed=true; this.everConnected=true; this.reconnectUntil=0;
             this.diagnostics.record('welcome-received');
-            this.cancel(timer); this.peer.off('error', peerError); welcomed = true; this.everConnected = true; this.reconnectUntil = 0;
-            this.emit('status', { text: retry ? '连接已恢复，可以继续对战。' : '已加入房间。选择角色，准备后开战。' });
+            this.emit('restored');
+            this.emit('status',{text:retry?'连接已恢复，可以继续对战。':'已加入房间。选择角色，准备后开战。'});
             resolve();
-          } else if (value.type === 'packet' && value.packet && typeof value.packet === 'object') {
-            if (value.packet.type === 'room' && !sawRoom) { sawRoom = true; this.diagnostics.record('first-room'); }
-            if (value.packet.type === 'snapshot' && !sawSnapshot) { sawSnapshot = true; this.diagnostics.record('first-snapshot'); }
-            this.emit('packet', value.packet);
+          } else if (welcomed && value.type==='packet' && value.packet && typeof value.packet==='object') {
+            if (value.packet.type==='room' && !sawRoom) { sawRoom=true; this.diagnostics.record('first-room'); }
+            if (value.packet.type==='snapshot' && !sawSnapshot) { sawSnapshot=true; this.diagnostics.record('first-snapshot'); }
+            this.emit('packet',value.packet);
           }
         });
-        connection.on('error', error => { if (!this.closed && this.epoch === epoch && this.remote === connection) this.diagnostics.error('channel-error', error); if (!welcomed) { this.cancel(timer); reject(error); } });
-        connection.on('close', () => {
-          this.cancel(timer);
-          this.peer?.off('error', peerError);
-          if (!this.closed && this.epoch === epoch && this.remote === connection) this.diagnostics.record('channel-close');
-          if (!welcomed) reject(new Error('对战通道关闭。请确认房主仍在线，并检查 TURN 中继设置。'));
-          if (this.closed || this.epoch !== epoch || this.remote !== connection || !this.everConnected) return;
+        connection.on('error',error=>{
+          if (!active()) return;
+          this.diagnostics.error('channel-error',error);
+          if (!welcomed) fail(error);
+          else connection.close();
+        });
+        connection.on('close',()=>{
+          if (done || !active()) return;
+          this.diagnostics.record('channel-close');
+          // A failed handshake is retried by its caller. Only an established
+          // channel gets to start a new recovery cycle.
+          if (!welcomed) { fail(new Error('对战通道关闭。请确认房主仍在线，并检查中继设置。')); return; }
+          done=true;
+          this.remote=null;
+          if (this.leaving) return;
           this.diagnostics.record('connection-lost');
           this.resetLatency();
-          this.emit('lost');
+          this.reconnectUntil=Date.now()+GRACE-1000;
+          this.emit('lost',this.reconnectUntil);
           this.scheduleReconnect(epoch);
         });
       });
     }
-    scheduleReconnect(epoch) {
-      if (!this.reconnectUntil) this.reconnectUntil = Date.now() + GRACE - 1500;
-      this.emit('status', { text: '与房主的连接中断，正在重连…', error: true });
-      this.later(async () => {
-        if (this.closed || this.epoch !== epoch) return;
-        if (Date.now() >= this.reconnectUntil || this.peer.destroyed) {
+    scheduleReconnect(epoch,attempt=0) {
+      if (this.closed || this.epoch!==epoch || !this.reconnectUntil || this.reconnectTimer) return;
+      this.emit('status',{text:'与房主的连接中断，正在重连…',error:true});
+      const delay=Math.min(Math.max(0,this.reconnectUntil-Date.now()),[450,850,1350,1900][Math.min(3,attempt)]);
+      this.reconnectTimer=this.later(async()=>{
+        this.reconnectTimer=null;
+        if (this.closed || this.epoch!==epoch || !this.reconnectUntil) return;
+        if (Date.now()>=this.reconnectUntil || this.peer.destroyed) {
           this.diagnostics.record('reconnect-timeout');
-          this.close(); this.emit('failure', '重连超时。请确认房主仍在线，再用房间码重新加入。'); return;
+          this.close();this.emit('failure','重连超时。请确认房主仍在线，再用房间码重新加入。');
+          return;
         }
-        try { await this.connectGuest(epoch, true); }
-        catch (error) {
-          if (!this.closed && this.epoch === epoch) {
-            if (Date.now() >= this.reconnectUntil) { this.diagnostics.record('reconnect-timeout'); this.close(); this.emit('failure', errorText(error)); }
-            else this.scheduleReconnect(epoch);
-          }
-        }
-      }, 1200);
+        if (this.peer.disconnected) { this.scheduleReconnect(epoch,attempt+1); return; }
+        try { await this.connectGuest(epoch,true); }
+        catch { this.scheduleReconnect(epoch,attempt+1); }
+      },delay);
+    }
+    async leave() {
+      this.diagnostics.record('leave');
+      const connection=this.remote, epoch=this.epoch;
+      this.leaving=true;
+      if (connection?.open && !this.reconnectUntil) {
+        // Wait for the peer to act on the command before destroying the
+        // data channel. A dead peer must never block the local leave button.
+        await new Promise(resolve=>{
+          const timer=setTimeout(resolve,750);
+          connection.once('close',()=>{ clearTimeout(timer);resolve(); });
+          const payload=this.role==='host'?{type:'room-ended'}:{type:'command',command:{type:'leave'}};
+          if (!this.wire(connection,payload)) { clearTimeout(timer);resolve(); }
+        });
+      }
+      if (epoch===this.epoch) this.close();
     }
     send(value) {
       const command = P.command(value);
-      if (this.closed || !command) return false;
+      if (this.closed || this.leaving || !command || (this.role==='guest' && this.reconnectUntil)) return false;
       if (this.role === 'host') {
         if (this.local?.readyState !== WebSocket.OPEN) return false;
         this.local.send(JSON.stringify(command)); return true;
@@ -404,6 +493,10 @@
             if (selected) {
               const local = reports.get(selected.localCandidateId);
               const remote = reports.get(selected.remoteCandidateId);
+              if (!local?.candidateType || !remote?.candidateType || selected.state!=='succeeded') {
+                this.later(sample,1000);
+                return;
+              }
               const wasRelay = this.stats?.relay;
               const changedPair = this.stats?.pairId && this.stats.pairId !== selected.id;
               this.stats = { relay: local?.candidateType === 'relay' || remote?.candidateType === 'relay', rtt: Math.round((selected.currentRoundTripTime || 0) * 1000), protocol: local?.protocol, pairId:selected.id };
@@ -420,7 +513,10 @@
     }
     close() {
       this.closed = true;
+      this.leaving=false;
       this.epoch++;
+      this.cancelOpening?.(); this.cancelOpening=null;
+      this.guestUntil=0; this.reconnectTimer=null;
       for (const timer of this.timers) clearTimeout(timer);
       this.timers.clear();
       this.remote?.close();

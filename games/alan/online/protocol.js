@@ -5,7 +5,8 @@
   else root.InkOnlineProtocol = api;
 })(typeof globalThis === 'object' ? globalThis : this, function () {
   'use strict';
-  const VERSION = 3;
+  const VERSION = 4;
+  const FORMATS = Object.freeze({1:'单局切磋',3:'三局两胜',5:'五局三胜'});
   const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
   const CHARACTERS = Object.freeze({ nameless: '无名', panshan: '磐山', mingxiao: '鸣霄', duchuan: '渡川', tingyu: '听雨' });
   const EDGES = ['jump', 'dive', 'dash', 'attackPress', 'heavy', 'skill2', 'ultimate'];
@@ -26,15 +27,24 @@
   }
   function command(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-    if (value.type === 'input' && value.input && typeof value.input === 'object' && !Array.isArray(value.input)) {
+    const {type, roundId, seq, revision}=value;
+    if ([roundId,seq,revision].some(n=>n!==undefined&&(!Number.isSafeInteger(n)||n<0))) return null;
+    const cmd={type};
+    if (type==='ping'&&Number.isFinite(value.at)) return {type,at:value.at};
+    if (type==='leave') return cmd;
+    if (roundId!==undefined) cmd.roundId=roundId;
+    if (revision!==undefined) cmd.revision=revision;
+    if (type==='format'&&[1,3,5].includes(value.bestOf)) return {...cmd,bestOf:value.bestOf};
+    if (type==='ready') return {...cmd,ready:value.ready===true};
+    if (type==='rematch') return {...cmd,ready:value.ready!==false};
+    if (type==='select'&&Object.hasOwn(CHARACTERS,value.character)) return {...cmd,character:value.character};
+    if (type==='surrender'||type==='lobby') return cmd;
+    if (type==='input'&&value.input&&typeof value.input==='object'&&!Array.isArray(value.input)) {
       const input = { move: [-1, 0, 1].includes(value.input.move) ? value.input.move : 0, attack: value.input.attack === true };
       for (const key of EDGES) input[key] = value.input[key] === true;
-      return { type: 'input', input };
+      if (seq!==undefined) cmd.seq=seq;
+      return {...cmd,input};
     }
-    if (value.type === 'ready') return { type: 'ready', ready: value.ready === true };
-    if (value.type === 'select' && Object.hasOwn(CHARACTERS, value.character)) return { type: 'select', character: value.character };
-    if (value.type === 'ping' && Number.isFinite(value.at)) return { type: 'ping', at: value.at };
-    if (['rematch', 'surrender', 'leave'].includes(value.type)) return { type: value.type };
     return null;
   }
   function signalOptions(address) {
@@ -42,5 +52,5 @@
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('信令地址应为 http:// 或 https:// 地址，不含账号和参数。');
     return { host: url.hostname, port: Number(url.port || (url.protocol === 'https:' ? 443 : 80)), secure: url.protocol === 'https:', path: url.pathname, key: 'peerjs', debug: 0, pingInterval: 5000 };
   }
-  return Object.freeze({ VERSION, CHARACTERS, EDGES, roomCode, randomCode, profile, command, signalOptions });
+  return Object.freeze({ VERSION, FORMATS, CHARACTERS, EDGES, roomCode, randomCode, profile, command, signalOptions });
 });

@@ -94,7 +94,7 @@ async function versus(tab, shot) {
       assert.equal(await p.locator('#diagnostics-auto').isChecked(),false);
       assert.equal(await p.locator('#managed-turn-panel').isHidden(),true);
       const build=await p.locator('meta[name=ink-online-version]').getAttribute('content');
-      assert.equal(build,'3.0.0');
+      assert.equal(build,'4.0.0');
       assert.equal(await p.evaluate(()=>InkOnline.version),build);
       for(const selector of ['#character','#room-character']) {
         const roster=await p.locator(selector+' option').evaluateAll(list=>list.map(el=>el.value));
