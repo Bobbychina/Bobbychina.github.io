@@ -131,7 +131,7 @@ ok('注入了 /mac-block.js（站点 macOS 拦截）', env.mac);
 ok('游戏引擎已启动（window.RACEGAME）', env.game);
 ok('10 条赛道都在（含 4 条特技赛道）', env.tracks.length === 10, env.tracks.join('/'));
 ok('9 款车型都在', env.cars.length === 9, env.cars.join('/'));
-ok('云后端地址已配（api + pages.dev 中继）', !!env.api && !!env.relay, env.api + ' / ' + env.relay);
+ok('云后端地址已配（独立 Worker 和可选的主站中继）', !!env.api && (!env.relay || env.relay === "https://bobbycn.cc"), env.api + ' / ' + env.relay);
 ok('排行榜判定为可用', env.onlineAvailable);
 ok('开场卡片上「开始比赛」在首屏内（1440×900）', env.startBtnVisible);
 ok('开场卡片有 AI 难度三档开关（休闲/标准/硬核）',

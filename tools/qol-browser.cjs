@@ -5,6 +5,7 @@ const path=require('node:path');
 const fs=require('node:fs');
 const root=path.resolve(__dirname,'..');
 const base='https://bobbycn.cc';
+const github='bobbychina.github.io';
 
 // Pair two real data channels locally, then stream into a deliberately slow
 // writer. Only the room discovery module is replaced.
@@ -49,7 +50,7 @@ const loopback=`
       let signed=false;
       await p.route('**/*',async r=>{
         const url=new URL(r.request().url()), route=url.pathname;
-        const mirror=['bobbychina.github.io','bobbychina-games.pages.dev'].includes(url.hostname);
+        const mirror=url.hostname===github;
         if(url.origin!==base && !mirror)return r.abort();
         if(mirror && route==='/mirror-runtime.js')return r.fulfill({path:path.join(root,'tools/mirror-runtime.js')});
         if(mirror && route==='/games/')return r.fulfill({contentType:'text/html',
@@ -67,17 +68,15 @@ const loopback=`
           return r.fulfill({path:file});
         return r.abort();
       });
-      for(const host of ['bobbychina.github.io','bobbychina-games.pages.dev']){
-        await p.goto('https://'+host+'/games/');
-        await p.waitForSelector('#mirror-notice');
-        assert.equal(await p.locator('#btnIn').getAttribute('href'),base+'/login/?next=%2Fgames%2F');
-        await p.click('#tank-arena .store-open');
-        for(const hash of ['#lab','#league'])assert.equal(await p.locator('#game-preview a[href$="'+hash+'"]').getAttribute('href'),base+'/games/tank-arena/'+hash);
-        await p.keyboard.press('Escape');
-        await p.waitForSelector('#game-preview[open]',{state:'hidden'});
-        await p.click('#btnIn');
-        await p.waitForURL(base+'/login/?next=%2Fgames%2F');
-      }
+      await p.goto('https://'+github+'/games/');
+      await p.waitForSelector('#mirror-notice');
+      assert.equal(await p.locator('#btnIn').getAttribute('href'),base+'/login/?next=%2Fgames%2F');
+      await p.click('#tank-arena .store-open');
+      for(const hash of ['#lab','#league'])assert.equal(await p.locator('#game-preview a[href$="'+hash+'"]').getAttribute('href'),base+'/games/tank-arena/'+hash);
+      await p.keyboard.press('Escape');
+      await p.waitForSelector('#game-preview[open]',{state:'hidden'});
+      await p.click('#btnIn');
+      await p.waitForURL(base+'/login/?next=%2Fgames%2F');
       await p.goto(base+'/games/');
       await p.click('#tank-arena .store-open');
       const modal=p.locator('#game-preview[open]');

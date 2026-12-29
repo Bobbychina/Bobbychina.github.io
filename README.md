@@ -103,4 +103,12 @@ python -m http.server 5180 --bind 127.0.0.1
 
 ## macOS 访问（2026-10-10）
 
-已取消客户端与 Cloudflare Pages 的平台拦截。主站已在用户确认后关闭 nginx 拦截并发布空脚本，nginx -t 与 reload 已通过；Cloudflare Pages 与 GitHub Pages 镜像尚未发布。保留 mac-block.js 空脚本以兼容旧页面与游戏同步脚本。此变更恢复访问，尚未在真实 Mac 上验证全部游戏兼容性。
+主站已取消平台拦截。保留空的 mac-block.js 以兼容旧页面，尚未在真实 Mac 上验证全部游戏。
+
+## GitHub Pages 静态镜像
+
+只从 `codex/pages-mirror` 分支的 `docs/` 发布镜像。Cloudflare Pages 已停止维护，残留旧项目的页面不再同步，不能用于判断文章是否已撤回。主站的 CDN、域名和独立 Worker 继续使用。
+
+用 `tools/export-mirror.py` 导出受审的公开静态目录，解包后运行 `node tools/build-mirrors.mjs <输入> <新目录>`。再运行 `node tools/verify-mirror.mjs <新目录>` 和 `node tools/mirror-smoke.mjs <新目录> <测试输出>`。构建与校验均不发布。使用新目录可避免旧正文与图片残留。
+
+读者打开旧文章地址会前往主站。旧 RSS 只保留一条更换订阅地址的提示。回退游戏时也必须保留这一策略，禁止直接复原带有文章的旧镜像快照。

@@ -21,7 +21,7 @@
   function token() { try { return lib().sessionToken ? lib().sessionToken() : ''; } catch (e) { return ''; } }
 
   /** 榜单后端候选地址，按顺序试：
-   *   ① pages.dev 中继（有些网络把 *.workers.dev 整段 DNS 黑洞，直连必然超时；中继那一跳在 Cloudflare 内网）
+   *   ① 主站同源中继（静态镜像不配置中继）
    *   ② 直连 Worker（中继没部署 / 本地调试时的兜底）
    *  记一下上次成功的那个，后续不再重复走一遍失败的路。 */
   var goodBase = '';

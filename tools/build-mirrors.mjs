@@ -1,9 +1,9 @@
-// Build both providers from the same audited export of production's public files.
+// Build GitHub Pages from a verified public export. The host serves static files only.
 import { readFile, writeFile, mkdir, cp, stat } from 'node:fs/promises';
 import { resolve, join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { main, obsolete, articleRoutes, mirrorHTML, writeArticleRoutes, verifyArticleRoutes } from './mirror-articles.mjs';
+import { main, obsolete, mirrorHTML, writeArticleRoutes, verifyArticleRoutes } from './mirror-articles.mjs';
 
 // Keep older releases with a smaller game catalogue playable as well.
 export async function verifyGameFiles(root) {
@@ -26,6 +26,13 @@ export async function buildMirror(source, destination) {
   await mkdir(destination);
   const runtime = (await readFile(new URL('./mirror-runtime.js', import.meta.url), 'utf8')).replace(/\r\n/g,'\n');
   const version = createHash('sha256').update(runtime).digest('hex').slice(0,12);
+  // Legacy exports can append a second relay configuration. Rebuild that small
+  // file from the current source and version every HTML reference in this build.
+  const auth = (await readFile(new URL('../games/auth-config.js', import.meta.url), 'utf8')).replace(/\r\n/g,'\n') +
+    '\n// Static sessions stay local. Scores use the independent Worker directly.\n' +
+    'window.DSH_AUTH_CONFIG.site.sites[location.hostname] = location.origin;\n' +
+    'window.DSH_AUTH_CONFIG.github.relay = "";\n';
+  const authVersion = createHash('sha256').update(auth).digest('hex').slice(0,12);
   let bytes = 0, copied = 0;
   for (const [name, entry] of Object.entries(manifest.files)) {
     if (!/^(?:[\w-]+\/)*[\w.-]+$/.test(name) || name.split('/').some(p => p.startsWith('.')))
@@ -42,17 +49,16 @@ export async function buildMirror(source, destination) {
       content=Buffer.from(data.toString('utf8').replace(/^ *"(?:home\.reset\.post(?:title|desc)|site\.copy\.(?:9bf24f14b06f|776669bca830))":.*\r?\n/gm,''));
     }
     if (name.endsWith('.html')) {
-      let html = mirrorHTML(data.toString('utf8'));
+      let html = mirrorHTML(data.toString('utf8'))
+        .replace(/(<script\b[^>]*\bsrc=["']\/games\/auth-config\.js)(?:\?[^"']*)?(?=["'])/gi, '$1?v='+authVersion)
+        .replace(/<meta\b[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/gi,
+          tag=>tag.replace(/\s+https:\/\/bobbychina-games\.pages\.dev(?=[\s;"])/gi, ''));
       // Valid standalone game galleries can omit their head start tag.
       html=html.replace(/(<html\b[^>]*>)(\s*<meta\b)/i,'$1<head>$2');
       if (!/<head(?:\s[^>]*)?>/i.test(html)) throw new Error('Missing document head: ' + name);
       content = Buffer.from(html.replace(/<head(\s[^>]*)?>/i, match => match + '\n<script src="/mirror-runtime.js?v='+version+'"></script>'));
     }
-    if (name === 'games/auth-config.js' && !data.includes('Static mirrors keep account sessions')) {
-      content = Buffer.from(data.toString('utf8') + '\n// Static mirrors keep account sessions on the main site.\n' +
-        'window.DSH_AUTH_CONFIG.site.sites[location.hostname] = location.origin;\n' +
-        'window.DSH_AUTH_CONFIG.github.relay = "https://bobbychina-games.pages.dev";\n');
-    }
+    if (name === 'games/auth-config.js') content = Buffer.from(auth);
     await mkdir(dirname(join(destination, name)), { recursive: true });
     await writeFile(join(destination, name), content);
     bytes += content.length;
@@ -63,19 +69,11 @@ export async function buildMirror(source, destination) {
     await cp(new URL('./home-alias.html',import.meta.url),join(destination,name));
   await writeArticleRoutes(destination);
   const dynamic = ['login', 'register', 'account', 'reset-password', 'verify-email', 'stock', 'games/tank-arena'];
-  const redirects = [];
   for (const path of dynamic) {
     const target = path === 'stock' ? 'https://game.bobbycn.cc/' : 'https://bobbycn.cc/' + path + '/';
     await mkdir(join(destination, path), { recursive: true });
     await writeFile(join(destination, path, 'index.html'), '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Bobbychina</title><script>location.replace(' + JSON.stringify(target) + '+location.search+location.hash)</script></head><body><a href="' + target + '">前往主站 / Open the main site</a></body></html>');
-    redirects.push(`/${path} ${target} 302`, `/${path}/* ${target}:splat 302`);
   }
-  await writeFile(join(destination, '_redirects'), redirects.join('\n') + '\n');
-  // GitHub uses the static fallback. Cloudflare also owns the legacy relay.
-  const sourceRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  await cp(join(sourceRoot, 'functions'), join(destination, 'functions'), { recursive: true });
-  // No wildcard for the landing page or games.
-  await writeFile(join(destination, '_routes.json'), JSON.stringify({ version: 1, include: ['/api', '/api/*', '/oauth/access_token', '/login/device/code', ...articleRoutes], exclude: [] }, null, 2));
   await verifyArticleRoutes(destination);
   await verifyGameFiles(destination);
   const report = { source: manifest.source, files: copied, bytes, articles: [], articleOrigin: main };

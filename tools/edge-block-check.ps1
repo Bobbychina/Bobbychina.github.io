@@ -3,7 +3,7 @@
 #  ---------------------------------------------------------------------------
 #  用法（任意目录）：
 #      powershell -NoProfile -ExecutionPolicy Bypass -File tools\edge-block-check.ps1
-#      powershell ... -File tools\edge-block-check.ps1 -Base https://bobbychina-games.pages.dev
+#      powershell ... -File tools\edge-block-check.ps1 -Base https://bobbychina.github.io
 #  说明：
 #   - 这是**服务端**拦截的取证（对应客户端那份是 tools/mac-block-probe.mjs）：
 #     直接发 HTTP 请求，看状态码与响应头，不靠任何 JS。
@@ -12,7 +12,7 @@
 #   ⚠️ 刚部署完别立刻跑：Pages 的别名切换有几秒到几十秒的传播窗口，期间可能读到旧部署。
 # ============================================================================
 param(
-  [string]$Base = 'https://bobbychina-games.pages.dev'
+  [string]$Base = 'https://bobbycn.cc'
 )
 
 $ErrorActionPreference = 'Continue'

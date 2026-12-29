@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mirrorHost, mirrorHosts } from './mirror-host.mjs';
+import { mirrorHost, githubHost } from './mirror-host.mjs';
 import { main, verifyArticleRoutes } from './mirror-articles.mjs';
 
 const [base,admin,dist,mirror]=process.argv.slice(2);
@@ -28,7 +28,7 @@ async function session(author=false) {
     const req=route.request(), url=new URL(req.url()), path=url.pathname;
     if (url.hostname==='challenges.cloudflare.com')return route.fulfill({contentType:'application/javascript',
       body:'window.turnstile={render:()=>0,getResponse:()=>"fixture",reset(){},remove(){}}'});
-    if(mirrorHosts.includes(url.hostname)){
+    if(url.hostname===githubHost){
       if(path.startsWith('/api/'))return route.fulfill({status:401,json:{}});
       return serve(route,url);
     }
@@ -92,50 +92,46 @@ async function retryAfterLostReply(page){
 
 async function visitorChecks(stage,visible) {
   const live=!!visible;
-  for(const host of mirrorHosts){
-    const origin='https://'+host;
-    const page=await session();
-    try{
-      await page.goto(origin+'/');
-      await page.locator('.tabs a[href="'+main+'/posts/"]').click();
-      await page.waitForURL(main+'/posts/');
-      assert.equal(await page.locator('a[href="'+post+'"]').count()>0,live);
-      const response=page.waitForResponse(r=>r.url().startsWith(main+post));
-      await page.goto(origin+post+'?lang=zh-CN#comments',{waitUntil:'commit'});
-      assert.equal((await response).status(),live?200:404);
-      await page.waitForURL(main+post+'?lang=zh-CN#comments');
-      if(live){
-        assert((await page.locator('#post').textContent()).includes(visible));
-        assert(!(await page.locator('#post').textContent()).includes('unpublished edit'));
-        const photo=page.locator('#post img[src="'+image+'"]');
-        await photo.scrollIntoViewIfNeeded();
-        await photo.evaluate(el=>el.decode());
-        if(stage==='publish' && host===mirrorHosts[0])await retryAfterLostReply(page);
-      } else assert.equal(await page.locator('#post').count(),0);
-      const result=await page.evaluate(async ({slug,image,post})=>{
-        const [index,media,xml,map,comments]=await Promise.all([
-          '/posts/latest.json',image,'/feed.xml','/sitemap.xml','/api/blog/comments?slug='+slug
-        ].map(path=>fetch(path)));
-        const xmlDoc=new DOMParser().parseFromString(await xml.text(),'application/xml');
-        return [(await index.json()).some(row=>row.slug===slug),media.status,
-          !!xmlDoc.querySelector('rss') && [...xmlDoc.querySelectorAll('item link')].some(el=>el.textContent===location.origin+post),
-          (await map.text()).includes(post),(await comments.json()).total];
-      },{slug,image,post});
-      assert.deepEqual(result,[live,live?200:404,live,live,live?1:0],host+' '+stage);
-      await page.goto(origin+'/feed.xml',{waitUntil:'commit'});
-      if(host===mirrorHosts[0]){
-        const link=page.locator('rss item link');
-        await link.first().waitFor({state:'attached'});
-        assert.equal(await link.count(),1);
-        assert.equal(await link.textContent(),main+'/feed.xml');
-        await page.goto(await link.textContent());
-      }
-      await page.waitForURL(main+'/feed.xml');
-      await page.locator('rss channel').waitFor({state:'attached'});
-      assert.equal((await page.locator('rss item link').allTextContents()).includes(main+post),live);
-      console.log('PASS',stage,host,'article, media, index, comments, RSS and sitemap');
-    }finally{await page.context().close();}
-  }
+  const origin='https://'+githubHost;
+  const page=await session();
+  try{
+    await page.goto(origin+'/');
+    await page.locator('.tabs a[href="'+main+'/posts/"]').click();
+    await page.waitForURL(main+'/posts/');
+    assert.equal(await page.locator('a[href="'+post+'"]').count()>0,live);
+    const response=page.waitForResponse(r=>r.url().startsWith(main+post));
+    await page.goto(origin+post+'?lang=zh-CN#comments',{waitUntil:'commit'});
+    assert.equal((await response).status(),live?200:404);
+    await page.waitForURL(main+post+'?lang=zh-CN#comments');
+    if(live){
+      assert((await page.locator('#post').textContent()).includes(visible));
+      assert(!(await page.locator('#post').textContent()).includes('unpublished edit'));
+      const photo=page.locator('#post img[src="'+image+'"]');
+      await photo.scrollIntoViewIfNeeded();
+      await photo.evaluate(el=>el.decode());
+      if(stage==='publish')await retryAfterLostReply(page);
+    } else assert.equal(await page.locator('#post').count(),0);
+    const result=await page.evaluate(async ({slug,image,post})=>{
+      const [index,media,xml,map,comments]=await Promise.all([
+        '/posts/latest.json',image,'/feed.xml','/sitemap.xml','/api/blog/comments?slug='+slug
+      ].map(path=>fetch(path)));
+      const xmlDoc=new DOMParser().parseFromString(await xml.text(),'application/xml');
+      return [(await index.json()).some(row=>row.slug===slug),media.status,
+        !!xmlDoc.querySelector('rss') && [...xmlDoc.querySelectorAll('item link')].some(el=>el.textContent===location.origin+post),
+        (await map.text()).includes(post),(await comments.json()).total];
+    },{slug,image,post});
+    assert.deepEqual(result,[live,live?200:404,live,live,live?1:0],githubHost+' '+stage);
+    await page.goto(origin+'/feed.xml',{waitUntil:'commit'});
+    const link=page.locator('rss item link');
+    await link.first().waitFor({state:'attached'});
+    assert.equal(await link.count(),1);
+    assert.equal(await link.textContent(),main+'/feed.xml');
+    await page.goto(await link.textContent());
+    await page.waitForURL(main+'/feed.xml');
+    await page.locator('rss channel').waitFor({state:'attached'});
+    assert.equal((await page.locator('rss item link').allTextContents()).includes(main+post),live);
+    console.log('PASS',stage,githubHost,'article, media, index, comments, RSS and sitemap');
+  }finally{await page.context().close();}
 }
 
 try{
@@ -190,5 +186,5 @@ try{
   assert(!readFileSync(join(dist,'feed.xml'),'utf8').includes(post));
   await verifyArticleRoutes(mirror);
   assert.deepEqual(errors,[]);
-  console.log('PASS published, revised and withdrawn on both mirrors');
+  console.log('PASS publication lifecycle');
 }finally{await browser.close();}

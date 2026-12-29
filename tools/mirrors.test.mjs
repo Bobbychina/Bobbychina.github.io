@@ -4,20 +4,19 @@ import { readFile, writeFile, mkdir, mkdtemp, stat, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { verifyArticleRoutes, main, articleRoutes } from './mirror-articles.mjs';
+import { verifyArticleRoutes, main } from './mirror-articles.mjs';
 import { buildMirror, verifyGameFiles } from './build-mirrors.mjs';
 
-const source = await readFile(new URL('../functions/[[path]].js', import.meta.url), 'utf8');
-const { onRequest } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+import vm from 'node:vm';
 
 test('old export cannot put stale articles, private files or images into the new mirror', async t => {
   const root = await mkdtemp(join(tmpdir(), 'mirror-test-'));
   t.after(()=>rm(root,{recursive:true,force:true}));
   const input = join(root, 'source');
   await mkdir(join(input, 'posts', 'online-only'), { recursive: true });
-  await mkdir(join(input, 'media'));
+  for(const dir of ['media','functions','games']) await mkdir(join(input,dir));
   const files = {};
-  for (const name of ['index.html', 'posts/index.html', 'posts/online-only/index.html', 'feed.xml','sitemap.xml','media/photo.png','portal.index.html']) {
+  for (const name of ['index.html', 'posts/index.html', 'posts/online-only/index.html', 'feed.xml','sitemap.xml','media/photo.png','portal.index.html','_redirects','_routes.json','functions/old.js','games/auth-config.js']) {
     const data = name==='index.html' ?
       '<!doctype html><html><head><link href="/feed.xml"><script src="/assets/latest-posts.js"></script></head>' +
       '<body><a href="/posts/">Blog</a><section id="writing"><a href="/posts/old/">Old excerpt</a></section></body></html>' :
@@ -43,7 +42,17 @@ test('old export cannot put stale articles, private files or images into the new
   await assert.rejects(verifyArticleRoutes(output),/article policy/);
   assert.match(await readFile(join(output, '404.html'), 'utf8'), /Page not found/);
   assert.match(await readFile(join(output, 'login/index.html'), 'utf8'), /https:\/\/bobbycn.cc\/login\//);
-  assert.match(await readFile(join(output, '_redirects'), 'utf8'), /\/stock https:\/\/game.bobbycn.cc\//);
+  assert.match(await readFile(join(output, 'stock/index.html'), 'utf8'), /https:\/\/game.bobbycn.cc\//);
+  for (const name of ['functions', '_routes.json', '_redirects']) {
+    await assert.rejects(stat(join(output, name)), { code: 'ENOENT' });
+  }
+  const scope={window:{},location:new URL('https://bobbychina.github.io/games/')};
+  const config=await readFile(join(output, 'games/auth-config.js'),'utf8');
+  vm.runInNewContext(config,scope);
+  const auth=scope.window.DSH_AUTH_CONFIG;
+  assert.equal(auth.site.sites[scope.location.hostname],scope.location.origin);
+  assert.equal(auth.github.relay,'');
+  assert.equal(new URL(auth.api).hostname, 'dsh-oauth-relay.bobby-minecraft.workers.dev');
   assert.match(await readFile(join(output, 'games/tank-arena/index.html'), 'utf8'), /https:\/\/bobbycn.cc\/games\/tank-arena\/".*location.hash/);
   await assert.rejects(stat(join(output, 'prod.env')), { code: 'ENOENT' });
   await assert.rejects(buildMirror(input, output), { code: 'EEXIST' });
@@ -67,45 +76,14 @@ test('full game exports keep lighting and packaged licenses',async t=>{
   await verifyGameFiles(root);
 });
 
-test('blog requests go to the production blog; legacy saves keep their Worker', async t => {
-  const realFetch = globalThis.fetch;
-  t.after(() => { globalThis.fetch = realFetch; });
-  const calls = [];
-  globalThis.fetch = async (url, options) => {
-    calls.push({ url, options });
-    return new Response('{"views":{"online-only":12}}', { status: 200 });
-  };
-  for (const host of ['bobbychina.github.io', 'bobbychina-games.pages.dev']) {
-    const response = await onRequest({ request: new Request('https://bobbychina-games.pages.dev/api/blog/views?slugs=online-only', { headers: { origin: 'https://' + host } }), env: {} });
-    assert.equal(response.status, 200);
-    assert.equal(calls.at(-1).url, 'https://bobbycn.cc/api/blog/views?slugs=online-only');
-    assert.equal(calls.at(-1).options.headers.cookie, undefined);
-    assert.equal((await response.json()).views['online-only'], 12);
-  }
-  await onRequest({ request: new Request('https://bobbychina-games.pages.dev/api/save'), env: {} });
-  assert.match(calls.at(-1).url, /^https:\/\/dsh-oauth-relay\./);
-  const before = calls.length;
-  const denied = await onRequest({ request: new Request('https://bobbychina-games.pages.dev/api/blog/views', { headers: { origin: 'https://example.invalid' } }), env: {} });
-  assert.equal(denied.status, 403);
-  assert.equal(calls.length, before);
-});
-
-test('Cloudflare redirects legacy article and feed requests directly to the main origin',async()=>{
-  const origin='https://bobbychina-games.pages.dev';
-  for(const method of ['GET','HEAD'])for(const route of ['/posts','/posts/','/posts/Case42/?lang=en','/media/desk/test.png','/feed.xml?old=1','/sitemap.xml']){
-    assert(articleRoutes.some(s=>s.endsWith('*')?route.startsWith(s.slice(0,-1)):route.split('?')[0]===s));
-    const result=await onRequest({request:new Request(origin+route,{method}),env:{}});
-    assert.equal(result.status,302);
-    assert.equal(result.headers.get('location'),main+route);
-  }
-});
-
-test('static subpages reach the static server, never an API or homepage replacement', async () => {
-  for (const route of ['/posts-extra/', '/feed.xml.html', '/games/', '/not-a-page/']) {
-    let passed = 0;
-    const response = await onRequest({ request: new Request('https://bobbychina-games.pages.dev' + route), env: {}, next: () => { passed++; return new Response('static result', { status: route === '/not-a-page/' ? 404 : 200 }); } });
-    assert.equal(passed, 1);
-    assert.equal(response.status, route === '/not-a-page/' ? 404 : 200);
-    assert.equal(await response.text(), 'static result');
-  }
+test('static mirror never proxies an arbitrary request and keeps identity checks local',async()=>{
+  const calls=[];
+  const context={window:{fetch:async input=>{calls.push(input);return new Response('no proxy');}},
+    location:new URL('https://bobbychina.github.io/'), document:{addEventListener(){}}, Request,Response,URL};
+  vm.runInNewContext(await readFile(new URL('./mirror-runtime.js',import.meta.url),'utf8'),context);
+  const response=await context.window.fetch('/api/auth/identity/me');
+  assert.equal(response.status,401);
+  assert.deepEqual(calls,[]);
+  await context.window.fetch('/api/private');
+  assert.deepEqual(calls,['/api/private']);
 });

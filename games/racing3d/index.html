@@ -521,7 +521,7 @@ kbd{background:#1c2b40;color:#d4e5f8;border-color:#42516a;border-radius:2px;box-
   .race-volume label { font-size:12px; gap:4px; grid-template-columns:auto minmax(0,1fr) 29px }
 }
 </style>
-<script src="/games/auth-config.js?v=e1cab7b273b6"></script>
+<script src="/games/auth-config.js?v=ea9b506e01a0"></script>
 <script src="/games/site-auth.js?v=734669405128"></script>
 <script src="/games/site-saves.js?v=bc229346964a"></script>
 <script src="/games/account.js?v=a3f10d425d5f"></script>
@@ -7067,7 +7067,7 @@ function siteText(key, fallback) { return window.I18N ? I18N.t(key) : fallback; 
  *    · 赛车榜**按赛道分开**（不同赛道圈速没法比），排名按**单圈升序**（越短越靠前）。
  *
  *  依赖（都是站点侧的，本地单文件模式下可能没有 → 自动降级为"纯本机纪录"）：
- *    · /games/auth-config.js  → window.DSH_AUTH_CONFIG（云后端地址 + pages.dev 中继）
+ *    · /games/auth-config.js  → window.DSH_AUTH_CONFIG（云后端地址和可选的主站中继）
  *    · /games/account.js      → window.DSHAccount（注册/登录/会话令牌）
  *  两者都缺时整个模块进入 offline 状态：不发任何请求，游戏照常玩。
  * =========================================================================== */

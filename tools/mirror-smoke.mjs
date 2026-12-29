@@ -1,8 +1,8 @@
-// Exercise the generated release at both real mirror origins without publishing or logging in.
+// Exercise the generated release at the GitHub Pages origin without publishing or logging in.
 import { createRequire } from 'node:module';
 import { writeFile, mkdir, stat } from 'node:fs/promises';
 import { resolve, join, extname } from 'node:path';
-import { mirrorHosts,mirrorHost } from './mirror-host.mjs';
+import { githubHost as host,mirrorHost } from './mirror-host.mjs';
 import assert from 'node:assert/strict';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'D:/npm-global/node_modules/@playwright/cli/node_modules/playwright');
@@ -13,93 +13,108 @@ const serve=await mirrorHost(root);
 const browser = await chromium.launch({ headless: true, args:['--host-resolver-rules=MAP * ~NOTFOUND'], executablePath: process.env.BROWSER_EXE || 'C:/Users/lenovo/AppData/Local/Thorium/Application/thorium.exe' });
 const results = [];
 try {
-  for (const host of mirrorHosts) {
-    const origin = 'https://' + host;
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    const errors = [], missing = [];
-    context.on('response',response=>{
-      const p=new URL(response.url()).pathname;
-      if(response.status()===404 && extname(p) && extname(p)!=='.html')missing.push(p);
-    });
-    await context.route('**/*', async route => {
-      const url = new URL(route.request().url());
-      if (url.pathname.startsWith('/api/')) {
-        const data = url.pathname.startsWith('/api/blog/comments') ? { comments: [], total: 0 } : url.pathname.startsWith('/api/blog') ? { views: {} } : { clients: [], ok: false };
-        return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(data) });
-      }
-      if (url.hostname === 'bobbycn.cc' || url.hostname === 'game.bobbycn.cc')
-        return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Main site destination</title><body>Main site</body>' });
-      if (url.origin !== origin) return route.abort();
-      return serve(route,url);
-    });
-    const page = await context.newPage();
-    page.setDefaultTimeout(6000);
-    page.on('pageerror', error => errors.push(error.message));
-    await page.goto(origin + '/');
-    await page.locator('#mirror-notice').waitFor();
-    assert.match(await page.locator('#btnIn').getAttribute('href'), /^https:\/\/bobbycn.cc\/login\//);
-    await page.screenshot({ path: join(output, host + '-home.png') });
-    assert.equal(await page.locator('link[type="application/rss+xml"]').getAttribute('href'),'https://bobbycn.cc/feed.xml');
-    assert.equal(await page.locator('[data-latest-posts]').count(),0);
-    await page.locator('.tabs a[href="https://bobbycn.cc/posts/"]').click();
-    await page.waitForURL('https://bobbycn.cc/posts/');
-    for (const path of ['/posts/', '/posts/Past-42/?lang=en#comments','/posts/Case/index.html','/posts/NoSlash']) {
-      await page.goto(origin+path,{waitUntil:'commit'});
-      await page.waitForURL('https://bobbycn.cc'+path);
-      assert.match(await page.title(),/Main site/);
+  const origin = 'https://' + host;
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const errors = [], missing = [], retired = [];
+  context.on('request',req=>{
+    if (new URL(req.url()).hostname.endsWith('.pages.dev')) retired.push('retired host');
+  });
+  context.on('response',response=>{
+    const p=new URL(response.url()).pathname;
+    if(response.status()===404 && extname(p) && extname(p)!=='.html')missing.push(p);
+  });
+  await context.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.startsWith('/api/')) {
+      const data = url.pathname.startsWith('/api/blog/comments') ? { comments: [], total: 0 } : url.pathname.startsWith('/api/blog') ? { views: {} } : { clients: [], ok: false };
+      return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(data) });
     }
-    for (const file of ['index.next.html','portal.index.html']) {
-      await page.goto(origin+'/'+file+'?lang=en#writing',{waitUntil:'commit'});
-      await page.waitForURL(origin+'/?lang=en#writing');
-    }
-    await page.goto(origin+'/feed.xml');
-    if(host===mirrorHosts[0]){
-      assert.equal(await page.locator('rss item').count(),1);
-      assert.equal(await page.locator('rss item link').textContent(),'https://bobbycn.cc/feed.xml');
-    } else await page.waitForURL('https://bobbycn.cc/feed.xml');
-    await page.goto(origin+'/sponsor/');
-    assert.equal(await page.locator('#mirror-notice').count(),1);
-    await page.goto(origin + '/games/');
-    await page.screenshot({ path: join(output, host + '-games.png') });
-    for (const route of ['/games/zombie-survival/', '/games/racing3d/', '/games/vampire-survivors/']) {
-      await page.goto(origin + route, { waitUntil: 'load' });
-      assert.equal(await page.locator('#mirror-notice').count(), 1);
-      const localSave=route.includes('vampire-survivors') && await page.locator('script[src*="js/core/save.js"]').count() &&
-        !(await page.locator('script[src*="/games/site-saves.js"]').count());
-      assert.deepEqual(await page.evaluate(isLocal => [
-        !!window.SiteAuth, isLocal ? !!window.VS?.Save : !!window.SiteSaves, !!window.DSHAccount
-      ],Boolean(localSave)), [true, true, true],route);
-      if (route.includes('zombie-survival')) assert.equal(await page.evaluate(() => Number.isFinite(window.baseLevel())), true);
-      if (route.includes('vampire-survivors')) {
-        await page.locator('#startBtn').click();
-        await page.waitForFunction(()=>window.VS.Game.current.state==='playing');
-      }
-    }
-    if(await stat(join(root,'games/blacktop-21/index.html')).catch(e=>{if(e.code!=='ENOENT')throw e;})){
-      const lighting=page.waitForResponse(r=>r.url().endsWith('/street-light.hdr'),{timeout:25000});
-      await page.goto(origin+'/games/blacktop-21/');
-      assert.equal((await lighting).status(),200);
-      await page.locator('#arena[data-screen="intro"] #start').waitFor({timeout:25000});
-      await page.click('#start');
-      await page.locator('#pause').waitFor({state:'visible',timeout:20000});
-      assert.equal(await page.locator('#court').isVisible(),true);
-      console.log('PASS',host,'Blacktop 21',await page.locator('#arena').getAttribute('data-screen'));
-    }
-    await page.goto(origin + '/not-a-real-page/');
-    assert.match(await page.title(), /404/);
-    await page.goto(origin + '/login/?next=%2Faccount%2F');
-    await page.waitForURL('https://bobbycn.cc/login/**');
-    assert.equal(new URL(page.url()).searchParams.get('next'), '/account/');
-    for (const route of ['/', '/games/']) {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.goto(origin + route);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false);
-    }
-    results.push({ host, passed: true, errors, missing });
-    assert.deepEqual(errors, []);
-    assert.deepEqual(missing, []);
-    await context.close();
+    if (url.hostname === 'bobbycn.cc' || url.hostname === 'game.bobbycn.cc')
+      return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Main site destination</title><body>Main site</body>' });
+    if (url.origin !== origin) return route.abort();
+    return serve(route,url);
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(6000);
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto(origin + '/');
+  await page.locator('#mirror-notice').waitFor();
+  assert.match(await page.locator('#btnIn').getAttribute('href'), /^https:\/\/bobbycn.cc\/login\//);
+  await page.screenshot({ path: join(output, host + '-home.png') });
+  assert.equal(await page.locator('link[type="application/rss+xml"]').getAttribute('href'),'https://bobbycn.cc/feed.xml');
+  assert.equal(await page.locator('[data-latest-posts]').count(),0);
+  await page.locator('.tabs a[href="https://bobbycn.cc/posts/"]').click();
+  await page.waitForURL('https://bobbycn.cc/posts/');
+  for (const path of ['/posts/', '/posts/Past-42/?lang=en#comments','/posts/Case/index.html','/posts/NoSlash']) {
+    await page.goto(origin+path,{waitUntil:'commit'});
+    await page.waitForURL('https://bobbycn.cc'+path);
+    assert.match(await page.title(),/Main site/);
   }
+  for (const file of ['index.next.html','portal.index.html']) {
+    await page.goto(origin+'/'+file+'?lang=en#writing',{waitUntil:'commit'});
+    await page.waitForURL(origin+'/?lang=en#writing');
+  }
+  await page.goto(origin+'/feed.xml');
+  assert.equal(await page.locator('rss item').count(),1);
+  assert.equal(await page.locator('rss item link').textContent(),'https://bobbycn.cc/feed.xml');
+  await page.goto(origin+'/sponsor/');
+  assert.equal(await page.locator('#mirror-notice').count(),1);
+  await page.goto(origin + '/games/');
+  await page.screenshot({ path: join(output, host + '-games.png') });
+  const login = 'https://bobbycn.cc/login/?next=%2Fgames%2F';
+  assert.equal(await page.locator('#btnIn').getAttribute('href'), login);
+  await page.locator('#btnIn').click();
+  await page.waitForURL(login);
+  await page.goto(origin + '/games/');
+  if (await page.locator('#btn-acct').count()) {
+    await page.click('#btn-acct');
+    await page.waitForURL(login);
+  }
+  for (const route of ['/games/zombie-survival/', '/games/racing3d/', '/games/vampire-survivors/']) {
+    await page.goto(origin + route, { waitUntil: 'load' });
+    assert.equal(await page.locator('#mirror-notice').count(), 1);
+    assert.deepEqual(await page.evaluate(()=>[
+      window.DSH_AUTH_CONFIG.github.relay, window.DSH_AUTH_CONFIG.site.sites[location.hostname]
+    ]), ['',origin],route);
+    const localSave=route.includes('vampire-survivors') && await page.locator('script[src*="js/core/save.js"]').count() &&
+      !(await page.locator('script[src*="/games/site-saves.js"]').count());
+    assert.deepEqual(await page.evaluate(isLocal => [
+      !!window.SiteAuth, isLocal ? !!window.VS?.Save : !!window.SiteSaves, !!window.DSHAccount
+    ],Boolean(localSave)), [true, true, true],route);
+    if (route.includes('zombie-survival')) assert.equal(await page.evaluate(() => Number.isFinite(window.baseLevel())), true);
+    if (route.includes('vampire-survivors')) {
+      await page.locator('#startBtn').click();
+      await page.waitForFunction(()=>window.VS.Game.current.state==='playing');
+    }
+  }
+  if(await stat(join(root,'games/blacktop-21/index.html')).catch(e=>{if(e.code!=='ENOENT')throw e;})){
+    const lighting=page.waitForResponse(r=>r.url().endsWith('/street-light.hdr'),{timeout:25000});
+    await page.goto(origin+'/games/blacktop-21/');
+    assert.equal((await lighting).status(),200);
+    await page.locator('#arena[data-screen="intro"] #start').waitFor({timeout:25000});
+    await page.click('#start');
+    await page.locator('#pause').waitFor({state:'visible',timeout:20000});
+    assert.equal(await page.locator('#court').isVisible(),true);
+    console.log('PASS',host,'Blacktop 21',await page.locator('#arena').getAttribute('data-screen'));
+  }
+  await page.goto(origin + '/games/racing3d/');
+  await Promise.all([page.waitForURL('https://bobbycn.cc/login/?next=%2Fgames%2Fracing3d%2F'),
+    page.evaluate(()=>{ void window.SiteAuth.signIn(); })]);
+  await page.goto(origin + '/not-a-real-page/');
+  assert.match(await page.title(), /404/);
+  await page.goto(origin + '/login/?next=%2Faccount%2F');
+  await page.waitForURL('https://bobbycn.cc/login/**');
+  assert.equal(new URL(page.url()).searchParams.get('next'), '/account/');
+  for (const route of ['/', '/games/']) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(origin + route);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false);
+  }
+  assert.deepEqual(retired, []);
+  results.push({ host, passed: true, errors, missing, retired });
+  assert.deepEqual(errors, []);
+  assert.deepEqual(missing, []);
+  await context.close();
 } finally {
   await browser.close();
   await writeFile(join(output, 'results.json'), JSON.stringify(results, null, 2));

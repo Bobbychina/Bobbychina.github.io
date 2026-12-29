@@ -6,12 +6,11 @@
 
 <script src="/mac-block.js?v=2ed26358b5ca"></script>   <!-- macOS 拦截：同步执行、紧跟 charset（见文件头注释） -->
 <!-- CSP：本页不加载任何第三方脚本；script/style 需要 'unsafe-inline' 是因为部分脚本是内联的（单文件产物同样如此）。
-     connect-src 放行：自己的 Worker（直连）、**Cloudflare Pages 中继**（部分网络把 *.workers.dev 整段黑洞，
-     账号/存档/榜单都得靠它，见 functions/[[path]].js）、api.github.com（Gist 云存档）+ 本地联调用的 127.0.0.1。
+     站内请求使用同源接口。保留独立 Worker、GitHub 和原有本机联调地址。
      别的外联一律拒绝。
      ⚠️ 换 Worker 地址时，这里、auth-config.js 的 api 与 relay 要一起改。
      （frame-ancestors 只能由 HTTP 响应头提供，写在 meta 里会被忽略，所以没写。） -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://avatars.githubusercontent.com; connect-src 'self' https://api.github.com https://bobbychina-games.pages.dev https://dsh-oauth-relay.bobby-minecraft.workers.dev http://127.0.0.1:5199; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://avatars.githubusercontent.com; connect-src 'self' https://api.github.com https://dsh-oauth-relay.bobby-minecraft.workers.dev http://127.0.0.1:5199; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- i18n 引擎：解析期同步执行（勿加 defer/async），词典文件由它按语言同步引入；同源脚本，CSP 已放行
      ⚠️ ?v= 与 i18n.js 里的 VER 必须同时跳：改词典不跳号 = 线上还被缓存成旧词典，
@@ -661,7 +660,7 @@
   </div>
 </div>
 
-<script src="/games/auth-config.js?v=e1cab7b273b6"></script>
+<script src="/games/auth-config.js?v=ea9b506e01a0"></script>
 <script src="/games/site-auth.js?v=734669405128"></script>
 <script src="/games/site-saves.js?v=bc229346964a"></script>
 <script src="/games/account.js?v=a3f10d425d5f"></script>

@@ -1,11 +1,9 @@
-// Mirror artifacts never depend on a snapshot of blog-dist. Keep both providers on
-// the same output tree: Pages Functions redirect before serving static GitHub XML.
+// GitHub Pages keeps only a feed migration notice and redirects for old article links.
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export const main = 'https://bobbycn.cc';
-export const articleRoutes = ['/posts', '/posts/*', '/media/*', '/feed.xml', '/sitemap.xml'];
-export const obsolete = /^(?:(?:posts|media|admin|games\/tank-arena)(?:\/|$)|(?:feed|sitemap)\.xml$|(?:portal\.index|index\.next)\.html$|assets\/(?:latest-posts\.js|blog\.js|comment-form\.js|article-viewer\.js|reader\.css|verification\.js|auth-return\.js|blog-assets\.json)$)/i;
+export const obsolete = /^(?:(?:posts|media|admin|functions|_routes\.json|_redirects|games\/tank-arena)(?:\/|$)|(?:feed|sitemap)\.xml$|(?:portal\.index|index\.next)\.html$|assets\/(?:latest-posts\.js|blog\.js|comment-form\.js|article-viewer\.js|reader\.css|verification\.js|auth-return\.js|blog-assets\.json)$)/i;
 const migration = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
 <title>Bobbychina · RSS 已迁移</title><link>${main}/posts/</link>
@@ -58,14 +56,12 @@ export async function verifyArticleRoutes(root) {
   const read=path=>readFile(join(root,path),'utf8');
   const files=await readdir(root);
   const posts=await readdir(join(root,'posts'));
-  const {include,exclude}=JSON.parse(await read('_routes.json'));
   const home=await read('index.html');
   const writing=home.match(/<section\b[^>]*\bid=["']writing["'][^>]*>[\s\S]*?<\/section>/i)?.[0] || '';
-  if (files.some(name=>/^(?:media|admin|sitemap\.xml)$/i.test(name)) ||
+  if (files.some(name=>/^(?:media|admin|functions|_routes\.json|_redirects|sitemap\.xml)$/i.test(name)) ||
       posts.length!==1 || posts[0]!=='index.html' ||
       (await read('feed.xml')).replace(/\r\n/g,'\n')!==migration ||
       (await read('404.html')).replace(/\r\n/g,'\n')!==bookmark ||
-      !articleRoutes.every(route=>include.includes(route)) || exclude.length ||
       !home.includes('href="'+main+'/posts/"') || !home.includes('href="'+main+'/feed.xml"') ||
       /data-latest-posts|latest-posts\.js/.test(home) || /class="writing-row"/.test(writing) ||
       (await read('posts/index.html'))!==listing)
