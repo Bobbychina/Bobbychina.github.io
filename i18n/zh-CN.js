@@ -100,7 +100,7 @@ I18N.define("zh-CN", {
   "games.store.close": "关闭预览",
   "games.store.play": "怎么玩",
   "games.store.lexicon-arena.summary": "在同一张棋盘上交叉拼词，再用词义挑战对手。",
-  "games.store.lexicon-arena.note": "先用本站账号登录，再选人机练习或联机对战。沿棋盘已有字母拼出新词，比较不同落点的得分。",
+  "games.store.lexicon-arena.note": "用本站账号登录。首次游玩要先完成新手教程，才能练习、开房对战或打排位。沿棋盘上的字母拼出新词，比较不同落点的得分。",
   "games.store.lexicon-arena.one": "沿棋盘已有字母接出 DOG",
   "games.store.lexicon-arena.two": "HAT 与 CAT 交叉后的释义和得分",
   "games.store.zombie-survival.summary": "走出营地寻找食物和材料，在回合制战斗之间安排下一天。",

@@ -100,7 +100,7 @@ I18N.define("en", {
   "games.store.close": "Close preview",
   "games.store.play": "How it plays",
   "games.store.lexicon-arena.summary": "Build intersecting words on a shared board, then challenge your opponent on their meanings.",
-  "games.store.lexicon-arena.note": "Sign in with your site account, then practise against the computer or play online. Build words from letters on the board and compare possible scores.",
+  "games.store.lexicon-arena.note": "Sign in with your site account. Complete the tutorial once to unlock practice, custom rooms and ranked play. Build words from letters on the board and compare scores.",
   "games.store.lexicon-arena.one": "Building DOG from letters on the board",
   "games.store.lexicon-arena.two": "Meaning and score after crossing HAT with CAT",
   "games.store.zombie-survival.summary": "Leave camp for food and materials, and plan the next day between turn-based encounters.",
