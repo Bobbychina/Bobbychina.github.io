@@ -272,9 +272,11 @@ def main():
         if not re.fullmatch('[a-z0-9]+(?:-[a-z0-9]+)*', slug):
             raise ValueError('invalid hosted project')
         ROUTES[f'/hosted/{slug}/'] = f'hosted/{slug}/index.html'
-    # A rollback to a release before the split still has a single blog script.
-    if not args.restored or (root/'assets/comment-form.js').is_file():
-        ROUTES['/assets/comment-form.js']='assets/comment-form.js'
+    # Restored versions may predate one or more shared modules.
+    for name in ('comment-form', 'verification', 'auth-return'):
+        asset=f'assets/{name}.js'
+        if not args.restored or (root/asset).is_file():
+            ROUTES['/'+asset]=asset
     for asset in (*BLOG_SHARED,'games/site-auth.js'):
         ROUTES['/'+asset]=asset
     schedule={}

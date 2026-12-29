@@ -155,9 +155,20 @@ def pack(root, filename, version):
         raise ValueError('Missing tracked site files: ' + ', '.join(sorted(missing)))
     check_hosted(data)
     check_versions(data)
-    form = data.get('assets/comment-form.js')
-    if not form or b"/assets/comment-form.js?v=" + digest(form.replace(b'\r\n', b'\n'))[:12].encode() not in data['assets/blog.js']:
-        raise ValueError('Stale or missing article comment form')
+    dependencies = {
+        'assets/comment-form.js': ('assets/blog.js',),
+        'assets/verification.js': ('assets/comment-form.js', 'login/index.html', 'register/index.html'),
+        'assets/auth-return.js': ('login/index.html', 'register/index.html', 'verify-email/index.html', 'reset-password/index.html'),
+    }
+    for path, callers in dependencies.items():
+        source = data.get(path)
+        if not source:
+            raise ValueError('Missing shared module ' + path)
+        revision = digest(source.replace(b'\r\n', b'\n'))[:12]
+        ref = f"/{path}?v={revision}".encode()
+        for caller in callers:
+            if ref not in data.get(caller, b''):
+                raise ValueError(f'Stale reference to {path} in {caller}')
     data['assets/blog-assets.json'] = blog_assets(data)
     data[VERSION] = json_bytes({'commit': version})
     bundle(filename, data, version)

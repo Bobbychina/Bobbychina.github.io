@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261125-spaceport1">
 <script src="/mac-block.js?v=2ed26358b5ca" defer></script>
 <!-- i18n 引擎：解析期同步执行（勿加 defer/async）——与主页/游戏厅同一套词典 -->
-<script src="/i18n/i18n.js?v=7b9a7b91515f"></script>
+<script src="/i18n/i18n.js?v=d551edff2eba"></script>
 <script src="/games/auth-config.js?v=e1cab7b273b6"></script>
 <script src="/games/site-auth.js?v=734669405128"></script>
 <script src="/games/site-saves.js?v=bc229346964a"></script>
@@ -44,6 +44,15 @@
   th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
   th{color:var(--dim);font-weight:500;font-size:12px}
   code{font-family:Consolas,monospace;color:var(--seal)}
+  .card :is(td,code,.hintline,#identity){overflow-wrap:anywhere}
+  @media(max-width:600px){
+    #apps table,#apps tbody,#apps tr,#apps td{display:block}
+    #apps tr:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    #apps tr+tr{padding:10px 0;border-bottom:1px solid var(--line)}
+    #apps td{padding:4px 0;border:0}
+    #apps td code{font-weight:700}
+    #apps [data-client]{min-height:42px}
+  }
   .btn{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;cursor:pointer;background:transparent;
     color:var(--ink);border:1px solid var(--line);text-decoration:none;display:inline-block}
   .btn:hover{border-color:var(--seal);color:var(--seal)}
@@ -103,7 +112,7 @@
   </div>
 </div>
 
-<script src="/assets/site.js?v=2ff0465998f2"></script>
+<script src="/assets/site.js?v=1313d28ef8a1"></script>
   <template id="save-games">
     <a data-save-game="racing3d" href="/games/racing3d/" data-i18n="games.racing.title">极速椭圆 · 3D 赛车</a>
     <a data-save-game="zombie-survival" href="/games/zombie-survival/" data-i18n="games.zombie.title">丧尸末日生存 v4.0 · 余烬</a>

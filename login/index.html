@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark"><style>html{color-scheme:light;background:#f7efdd}html[data-theme="dark"]{color-scheme:dark;background:#242233}</style><script>try{document.documentElement.dataset.theme=localStorage.getItem('site-theme')==='dark'?'dark':'light'}catch{}</script>
-<script src="/i18n/i18n.js?v=7b9a7b91515f"></script>
+<script src="/i18n/i18n.js?v=d551edff2eba"></script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
@@ -81,10 +81,10 @@
     <input id="femail" type="email" placeholder="注册时用的邮箱" autocomplete="email" aria-label="注册时用的邮箱" data-i18n-attr="placeholder:site.copy.e4e644c97ca5;aria-label:site.copy.e4e644c97ca5">
     <!-- 同一张 widget：找回口令这条路同样要挡机器人（action 与注册区分开，服务端会核对） -->
     <div class="cf-turnstile" data-sitekey="0x4AAAAAAFG_gA9qpBv-0gsz" data-action="password-reset" data-theme="auto" data-size="flexible" data-language="auto" style="margin-top:12px"></div>
+    <button id="verify-retry" type="button" data-i18n="blog.verifyAgain" hidden>重新加载验证</button>
     <button id="fbtn" style="margin-top:10px"><span data-i18n="site.copy.d4e97cffe3ba">发重置链接</span></button>
     <div class="msg" id="fmsg" role="status" aria-live="polite"></div>
   </div>
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
   <div class="foot">
     <a href="/"><span data-i18n="site.copy.91ed48734ad0">← 回首页</span></a>
@@ -95,22 +95,16 @@
 </div>
 </main>
 
-<script src="/assets/site.js?v=2ff0465998f2"></script>
-<script>
+<script src="/assets/site.js?v=1313d28ef8a1"></script>
+<script type="module">
+import {returnPath} from '/assets/auth-return.js?v=c738d7d0a494';
+import {verification} from '/assets/verification.js?v=130530c53c25';
+const redirect=returnPath();
 (function(){
   var msg=document.getElementById('msg'), btn=document.getElementById('btn');
-  /* next：只允许**本站相对路径**。没有这道校验的话，/login/?next=https://evil.com 就成了
-     一个挂在可信域名下的开放重定向（钓鱼最爱的跳板）。授权流程回跳（/api/auth/identity/oauth/...）
-     与站内页面都在这张白名单里。 */
-  function safeNext(raw){
-    var v=String(raw||'');
-    if(!v || v.charAt(0)!=='/' || v.indexOf('//')===0 || v.indexOf('\\')>=0) return '/';
-    var ok=['/api/auth/identity/oauth/','/games/','/admin/','/secret/','/account/','/posts/','/'];
-    for(var i=0;i<ok.length;i++){ if(v.indexOf(ok[i])===0) return v; }
-    return '/';
-  }
-  var next=safeNext(new URLSearchParams(location.search).get('next'));
+  const next=redirect.next;
   function go(){
+    if (btn.disabled) return;
     var id=document.getElementById('id').value.trim(), pw=document.getElementById('pw').value;
     if(!id||!pw){ I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.cafd6e226343");}); return; }
     btn.disabled=true; I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.3f06ed8f8c38");});
@@ -139,38 +133,34 @@
 (function(){
   var link=document.getElementById('forgot'), box=document.getElementById('fbox');
   var fmsg=document.getElementById('fmsg'), fbtn=document.getElementById('fbtn');
-  var tsWidget=null;
-  function renderChallenge(){
-    if(!window.turnstile) return;
-    if(tsWidget!==null) window.turnstile.remove(tsWidget);
-    tsWidget=window.turnstile.render('.cf-turnstile', { sitekey:'0x4AAAAAAFG_gA9qpBv-0gsz', action:'password-reset', theme:document.documentElement.dataset.theme, language: I18N.turnstileLanguage() });
+  let widget;
+  function showReset(show) {
+    box.hidden=!show;
+    if (!show) return;
+    widget ??= verification(box.querySelector('.cf-turnstile'),document.getElementById('verify-retry'),'password-reset');
+    document.getElementById('femail').focus();
   }
-  window.addEventListener('load',renderChallenge);
-  I18N.onChange(renderChallenge);
-  new MutationObserver(function(changes){
-    if (tsWidget !== null && changes.some(change => change.oldValue !== document.documentElement.dataset.theme)) renderChallenge();
-  }).observe(document.documentElement, { attributeFilter:['data-theme'], attributeOldValue:true });
-  function tsToken(){ try { return (tsWidget!==null&&window.turnstile)?(window.turnstile.getResponse(tsWidget)||''):''; } catch(e){ return ''; } }
-  link.addEventListener('click',function(e){
-    e.preventDefault(); box.hidden=!box.hidden;
-    if(!box.hidden) document.getElementById('femail').focus();
-  });
+  link.addEventListener('click',e=>{e.preventDefault();showReset(box.hidden);});
+  if (location.hash==='#forgot') showReset(true);
   fbtn.addEventListener('click',function(){
     var em=document.getElementById('femail').value.trim();
     if(!em||em.indexOf('@')<0){ I18N.bind(fmsg, "textContent", function(){return I18N.t("site.copy.b374dd2809e9");}); return; }
+    const check=widget.token();
+    if (!check) { I18N.bind(fmsg,'textContent',()=>I18N.t('site.copy.21a059099d9f'));return; }
     fbtn.disabled=true; I18N.bind(fmsg, "textContent", function(){return I18N.t("site.copy.364970d8168c");});
-    var payload={email:em}; var t=tsToken(); if(t) payload.cfToken=t;
+    var payload={email:em,cfToken:check};
     fetch('/api/auth/identity/password/reset-request',{method:'POST',credentials:'same-origin',
       headers:{'content-type':'application/json','Accept-Language':I18N.current()},body:JSON.stringify(payload)})
       .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,status:r.status,d:d}; }); })
       .then(function(res){
+        if(res.ok) redirect.remember('reset');
         I18N.bind(fmsg, "textContent", function(){return res.ok
           ? I18N.t("site.copy.0a024a6bae66")
           : (I18N.error(res.d,res.status)||(I18N.t("site.copy.b93f4969a242")+res.status+'）'));});
         fbtn.disabled=false;
-        try { if (tsWidget!==null&&window.turnstile) window.turnstile.reset(tsWidget); } catch(e){}
+        widget.reset();
       })
-      .catch(function(){ I18N.bind(fmsg, "textContent", function(){return I18N.t("site.copy.a47e6b8881b7");}); fbtn.disabled=false; });
+      .catch(function(){ widget.reset(); I18N.bind(fmsg, "textContent", function(){return I18N.t("site.copy.a47e6b8881b7");}); fbtn.disabled=false; });
   });
 })();
 </script>

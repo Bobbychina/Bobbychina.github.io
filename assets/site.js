@@ -66,11 +66,13 @@
             // The mirror runtime has already moved sign-in to the main origin.
             const main = 'https://bobbycn.cc';
             const prefix = location.origin !== main && btnIn.origin === main ? main : '';
-            btnIn.href = prefix + '/login/' + (dest === '/' ? '' : '?next=' + encodeURIComponent(dest));
+            const query=dest === '/' ? '' : '?next=' + encodeURIComponent(dest);
+            btnIn.href = prefix + '/login/' + query;
+            if (btnReg) btnReg.href = prefix + '/register/' + query;
         }
         updateReturn();
         const returnKey='site.loginScroll';
-        btnIn.addEventListener('click',event=>{
+        for (const control of [btnIn,btnReg]) control?.addEventListener('click',event=>{
             updateReturn();
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             try {

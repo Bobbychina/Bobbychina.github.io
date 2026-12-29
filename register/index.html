@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark"><style>html{color-scheme:light;background:#f7efdd}html[data-theme="dark"]{color-scheme:dark;background:#242233}</style><script>try{document.documentElement.dataset.theme=localStorage.getItem('site-theme')==='dark'?'dark':'light'}catch{}</script>
-<script src="/i18n/i18n.js?v=7b9a7b91515f"></script>
+<script src="/i18n/i18n.js?v=d551edff2eba"></script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
@@ -12,7 +12,7 @@
 <link rel="icon" href="/favicon.ico?v=20261125-spaceport1" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261125-spaceport1">
 <link rel="stylesheet" href="/assets/site.css?v=7ed28d27df9d">
-<script src="/assets/site.js?v=2ff0465998f2" defer></script>
+<script src="/assets/site.js?v=1313d28ef8a1" defer></script>
 <style>
   .card{max-width:420px;margin:9vh auto;padding:0 22px}
   h1{font-family:var(--serif);font-weight:400;font-size:26px;margin:0 0 6px}
@@ -60,16 +60,14 @@
   <button id="btn"><span data-i18n="site.copy.c4fb62202bad">注册</span></button>
   <div class="msg" id="msg" role="status" aria-live="polite"></div>
 
-  <!-- Cloudflare Turnstile 人机验证（2026-09-28）
-       site key 是公开值，写在页面里没问题；secret 只放服务端环境变量。
-       没填 sitekey 时整块隐藏 —— CF 侧还没建 widget 之前不影响注册。 -->
   <div id="tsWrap" style="margin-top:18px">
     <div class="cf-turnstile" data-sitekey="0x4AAAAAAFG_gA9qpBv-0gsz" data-action="register" data-theme="auto" data-size="flexible" data-language="auto"></div>
+    <button id="verify-retry" type="button" data-i18n="blog.verifyAgain" hidden>重新加载验证</button>
   </div>
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 
   <div class="hintbox" id="mailhint" hidden>
     <span data-i18n="site.copy.964c049311f1">邮件已从</span> <b>no-reply@em.bobbycn.cc</b> <span data-i18n="site.copy.a823e1a27cd7">发出。没收到先翻</span><b><span data-i18n="site.copy.df3a71741c08">垃圾箱 / 广告邮件</span></b><span data-i18n="site.copy.5f3a422a0c13">；还是没有就跟我说一声，我从发信记录里查。</span>
+    <a id="after-mail" data-i18n="auth.afterMail" hidden>已完成验证，回到原页面</a>
   </div>
 
   <div class="foot">
@@ -79,39 +77,26 @@
 </div>
 </main>
 
-<script>
+<script type="module">
+import {returnPath} from '/assets/auth-return.js?v=c738d7d0a494';
+import {verification} from '/assets/verification.js?v=130530c53c25';
+const redirect=returnPath();
 (function(){
-  /* Cloudflare Turnstile：site key 是公开值。留空 = 不启用（服务端此时跑 optional 模式，不会因此拒注册）。
-     填上后：渲染 widget → 提交时带 cfToken → 服务端用 TURNSTILE_SECRET 校验（并核对 action=register）。 */
-  var TS_SITEKEY = '0x4AAAAAAFG_gA9qpBv-0gsz';
-  var tsWidget = null;
-  if (TS_SITEKEY) {
-    document.getElementById('tsWrap').hidden = false;
-    function renderChallenge() {
-      if(!window.turnstile) return;
-      if(tsWidget!==null) window.turnstile.remove(tsWidget);
-      tsWidget=window.turnstile.render('.cf-turnstile', { sitekey:TS_SITEKEY, action:'register', theme:document.documentElement.dataset.theme, language:I18N.turnstileLanguage() });
-    }
-    window.addEventListener('load',renderChallenge);
-    I18N.onChange(renderChallenge);
-    new MutationObserver(function(changes){
-      if (tsWidget !== null && changes.some(change => change.oldValue !== document.documentElement.dataset.theme)) renderChallenge();
-    }).observe(document.documentElement, { attributeFilter:['data-theme'], attributeOldValue:true });
-  }
-
-  var msg=document.getElementById('msg'), btn=document.getElementById('btn');
-  function tsToken(){
-    try { return (tsWidget !== null && window.turnstile) ? (window.turnstile.getResponse(tsWidget) || '') : ''; } catch(e){ return ''; }
-  }
+  const host=document.querySelector('.cf-turnstile');
+  const widget=host.dataset.sitekey ? verification(host,document.getElementById('verify-retry'),'register') : null;
+  document.getElementById('tsWrap').hidden=!widget;
+  const msg=document.getElementById('msg'), btn=document.getElementById('btn');
   function go(){
+    if(btn.disabled)return;
     var em=document.getElementById('em').value.trim();
     var pw=document.getElementById('pw').value, pw2=document.getElementById('pw2').value;
     if(!em || em.indexOf('@')<0){ I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.b374dd2809e9");}); return; }
     if(pw.length<8){ I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.1398c82e9ba3");}); return; }
     if(pw!==pw2){ I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.24f23df7ea2f");}); return; }
-    if(TS_SITEKEY && !tsToken()){ I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.21a059099d9f");}); return; }
+    const check=widget?.token();
+    if(widget && !check){ I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.21a059099d9f");}); return; }
     btn.disabled=true; msg.className='msg'; I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.18931020ad52");});
-    var payload={email:em,password:pw}; var t=tsToken(); if(t) payload.cfToken=t;
+    var payload={email:em,password:pw}; if(check)payload.cfToken=check;
     fetch('/api/auth/identity/register',{method:'POST',credentials:'same-origin',
       headers:{'content-type':'application/json','Accept-Language':I18N.current()},body:JSON.stringify(payload)})
       .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,status:r.status,d:d}; }); })
@@ -119,6 +104,10 @@
         if(res.ok){
           msg.className='msg ok';
           I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.258aafc8c3c6");});
+          redirect.remember('verify');
+          const next=document.getElementById('after-mail');
+          next.href=redirect.next;
+          next.hidden=redirect.next==='/' || redirect.next.startsWith('/api/');
           document.getElementById('mailhint').hidden=false;
           I18N.bind(btn, "textContent", function(){return I18N.t("site.copy.60823aaec73b");});
           return;
@@ -126,9 +115,9 @@
         msg.className='msg';
         I18N.bind(msg, "textContent", function(){return I18N.error(res.d,res.status) || (I18N.t("site.copy.82cf2c342aa2")+res.status+'）');});
         btn.disabled=false;
-        try { if (tsWidget !== null && window.turnstile) window.turnstile.reset(tsWidget); } catch(e){}
+        widget?.reset();
       })
-      .catch(function(){ I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.a47e6b8881b7");}); btn.disabled=false; });
+      .catch(function(){ widget?.reset(); I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.a47e6b8881b7");}); btn.disabled=false; });
   }
   btn.addEventListener('click',go);
   document.getElementById('pw2').addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });

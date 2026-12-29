@@ -1,52 +1,5 @@
 // Only loaded on an article after the account is known. No comment text goes into storage.
-const sitekey='0x4AAAAAAFG_gA9qpBv-0gsz';
-function verification(host, retry) {
-  let id=null, generation=0, script, timer;
-  function start() {
-    const version=++generation;
-    retry.hidden=true;
-    clearTimeout(timer);
-    if (id!==null) try { window.turnstile.remove(id); } catch {}
-    id=null;
-    host.replaceChildren();
-    function failed() {
-      if (version===generation) retry.hidden=false;
-    }
-    function render() {
-      if (version!==generation) return;
-      clearTimeout(timer);
-      try {
-        id=window.turnstile.render(host,{
-          sitekey,action:'comment',theme:'auto',language:I18N.turnstileLanguage(),
-          'error-callback':failed,'expired-callback':failed,'timeout-callback':failed,
-          callback:()=>{if(version===generation)retry.hidden=true;}
-        });
-      } catch { failed(); }
-    }
-    if (window.turnstile) return render();
-    script?.remove();
-    script=document.createElement('script');
-    script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    script.async=true;
-    script.onload=render;
-    script.onerror=failed;
-    timer=setTimeout(failed,12000);
-    document.head.appendChild(script);
-  }
-  retry.onclick=start;
-  I18N.onChange(start);
-  start();
-  return {
-    token() {
-      try { if (id!==null) return window.turnstile.getResponse(id); } catch {}
-      retry.hidden=false;
-      return '';
-    },
-    reset() {
-      try { if (id!==null) window.turnstile.reset(id); } catch { retry.hidden=false; }
-    }
-  };
-}
+import {verification} from '/assets/verification.js?v=130530c53c25';
 
 // Only remove the sent prefix when every intervening edit stayed after it.
 // Replacing the whole field with text starting the same way is a new draft.
@@ -105,7 +58,7 @@ export function mountCommentForm(container,{el,user,identify,loginUrl,slug,post,
       node.setAttribute('aria-label',I18N.t(key));
       return I18N.t(key);
     });
-  const widget=verification(host,retry);
+  const widget=verification(host,retry,'comment');
   const pending=new Map(); // unresolved receipts only, for the life of this form
   let composing=false;
   text.addEventListener('compositionstart',()=>{composing=true;});

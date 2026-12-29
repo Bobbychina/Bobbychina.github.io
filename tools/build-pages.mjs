@@ -130,7 +130,12 @@ function update(file, content) {
 }
 const engine = replaceOne(text('i18n/i18n.js'), /var VER = '[^']+';/, `var VER = '${hash}';`);
 update(resolve(root,'i18n/i18n.js'), engine);
-// Stamp nested imports before hashing the entry script in the blog manifest.
+// Stamp nested modules before hashing their callers in the blog manifest.
+function sharedImports(source) {
+  return source.replace(/(from ')(\/assets\/(?:verification|auth-return)\.js)(?:\?v=[a-f0-9]+)?'/g,
+    (_,from,path)=>from+path+'?v='+version(text(path.slice(1)))+"'");
+}
+update(resolve(root,'assets/comment-form.js'),sharedImports(text('assets/comment-form.js')));
 update(resolve(root,'assets/blog.js'),replaceOne(text('assets/blog.js'),
   /comment-form\.js\?v=[a-f0-9]{12}/,'comment-form.js?v='+version(text('assets/comment-form.js'))));
 // Stamp the lazy logout dependency before hashing its two callers.
@@ -147,7 +152,7 @@ versions.set('i18n/i18n.js',version(engine));
 function stamp(source) {
   const styles = source.replace(/(<link\b[^>]*\bhref="\/)(assets\/[^"?]+\.css)(?:\?v=[^"]*)?"/g,
     (_, start, file) => start + file + '?v=' + version(text(file)) + '"');
-  return styles.replace(/(<script\b[^>]*\bsrc="\/)([^?"]+)(?:\?v=[^"]*)?"/g, (full, start, file) =>
+  return sharedImports(styles).replace(/(<script\b[^>]*\bsrc="\/)([^?"]+)(?:\?v=[^"]*)?"/g, (full, start, file) =>
     versions.has(file) ? `${start}${file}?v=${versions.get(file)}"` : full);
 }
 for (const page of ['/', '/games/', '/games/feedback/', '/resources/', '/sponsor/', '/account/', '/login/', '/register/', '/reset-password/', '/verify-email/', '/chat/']) {
