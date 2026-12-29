@@ -146,7 +146,7 @@ for (const caller of ['assets/site.js', 'games/site-auth.js']) {
     /cookie-session\.js(?:\?v=[a-f0-9]+)?(?=')/, 'cookie-session.js?v=' + cookieVersion));
 }
 const scripts = ['assets/latest-posts.js','assets/site.js','assets/blog.js','assets/chat.js','assets/resources.js',
-  'assets/agent-directory.js','easter-egg.js','mac-block.js','games/auth-config.js','games/site-auth.js',
+  'assets/agent-directory.js','status/status.js','easter-egg.js','mac-block.js','games/auth-config.js','games/site-auth.js',
   'games/site-saves.js','games/account.js','games/hall-account.js','games/showroom.js','games/feedback.js'];
 const versions = new Map(scripts.map(file=>[file, version(text(file))]));
 versions.set('i18n/i18n.js',version(engine));
@@ -190,7 +190,7 @@ if (blog) {
 for (const page of ['portal.index.html','index.next.html'])
   update(resolve(root,page),text('tools/home-alias.html'));
 // Standalone entry points share the same shell even without generated navigation.
-for (const page of ['games/oauth-callback.html','p2p/index.html',
+for (const page of ['games/oauth-callback.html','p2p/index.html','status/index.html',
                     'secret/index.html','secret/room/index.html','mail/index.html']) {
   let html=stamp(text(page));
   if (page==='p2p/index.html') html=replaceOne(html,/src="\.\/app\.js(?:\?v=[a-f0-9]+)?"/,

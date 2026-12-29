@@ -225,7 +225,9 @@ def validate(route, commit, root, response, schedule=None):
 
 def probe(route, commit, root, runner=False, schedule=None):
     path = route + ("?v=" + commit if route == "/portal-version.json" else "")
-    if route.endswith(('.js','.css')) and route != '/status/status.js':
+    legacy_status = (route == '/status/status.js' and
+                     b'/status/status.js?v=' not in (root/'status/index.html').read_bytes())
+    if route.endswith(('.js','.css')) and not legacy_status:
         content=(root/ROUTES[route]).read_bytes().replace(b'\r\n',b'\n')
         path+='?v='+hashlib.sha256(content).hexdigest()[:12]
     attempts = 1 if runner else 3

@@ -32,19 +32,21 @@ article{padding:12px 0 16px}
 .row b{color:var(--dim);font-size:15px}
 [data-state="+"]{color:var(--up)!important}
 [data-state="-"]{color:var(--down)!important}
-.track{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:4px;margin-top:8px}
-.track button{padding:0;height:24px;border-radius:3px;background:var(--gap)}
+.track{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:4px;margin-top:8px;touch-action:pan-y pinch-zoom;user-select:none}
+.track button{padding:0;height:40px;border-radius:3px;background:var(--gap)}
 .track [data-state="+"]{background:var(--up)}
 .track [data-state="-"]{background:repeating-linear-gradient(120deg,var(--down) 0 4px,var(--paper) 4px 6px)}
 .track [data-partial]{opacity:.58}
 .scale{margin-bottom:12px;font:13px var(--number)}
 details{margin:12px 0 24px;font-size:14px}
 summary{cursor:pointer}
-#inspection{min-height:24px;margin:0 0 12px}
+#inspection{margin:10px 0 0;color:var(--ink);font-variant-numeric:tabular-nums}
+.track button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px;opacity:1}
+#guide{font-size:13px;margin:0 0 12px}
 @media(max-width:540px){.heading{margin-top:20px}.track{gap:2px}.row{gap:4px}.row small{display:block;font-size:12px}.row{flex-wrap:wrap}.row small{order:3;width:100%}h2{font-size:17px}footer{flex-wrap:wrap}}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('site-theme')||'light'}catch{}</script>
-<script defer src="/status/status.js"></script>
+<script defer src="/status/status.js?v=b23954aad958"></script>
 </head>
 <body>
 <header><a href="/">Bobbychina</a><a href="/">返回主页</a></header>
@@ -52,8 +54,9 @@ summary{cursor:pointer}
 <div class="heading"><h1 id="summary" aria-live="polite">服务状态</h1><button type="button" id="refresh" hidden>刷新</button></div>
 <p id="updated">近 24 小时，每分钟检查一次。需要启用 JavaScript 才能查看采样结果。</p>
 <div class="scale"><span>24 小时前</span><span>12 小时前</span><span>现在</span></div>
+<p id="guide">绿色表示通过，斜纹表示失败，灰色表示未知。点击或横向拖动查看一小时的详情，也可用左右方向键。</p>
+<p id="inspection" role="status" hidden></p>
 <section id="services" aria-label="各服务的每小时检查结果"></section>
-<p id="inspection">选择任意时间格，查看该小时的采样详情。</p>
 <details><summary>如何读这张图？</summary><p>每格代表过去一小时。绿色表示已有检查均通过，浅绿表示样本不全，斜纹表示至少一次失败，灰色表示没有有效样本。通过率只计算有明确结果的检查。连接超时、采样中断或访问验证不会算作正常。数据来自单个采样点，无法代表每位访客的网络体验。</p></details>
 </main>
 <footer><span>时间按本地时区显示</span><a href="/games/">游戏厅</a><a href="/posts/">博客</a></footer>
