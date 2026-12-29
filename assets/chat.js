@@ -28,7 +28,8 @@
     pollTimer: null,
     coalesce: null,
     pendingFile: null,
-    pendingChipKey: null,
+    textRevision: 0,
+    linkRevision: 0,
     typingTimer: null,
     lastTypingAt: 0,
     unreadWhileHidden: 0,
@@ -117,6 +118,10 @@
         sendCurrent();
       }
     });
+    ['input', 'compositionstart'].forEach(function (type) {
+      E.input.addEventListener(type, function () { S.textRevision++; });
+      E.linkInput.addEventListener(type, function () { S.linkRevision++; });
+    });
     E.input.addEventListener('input', function () { autoGrow(); maybeTyping(); });
     E.input.addEventListener('paste', onPaste);
 
@@ -137,13 +142,19 @@
 
     E.linkSend.addEventListener('click', submitLink);
     E.linkInput.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') { ev.preventDefault(); submitLink(); }
+      if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); submitLink(); }
       if (ev.key === 'Escape') { ev.preventDefault(); toggleLink(false); }
     });
     E.linkCancel.addEventListener('click', function () { toggleLink(false); });
 
     E.more.addEventListener('click', loadMore);
-    E.btnReload.addEventListener('click', function () { location.reload(); });
+    E.btnReload.addEventListener('click', function () {
+      if (S.allowed && (E.send.disabled || E.input.value || E.linkInput.value || S.pendingFile)) {
+        showComposerMsg(t('chat.keepBeforeReload'));
+        return;
+      }
+      location.reload();
+    });
 
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) {
@@ -480,64 +491,68 @@
   }
 
   // ── 发消息 ──────────────────────────────────────────────────────────────
+  // A receipt only owns fields that still belong to the submitted draft. The
+  // edit counters also distinguish clearing and retyping the same text.
   function sendCurrent() {
-    if (!S.allowed) return;
     var text = E.input.value.trim();
     if (S.pendingFile) {
-      sendFileMessage(S.pendingFile, text);
-      return;
-    }
-    if (!text) return;
-    api('POST', '/messages', { kind: 'text', text: text }).then(function (r) {
-      if (r.status !== 200 || !r.data || !r.data.message) {
-        if (r.status === 429) showComposerMsg((r.data && r.data.message) || t('chat.error.tooFast'));
-        else showComposerMsg(t('chat.error.send'));
-        return;
-      }
-      E.input.value = '';
-      autoGrow();
-      appendOutgoing(r.data.message);
-    });
-  }
-
-  function appendOutgoing(msg) {
-    mergeIncoming(msg);
-    renderThread();
-    scrollToBottom(true);
-    E.input.focus();
+      if (S.pendingFile.attachmentId) sendMessage({ kind: 'file', attachmentId: S.pendingFile.attachmentId, text: text || undefined });
+    } else if (text) sendMessage({ kind: 'text', text: text });
   }
 
   function submitLink() {
-    var raw = String(E.linkInput.value || '').trim();
+    var raw = E.linkInput.value.trim();
     if (!raw) { E.linkInput.focus(); return; }
     if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
-    var caption = E.input.value.trim();
-    api('POST', '/messages', { kind: 'link', linkUrl: raw, text: caption || undefined }).then(function (r) {
-      if (r.status !== 200 || !r.data || !r.data.message) {
-        showComposerMsg(t('chat.error.send'));
-        return;
-      }
-      E.linkInput.value = '';
-      E.input.value = '';
-      autoGrow();
-      toggleLink(false);
-      appendOutgoing(r.data.message);
-    });
+    sendMessage({ kind: 'link', linkUrl: raw, text: E.input.value.trim() || undefined });
   }
 
-  function sendFileMessage(file, caption) {
-    if (!file.attachmentId) return;
-    api('POST', '/messages', { kind: 'file', attachmentId: file.attachmentId, text: caption || undefined }).then(function (r) {
-      if (r.status !== 200 || !r.data || !r.data.message) {
-        showComposerMsg(t('chat.error.send'));
+  function matchesReceipt(msg, sent) {
+    if (!msg || !msg.id || msg.kind !== sent.kind || !S.me || !msg.sender || msg.sender.id !== S.me.id) return false;
+    if ((msg.text || '') !== (sent.text || '')) return false;
+    if (sent.kind === 'file') return msg.attachment && msg.attachment.id === sent.attachmentId;
+    if (sent.kind === 'link') {
+      try { return msg.linkUrl === new URL(sent.linkUrl).href; } catch { return false; }
+    }
+    return true;
+  }
+
+  async function sendMessage(payload) {
+    if (!S.allowed || E.send.disabled) return;
+    var revision = S.textRevision, linkRevision = S.linkRevision;
+    var file = S.pendingFile;
+    E.send.disabled = E.linkSend.disabled = true;
+    E.composer.setAttribute('aria-busy', 'true');
+    try {
+      var r = await api('POST', '/messages', payload);
+      var msg = r.data && r.data.message;
+      if (r.status !== 200 || !matchesReceipt(msg, payload)) {
+        var uncertain = !r.status || r.status >= 500 || r.status === 200;
+        showComposerMsg(t(uncertain ? 'chat.error.uncertain' : r.status === 429 ? 'chat.error.tooFast' : 'chat.error.send'));
         return;
       }
-      S.pendingFile = null;
-      E.input.value = '';
-      autoGrow();
-      renderPending();
-      appendOutgoing(r.data.message);
-    });
+      var edited = revision !== S.textRevision;
+      if (!edited) {
+        E.input.value = '';
+        autoGrow();
+      }
+      if (payload.kind === 'link' && linkRevision === S.linkRevision) {
+        E.linkInput.value = '';
+        toggleLink(false);
+      }
+      if (payload.kind === 'file' && S.pendingFile === file) {
+        S.pendingFile = null;
+        renderPending();
+      }
+      mergeIncoming(msg);
+      renderThread();
+      scrollToBottom(true);
+      if (edited || (payload.kind === 'link' && linkRevision !== S.linkRevision)) showComposerMsg(t('chat.keptEdits'), true);
+      else showComposerMsg('');
+    } finally {
+      E.send.disabled = E.linkSend.disabled = false;
+      E.composer.removeAttribute('aria-busy');
+    }
   }
 
   // ── 上传 ────────────────────────────────────────────────────────────────
@@ -551,17 +566,17 @@
     var xhr = new XMLHttpRequest();
     xhr.open('POST', API + '/upload');
     xhr.withCredentials = true;
-    var chipKey = file.name;
-    S.pendingFile = { uploading: true, name: file.name, size: file.size, attachmentId: null };
+    var pending = S.pendingFile = { uploading: true, name: file.name, size: file.size, attachmentId: null };
     setPendingChip(t('chat.attach.uploading', { percent: 0 }) + ' · ' + file.name);
     E.pending.hidden = false;
 
     xhr.upload.onprogress = function (ev) {
-      if (!ev.lengthComputable) return;
+      if (S.pendingFile !== pending || !ev.lengthComputable) return;
       var pct = Math.round((ev.loaded / ev.total) * 100);
       setPendingChip(t('chat.attach.uploading', { percent: pct }) + ' · ' + file.name);
     };
     xhr.onload = function () {
+      if (S.pendingFile !== pending) return;
       var data = null;
       try { data = JSON.parse(xhr.responseText || 'null'); } catch (e) { data = null; }
       if (xhr.status !== 200 || !data || !data.attachment) {
@@ -571,12 +586,11 @@
         return;
       }
       S.pendingFile = { uploading: false, name: data.attachment.filename, size: data.attachment.size, attachmentId: data.attachment.id, mime: data.attachment.mime };
-      S.pendingChipKey = chipKey;
       renderPending();
       showComposerMsg(t('chat.attach.ready'), true);
-      E.input.focus();
     };
     xhr.onerror = function () {
+      if (S.pendingFile !== pending) return;
       S.pendingFile = null;
       renderPending();
       showComposerMsg(t('chat.error.upload'));
@@ -789,6 +803,7 @@
   }
 
   function insertAtCaret(text) {
+    S.textRevision++;
     var el = E.input;
     var start = typeof el.selectionStart === 'number' ? el.selectionStart : el.value.length;
     var end = typeof el.selectionEnd === 'number' ? el.selectionEnd : el.value.length;
