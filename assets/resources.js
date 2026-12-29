@@ -33,14 +33,15 @@
   let failed = false;
   let requestId = 0;
 
-  // Remember the active filters for same-tab account and transfer links without publishing the
-  // search text in the login URL. Read the snapshot once and expire it quickly.
+  // Keep searches inside this tab. Account redirects expire with the email.
+  // A transfer may take longer, so its handoff lasts until the return visit.
   const returnKey = 'resources.loginFilters';
   let restoreY = 0;
   try {
     const saved=history.state?.filters ?? JSON.parse(sessionStorage.getItem(returnKey));
     sessionStorage.removeItem(returnKey);
-    if (saved && Date.now()-saved.at<30*60_000 && typeof saved.query==='string' && typeof saved.tag==='string') {
+    const current=saved && (saved.transfer || history.state?.filters || Date.now()-saved.at<30*60_000);
+    if (current && typeof saved.query==='string' && typeof saved.tag==='string') {
       activeTag=saved.tag;
       searchEl.value=query=saved.query;
       if (Number.isFinite(saved.y)) restoreY=saved.y;
@@ -57,11 +58,13 @@
   window.addEventListener('pagehide',()=>{
     try { history.replaceState({...history.state,filters:snapshot()},''); } catch {}
   });
-  for(const link of document.querySelectorAll('#btnIn,#btnReg,.intro-actions a[href="/p2p/"]'))
+  for (const link of document.querySelectorAll('#btnIn,#btnReg,.intro-actions a[href="/p2p/"]')) {
     link.addEventListener('click',event=>{
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    try { sessionStorage.setItem(returnKey,JSON.stringify(snapshot())); } catch {}
-  });
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const transfer=link.pathname==='/p2p/';
+      try { sessionStorage.setItem(returnKey,JSON.stringify({...snapshot(),transfer})); } catch {}
+    });
+  }
 
   const t = (key, vars) => I18N.t('resources.' + key, vars);
 

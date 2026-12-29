@@ -34,6 +34,11 @@ async function exercise(browser,width,lang){
   await p.evaluate(()=>scrollTo(0,100));
   const y=await p.evaluate(()=>scrollY);
   await p.click(transfer);
+  await p.evaluate(()=>{
+    const key='resources.loginFilters',saved=JSON.parse(sessionStorage.getItem(key));
+    saved.at-=65*60000;
+    sessionStorage.setItem(key,JSON.stringify(saved));
+  });
   await p.click('.back');
   await check();
   await p.waitForFunction(y=>Math.abs(scrollY-y)<=2,y);
@@ -59,8 +64,14 @@ async function exercise(browser,width,lang){
   await p.click('#join');
   await p.waitForSelector('#offer-again');
   assert.equal(await p.locator('#local-list li').count(),0);
+  // Another selection and timeout must not replace the unconfirmed batch.
+  await p.setInputFiles('#picker',{...files[0],name:'second-selection.txt'});
+  await p.evaluate(()=>window.roomHooks.onEnd('timeout'));
+  assert.equal(await p.locator('#held-files li').count(),4);
+  await p.click('#join');
+  assert.equal(await p.locator('#local-list li').count(),0);
   await p.click('#offer-again');
-  assert.equal(await p.locator('#local-list li').count(),3);
+  assert.equal(await p.locator('#local-list li').count(),4);
   assert.ok(await p.isHidden('#held-files'));
   await p.evaluate(()=>window.roomHooks.onEnd('timeout'));
   await p.fill('#join-code','ROOM-B');
@@ -87,7 +98,7 @@ async function exercise(browser,width,lang){
   await p.waitForSelector('.back[href="/"]');
   await p.click('.back');
   await p.waitForURL(base+'/');
-  console.log('PASS',width,lang,'5→2, link/back, offline→5, search top',Math.round(top),'3 pending, explicit same room only');
+  console.log('PASS',width,lang,'5→2, link/back, offline→5, search top',Math.round(top),'3+1 pending, explicit same room only');
   await close();
 }
 run(async browser=>{

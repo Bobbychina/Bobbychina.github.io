@@ -1,6 +1,6 @@
 import { generateRoomCode, normalizeRoomCode, joinRoom } from './room.js';
 import { createTransfers, FILE_LIMIT, MEMORY_LIMIT } from './transfer.js';
-import { pendingFiles } from '/p2p/pending-files.js?v=51a86c584c05';
+import { pendingFiles } from '/p2p/pending-files.js?v=863dd3815abc';
 
 const el = id => document.getElementById(id);
 const t = (key, vars) => I18N.t('p2p.' + key, vars);
@@ -15,7 +15,7 @@ if (new URLSearchParams(location.search).get('from')==='home') {
 const held=pendingFiles({translate:t,offer(files){
   if (!session) return false;
   if (files.length+local.length>FILE_LIMIT) { notice('fileLimit'); return false; }
-  addFiles(files);
+  addFiles(files,true);
   return true;
 }});
 const errorText = {
@@ -121,12 +121,12 @@ function removeFile(id) {
   }
 }
 
-function addFiles(files) {
+function addFiles(files,restoring=false) {
   if (!session || !files.length) return;
   notice('');
   if (transfers) { transfers.addFiles(files); return; }
   for (const file of files) {
-    if (pending.size >= FILE_LIMIT) { notice('fileLimit'); break; }
+    if (pending.size+(restoring?0:held.count) >= FILE_LIMIT) { notice('fileLimit'); break; }
     const id = crypto.randomUUID();
     pending.set(id, file);
     local.push({ id, name: file.name, size: file.size });

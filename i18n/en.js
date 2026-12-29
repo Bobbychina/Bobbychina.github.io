@@ -923,7 +923,7 @@ I18N.define("en", {
   "auth.requestAgain": "Request another reset link",
   "p2p.offerAgain": "Share these files with this room",
   "p2p.forgetFiles": "Clear selection",
-  "p2p.notOffered": "You haven’t shared these {count} files. This tab keeps them for 15 minutes. Rejoin the same room to review them.",
+  "p2p.notOffered": "You haven’t shared these {count} files. Leaving this page or joining another room clears the selection.",
   "p2p.reviewFiles": "You haven’t shared these {count} files yet. Check the room code and who has joined before sharing.",
   "resources.count": "Showing {count} of {total} resources",
   "blog.comments": "Comments",

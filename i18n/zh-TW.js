@@ -923,7 +923,7 @@ I18N.define("zh-TW", {
   "auth.requestAgain": "重新申請重設",
   "p2p.offerAgain": "確認向這個房間分享",
   "p2p.forgetFiles": "清除選擇",
-  "p2p.notOffered": "{count} 個檔案尚未分享，只在本頁保留 15 分鐘。重新加入原房間後可以確認分享。",
+  "p2p.notOffered": "{count} 個檔案尚未分享。只在本頁保留，換房或離開頁面會清除選擇。",
   "p2p.reviewFiles": "還有 {count} 個檔案未分享。請先核對房間碼與對方，再確認分享。",
   "resources.count": "共 {total} 項，符合 {count} 項",
   "blog.comments": "留言",
