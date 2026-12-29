@@ -45,6 +45,10 @@ async function check(browser,width) {
     await p.waitForSelector('#refresh:enabled');
   };
   await refresh(1,true);
+  // The first and last cells cover only the minutes still inside the window.
+  // A full set of those samples must not look like a gap in monitoring.
+  assert.equal(await tracks.nth(1).locator('button').count(),25);
+  assert.equal(await tracks.nth(1).locator('[data-partial]').count(),0);
   assert.equal(await detail.innerText(),selected);
   await checkMinute();
   assert.ok(await p.evaluate(()=>document.activeElement.matches('.track button[aria-pressed=true]')));
@@ -102,6 +106,7 @@ async function localized(browser,lang,width) {
   await p.goto(base+'/status/?lang='+(en?'en-GB':'zh-Hant-HK'));
   await p.waitForSelector('#refresh:enabled');
   assert.equal(await p.locator('html').getAttribute('lang'),lang);
+  assert.equal(await p.locator('.track').nth(1).locator('[data-partial]').count(),1);
   assert.match(await p.innerText('#summary'),en?/1 check failed/:/1 項檢查失敗/);
   assert.match(await p.innerText('#updated'),en?/Last sample/:/最近採樣/);
   assert.match(await p.innerText('#guide'),en?/arrow keys/:/方向鍵/);

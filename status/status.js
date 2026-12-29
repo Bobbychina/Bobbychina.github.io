@@ -49,7 +49,7 @@ function hour(samples,i,start,oldest,end) {
     say('，正常 ','，正常 ', ', passed ')+good+say('，失败 ','，失敗 ',', failed ')+bad+
     say('，未知 ','，未知 ',', unknown ')+unknown+(expired?say('，已移出 ','，已移出 ',', expired ')+expired:'')+
     (last<start+59?say('，仍在采样','，仍在採樣',', still sampling'):'');
-  return {good,bad,description};
+  return {good,bad,unknown,description};
 }
 
 // A cell moves by one minute at each refresh. Pin the actual interval, not
@@ -159,7 +159,7 @@ function draw(samples, unavailable=false) {
     let total=0,passed=0;
     for(let col=0;col<columns;col++){
       const start=oldest-offset+col*60;
-      const {good,bad,description}=hour(samples,i,start,oldest,end);
+      const {good,bad,unknown,description}=hour(samples,i,start,oldest,end);
       total+=good+bad;
       passed+=good;
       const bar=document.createElement('button');
@@ -167,7 +167,7 @@ function draw(samples, unavailable=false) {
       bar.type='button';
       bar.tabIndex=col===columns-1?0:-1;
       bar.dataset.state=bad?'-':good?'+':'?';
-      if(!bad && good && good<60)bar.dataset.partial='';
+      if(!bad && good && unknown)bar.dataset.partial='';
       const info=title+' '+description;
       bar.setAttribute('aria-label',info);
       bar.setAttribute('aria-pressed','false');
