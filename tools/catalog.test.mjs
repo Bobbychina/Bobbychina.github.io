@@ -18,6 +18,7 @@ test('each game has a translated, directly linked static card and changelog', ()
     for (const action of g.actions) assert.ok(card.includes(`href="${action.href.replaceAll('&','&amp;')}"`), g.id);
     for (const date of g.updates) assert.ok(card.includes(`games.changes.${g.id}.${date}.text`), g.id);
     assert.equal((card.match(/class="shot-choice"/g) || []).length, g.shots.length);
+    assert.ok(card.indexOf('data-launch=') > 0 && card.indexOf('data-launch=') < card.indexOf('class="desc"'), g.id);
   }
 });
 
@@ -49,6 +50,9 @@ test('invalid inputs fail before overwriting a generated page', () => {
 test('online games retain their specific save support and script order across re-generation', () => {
   const byId = id => games.find(g => g.id === id);
   assert.equal(byId('vampire-survivors').shell.saves, false);
+  const camp = text('games/vampire-survivors/index.html').split('<div class="camp-archive">')[1].split('</section>')[0];
+  assert.match(camp, /<aside id="site-language"[^>]*data-i18n-switch[^>]*><\/aside>/);
+  assert.doesNotMatch(camp, /<aside[^>]*position:\s*fixed/);
   assert.equal(byId('racing3d').shell.saves, true);
   assert.equal(byId('zombie-survival').legacyMigration, true);
   for (const { id, shell } of games.filter(game => game.shell)) {

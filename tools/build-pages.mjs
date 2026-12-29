@@ -51,6 +51,7 @@ ${choices.join('\n')}
         </figure>
         <div class="store-info">
           ${label('h2',g.title,` id="${name}"`)}
+          <div class="acts">${actions.join('')}<button type="button" class="btn" data-favorite="${id}" aria-pressed="false" hidden></button></div>
           ${label('p',g.description,' class="desc"',g.richDescription)}
           ${label('h4','games.store.play')}${label('p',g.note,' class="play-note"')}${badges.length ? '\n          <div class="meta">'+badges.join('')+'</div>' : ''}
           <section class="store-history" id="${id}-changelog" aria-label="更新日志" data-i18n-attr="aria-label:games.store.changelog">
@@ -58,7 +59,6 @@ ${choices.join('\n')}
 ${updates.join('\n')}
             </ol>
           </section>
-          <div class="acts">${actions.join('')}<button type="button" class="btn" data-favorite="${id}" aria-pressed="false" hidden></button></div>
         </div>
       </section>
     </div>`;

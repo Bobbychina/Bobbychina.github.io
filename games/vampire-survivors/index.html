@@ -16,6 +16,8 @@
 <link rel="stylesheet" href="css/shop.css?v=20261124hunt1">
 <link rel="stylesheet" href="css/expedition.css?v=20261207longwatch">
 <style>
+#site-language {grid-column:1/-1;justify-self:end;margin:8px 0}
+#site-language button {min-width:42px;min-height:38px}
 .balance-settings {font-size:13px;line-height:1.5;color:#e6d9c6;margin:6px 0}
 .balance-settings summary,.balance-settings label {cursor:pointer;padding:4px 0}
 .balance-settings label,.balance-settings small {display:block}
@@ -183,6 +185,7 @@
       <details class="arsenal-guide"><summary>装备图鉴 · 4 个装备位 / 4 系套装</summary><p>每系有 3 件装备。穿戴同系 2 件或 3 件可激活套装效果。可在商店免费换装。</p><div id="gearGuide"></div></details>
       <details class="arsenal-guide" id="arsenalGuide"><summary>武器图鉴 · 16 把武器 / 24 条新增流派 / 4 条进化</summary><div id="arsenalContent"></div></details>
       <details class="arsenal-guide chapter-guide"><summary>敌人与章节遗物</summary><div id="chapterGuide"></div></details>
+      <aside id="site-language" data-i18n-switch aria-label="Language" data-i18n-attr="aria-label:common.language"></aside>
       </div>
     </section>
 
@@ -339,6 +342,5 @@
 
 <!-- 站点 BETA 声明条（与主页/游戏厅同一份）：失败不影响游戏本体 -->
 
-<aside id="site-language" data-i18n-switch aria-label="Language" data-i18n-attr="aria-label:common.language" style="position:fixed;right:12px;bottom:12px;z-index:10000;padding:6px;background:var(--bg,#121110);border-radius:8px"></aside>
 </body>
 </html>
