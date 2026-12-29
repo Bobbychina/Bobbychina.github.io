@@ -8,6 +8,7 @@ import { verifyArticleRoutes, main } from './mirror-articles.mjs';
 import { buildMirror, verifyGameFiles } from './build-mirrors.mjs';
 
 import vm from 'node:vm';
+import { offlineGame, omitCloudModule } from './mirror-games.mjs';
 
 test('old export cannot put stale articles, private files or images into the new mirror', async t => {
   const root = await mkdtemp(join(tmpdir(), 'mirror-test-'));
@@ -86,4 +87,23 @@ test('static mirror never proxies an arbitrary request and keeps identity checks
   assert.deepEqual(calls,[]);
   await context.window.fetch('/api/private');
   assert.deepEqual(calls,['/api/private']);
+});
+
+test('legacy game accounts cannot restore password panels or background sync',async()=>{
+  assert.match(offlineGame('games/racing3d/index.html','<div id="lbForm"></div>'),/data-mirror-login/);
+  assert.throws(()=>offlineGame('games/racing3d/index.html','<p id="lbForm"></p>'),/Inspect/);
+  assert(omitCloudModule('games/vampire-survivors/js/ui/cloud-ui.js'));
+  assert(!omitCloudModule('games/vampire-survivors/js/core/save.js'));
+  const calls=[];
+  const context={window:{fetch:async (url,options)=>{calls.push([url,options]);return new Response('{}')}},
+    location:new URL('https://bobbychina.github.io/games/racing3d/'), document:{addEventListener(){}},Request,Response,URL};
+  vm.runInNewContext(await readFile(new URL('./mirror-runtime.js',import.meta.url),'utf8'),context);
+  const base='https://dsh-oauth-relay.bobby-minecraft.workers.dev';
+  for(const path of [base+'/api/save',base+'/api/score','https://api.github.com/gists']) {
+    assert.equal((await context.window.fetch(path,{method:'POST'})).status,401);
+  }
+  assert.equal(calls.length,0);
+  await context.window.fetch(base+'/api/score',{headers:{authorization:'fixture'}});
+  assert.equal(calls[0][1].credentials,'omit');
+  assert.equal(calls[0][1].headers,undefined);
 });

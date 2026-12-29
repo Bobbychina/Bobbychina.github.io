@@ -3,6 +3,7 @@ import { readFile, writeFile, mkdir, cp, stat } from 'node:fs/promises';
 import { resolve, join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { offlineGame, omitCloudModule } from './mirror-games.mjs';
 import { main, obsolete, mirrorHTML, writeArticleRoutes, verifyArticleRoutes } from './mirror-articles.mjs';
 
 // Keep older releases with a smaller game catalogue playable as well.
@@ -38,7 +39,7 @@ export async function buildMirror(source, destination) {
     if (!/^(?:[\w-]+\/)*[\w.-]+$/.test(name) || name.split('/').some(p => p.startsWith('.')))
       throw new Error('Unsafe export path: ' + name);
     // Ignore even a verified old export of blog-dist. No obsolete bytes are read.
-    if (obsolete.test(name)) continue;
+    if (obsolete.test(name) || omitCloudModule(name)) continue;
     copied++;
     const data = await readFile(join(source, name));
     if (createHash('sha256').update(data).digest('hex') !== entry.sha256)
@@ -49,7 +50,7 @@ export async function buildMirror(source, destination) {
       content=Buffer.from(data.toString('utf8').replace(/^ *"(?:home\.reset\.post(?:title|desc)|site\.copy\.(?:9bf24f14b06f|776669bca830))":.*\r?\n/gm,''));
     }
     if (name.endsWith('.html')) {
-      let html = mirrorHTML(data.toString('utf8'))
+      let html = offlineGame(name,mirrorHTML(data.toString('utf8')))
         .replace(/(<script\b[^>]*\bsrc=["']\/games\/auth-config\.js)(?:\?[^"']*)?(?=["'])/gi, '$1?v='+authVersion)
         .replace(/<meta\b[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/gi,
           tag=>tag.replace(/\s+https:\/\/bobbychina-games\.pages\.dev(?=[\s;"])/gi, ''));

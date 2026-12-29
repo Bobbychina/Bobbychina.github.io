@@ -15,7 +15,7 @@ const results = [];
 try {
   const origin = 'https://' + host;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const errors = [], missing = [], retired = [];
+  const errors = [], missing = [], retired = [], forbidden = [], publicScores = new Set();
   context.on('request',req=>{
     if (new URL(req.url()).hostname.endsWith('.pages.dev')) retired.push('retired host');
   });
@@ -25,9 +25,14 @@ try {
   });
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
-    if (url.pathname.startsWith('/api/')) {
-      const data = url.pathname.startsWith('/api/blog/comments') ? { comments: [], total: 0 } : url.pathname.startsWith('/api/blog') ? { views: {} } : { clients: [], ok: false };
-      return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(data) });
+    if (url.origin === 'https://dsh-oauth-relay.bobby-minecraft.workers.dev' &&
+        url.pathname === '/api/score' && route.request().method()==='GET' && !route.request().headers().authorization) {
+      publicScores.add(url.searchParams.get('game'));
+      return route.fulfill({headers:{'access-control-allow-origin':origin},json:{list:[]}});
+    }
+    if (url.pathname.startsWith('/api/') || url.hostname==='api.github.com') {
+      forbidden.push(url.hostname+url.pathname);
+      return route.abort();
     }
     if (url.hostname === 'bobbycn.cc' || url.hostname === 'game.bobbycn.cc')
       return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Main site destination</title><body>Main site</body>' });
@@ -97,9 +102,31 @@ try {
     assert.equal(await page.locator('#court').isVisible(),true);
     console.log('PASS',host,'Blacktop 21',await page.locator('#arena').getAttribute('data-screen'));
   }
-  await page.goto(origin + '/games/racing3d/');
-  await Promise.all([page.waitForURL('https://bobbycn.cc/login/?next=%2Fgames%2Fracing3d%2F'),
-    page.evaluate(()=>{ void window.SiteAuth.signIn(); })]);
+  // Click the actual legacy entry points. Calling an SDK method directly would
+  // miss the embedded account forms in these versions of the games.
+  async function expectLogin(path, selector) {
+    await page.click(selector);
+    await page.waitForURL('https://bobbycn.cc/login/**');
+    assert.equal(new URL(page.url()).searchParams.get('next'),path);
+  }
+  const board='/games/racing3d/?lang=en#board';
+  await page.goto(origin+board);
+  await page.locator('#lbList').waitFor({state:'visible'});
+  assert.equal(await page.locator('#lbName,#lbPass,#btnLbReg,#btnLbLogin').count(),0);
+  await expectLogin(board,'[data-mirror-login]');
+  await page.goto(origin+'/games/vampire-survivors/');
+  assert.equal(await page.locator('#cloudToken,#cloudUser,.cloud-form').count(),0);
+  if (await page.locator('[data-mirror-login]').count()) {
+    assert.equal(await page.evaluate(()=>!!window.VS?.Cloud),false);
+    await expectLogin('/games/vampire-survivors/','[data-mirror-login]');
+    await page.goto(origin+'/games/vampire-survivors/');
+    await expectLogin('/games/vampire-survivors/','.lb-link');
+  }
+  await page.goto(origin+'/games/zombie-survival/');
+  await page.click('#btn-menu');
+  await expectLogin('/games/zombie-survival/','button[onclick*="V4Account.open("]');
+  assert.deepEqual(forbidden,[]);
+  assert(publicScores.has('racing3d') && publicScores.has('vampire-survivors'));
   await page.goto(origin + '/not-a-real-page/');
   assert.match(await page.title(), /404/);
   await page.goto(origin + '/login/?next=%2Faccount%2F');
