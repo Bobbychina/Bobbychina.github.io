@@ -22,11 +22,12 @@
 /* 营地地图与整装备战区一起出现在首屏。 */
 #panel-start { width:min(940px,100%); padding:0; margin:auto; background:#101521; }
 #panel-start > :is(.lb,.ranks,.notes,.notes-open) { margin:10px clamp(16px,3vw,32px); }
+#panel-start > .notes-open { width:calc(100% - 2 * clamp(16px,3vw,32px)); box-sizing:border-box }
 .camp-main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
-.camp-map { min-width:0; position:relative; display:flex; flex-direction:column; justify-content:space-between; isolation:isolate;
+.camp-map { min-width:0; container-type:inline-size; position:relative; display:flex; flex-direction:column; justify-content:space-between; isolation:isolate;
   padding:clamp(22px,3.8vw,52px) clamp(20px,3.4vw,45px); overflow:hidden; background:#181c26; }
 .camp-map::before { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(180deg,#17162688,transparent 33%,#0d111b50 48%,#0d111bf5 82%),url('/assets/art/nightfall-20261010.webp') 62% 50%/cover; }
-#panel-start h1 { margin:0; font-family:Georgia,"STSong","SimSun",serif; font-weight:700; color:#fff2d9; white-space:nowrap; letter-spacing:.03em; font-size:clamp(34px,4.7vw,65px); line-height:1.25; }
+#panel-start h1 { margin:0; font-family:Georgia,"STSong","SimSun",serif; font-weight:700; color:#fff2d9; white-space:normal; letter-spacing:.03em; font-size:clamp(26px,13cqi,52px); line-height:1.25; }
 #panel-start h1::before { content:none; }
 .camp-title p { margin:7px 0 0; color:#ffe1a4; font-size:15px; letter-spacing:.28em; }
 .camp-route { list-style:none; margin:38px 0 0; padding:0; max-width:290px; }
@@ -68,10 +69,10 @@
 .camp-archive details { margin:0; padding:0; border:0; border-bottom:1px solid #2d3444; min-width:0; }
 .camp-archive details[open] { grid-column:1/-1; }
 @media(max-width:680px) {
-  .camp-main { grid-template-columns:1fr; }
+  .camp-main { grid-template-columns:minmax(0,1fr); }
   .camp-map { min-height:108px; padding:15px 18px; }
   .camp-map::before { background-position:55% 39%; }
-  #panel-start h1 { font-size:32px; }
+  #panel-start h1 { font-size:clamp(26px,11cqi,32px); }
   .camp-title p { margin:3px 0 0; font-size:12px; }
   .camp-route { display:flex; max-width:none; gap:6px; margin:10px 0 0; }
   .camp-route li { flex:1; flex-direction:column; align-items:start; padding:0; gap:2px; font-size:10px; }
@@ -81,6 +82,30 @@
   #panel-start .camp-loadout h2 { font-size:19px; margin-bottom:5px; }
   .camp-loadout :is(.mode-desc,.starter-desc) { margin-bottom:4px; }
   .camp-archive { gap:0 10px; }
+}
+#panel-start:lang(en) h1 { font-size:clamp(21px,9cqi,42px); text-wrap:balance }
+#panel-start:lang(en) .camp-loadout :is(.mode-choice,.starter-choice) label { flex-basis:54px }
+#panel-start:where(:lang(en)) .camp-loadout :is(.mode-desc,.starter-desc) { margin-left:62px }
+@media(max-width:680px) {
+  #panel-start:lang(en) .camp-route { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px 9px }
+  #panel-start:lang(en) .camp-route li { justify-content:flex-start; line-height:1.2 }
+}
+/* Compact layouts keep the choices and start button together. The three
+   non-interactive descriptions remain accessible from their controls. */
+@media(max-width:680px), (orientation:landscape) and (max-height:540px) {
+  #panel-start .camp-loadout { display:flex; flex-direction:column; min-width:0 }
+  #panel-start .camp-loadout :is(.mode-desc,.starter-desc) { order:1; margin:6px 0 0; font-size:12px }
+  #panel-start .camp-loadout .mode-desc { border-top:1px solid #343b4b; padding-top:12px }
+  #panel-start .camp-loadout :is(.mode-choice,.starter-choice) { margin:3px 0 }
+  #panel-start .camp-loadout .start-actions { margin:5px 0 }
+  #panel-start .camp-loadout .camp-best { margin:2px 0 }
+  #panel-start .camp-loadout .balance-settings { margin:3px 0 }
+}
+@media(orientation:landscape) and (max-height:500px) {
+  #panel-start .camp-route { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 12px }
+  #panel-start .camp-route li { flex-direction:column; align-items:start; padding:0; gap:2px; font-size:11px }
+  #panel-start .camp-route li::before,#panel-start .camp-route li::after { display:none }
+  #panel-start .camp-loadout .camp-keys { margin:3px 0 }
 }
 /* ---------------- 主菜单：路线种子 / 挑战 ---------------- */
 .expedition-setup {

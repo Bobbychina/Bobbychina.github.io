@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="css/levelup.css?v=20261104shop1">
 <link rel="stylesheet" href="css/expansion.css?v=20261104shop1">
 <link rel="stylesheet" href="css/shop.css?v=20261124hunt1">
-<link rel="stylesheet" href="css/expedition.css?v=20261207longwatch">
+<link rel="stylesheet" href="css/expedition.css?v=450dc801b685">
 <style>
 #site-language {grid-column:1/-1;justify-self:end;margin:8px 0}
 #site-language button {min-width:42px;min-height:38px}
@@ -28,7 +28,7 @@
 
 <div id="site-bar" style="position:fixed;left:10px;top:calc(var(--beta-h, 0px) + 8px);z-index:9999;display:flex;gap:8px;align-items:center;font:12.5px/1.6 'Segoe UI',system-ui,'Microsoft YaHei',sans-serif">
   <a href="/games/" style="text-decoration:none;color:#d7e2ea;background:rgba(10,14,20,.72);border:1px solid #1f2733;border-radius:20px;padding:4px 12px">← 回游戏厅</a>
-  <span style="color:#3fd07a;background:rgba(10,14,20,.72);border:1px solid #2b5f45;border-radius:20px;padding:4px 12px">🤝 共创</span>
+  <span style="color:#3fd07a;background:rgba(10,14,20,.72);border:1px solid #2b5f45;border-radius:20px;padding:4px 12px">🤝 <span data-i18n="games.vs.badge1">共创</span></span>
 </div>
 
 <div id="app">
@@ -110,30 +110,30 @@
     <section class="panel" id="panel-start">
       <div class="camp-main">
         <div class="camp-map">
-          <div class="camp-title"><h1>吸血鬼幸存者</h1><p>夜幕远征</p></div>
+          <div class="camp-title"><h1 data-i18n="home.reset.nightfall">吸血鬼幸存者</h1><p>夜幕远征</p></div>
           <ol class="camp-route" aria-label="战役行程">
-            <li><span>血色荒野</span><b>00–06 分</b></li>
-            <li><span>柠檬深渊</span><b>06–12 分</b></li>
-            <li><span>霜钟回廊</span><b>12–19 分</b></li>
-            <li><span>余烬熔庭</span><b>运芯破闸</b></li>
-            <li><span>雾渡驿道</span><b>择道护送</b></li>
-            <li><span>裂星观测台</span><b>借星破盾</b></li>
+            <li data-stage="wastes"><span>血色荒野</span><b>00–06 分</b></li>
+            <li data-stage="abyss"><span>柠檬深渊</span><b>06–12 分</b></li>
+            <li data-stage="frost"><span>霜钟回廊</span><b>12–19 分</b></li>
+            <li data-stage="gate"><span>余烬熔庭</span><b>运芯破闸</b></li>
+            <li data-stage="cart"><span>雾渡驿道</span><b>择道护送</b></li>
+            <li data-stage="mirror"><span>裂星观测台</span><b>借星破盾</b></li>
           </ol>
         </div>
         <div class="camp-loadout">
           <h2>整装出发</h2>
-          <div class="mode-choice"><label for="startMode">行程</label><select id="startMode"><option value="campaign">六章战役</option><option value="endless">无尽狩猎</option></select></div>
+          <div class="mode-choice"><label for="startMode">行程</label><select id="startMode" aria-describedby="modeDesc"><option value="campaign">六章战役</option><option value="endless">无尽狩猎</option></select></div>
           <p class="mode-desc" id="modeDesc">穿过熔闸，护送灯车到站，再把落星引向镜台。后三章完成目标后即可撤离。</p>
           <div class="starter-choice"><label for="startHunter">猎人</label><select id="startHunter" aria-describedby="hunterDesc"></select></div>
           <p class="starter-desc" id="hunterDesc"></p>
           <div class="starter-choice"><label for="startWeapon">武器</label><select id="startWeapon" aria-describedby="starterDesc"></select></div>
           <p class="starter-desc" id="starterDesc"></p>
-          <details class="balance-settings"><summary>设置 · 匿名战斗统计<span data-balance-state></span></summary>
-          <label><input type="checkbox" data-balance checked autocomplete="off"> 分享武器装备、伤害与回血、商店、怪量、死因和无操作时长，帮助调整难度</label>
+          <details class="balance-settings"><summary><span>设置 · 匿名战斗统计</span><span data-balance-state></span></summary>
+          <label><input type="checkbox" data-balance checked autocomplete="off"> <span>分享武器装备、伤害与回血、商店、怪量、死因和无操作时长，帮助调整难度</span></label>
           <small data-balance-note></small></details>
           <div class="start-actions"><button class="btn primary" id="startBtn">进入远征</button></div>
           <p class="camp-keys"><span class="camp-keyboard">WASD 移动 · Shift 闪避 · F 引灯 · B 商店</span><span class="camp-touch">拖动空地移动 · 点右下角闪避或引灯</span></p>
-          <p class="camp-best">最长存活 <b id="startBest">--:--</b></p>
+          <p class="camp-best"><span>最长存活</span> <b id="startBest">--:--</b></p>
         </div>
       </div>
       <details class="camp-options"><summary>路线种子、难度与外观</summary>
@@ -168,12 +168,12 @@
 
       </details>
       <details class="field-guide"><summary>猎人手册 · 操作与远征规则</summary><ul class="keys">
-        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 · 武器<b>自动攻击</b> · <kbd>Shift</kbd> <b>闪避</b> · <kbd>F</kbd> 引灯驱散近敌（被围时自动释放） · <kbd>E</kbd> <b>切骨刃范围</b> · <kbd>B</kbd> 商店 · <kbd>Esc</kbd> 暂停 · <kbd>M</kbd> 静音</li>
-        <li>远征共 <b>6 章</b>。前三章合计 19 分钟。后三章跟随场上信标，击退守关者后踩亮撤离点。章间继承构筑、等级、宠物与金币。</li>
-        <li>出发携带 <b>44 金币</b>，行商出身额外 <b>18 金币</b>；升级额外获得 <b>5 金币</b>；炉芯按半价购买。</li>
-        <li>路线由数字种子决定，留空随机；事件出现时按 <kbd>G</kbd> / <kbd>H</kbd> 或点击行动 HUD 的两项选择。</li>
-        <li>第二章起按种子轮换交锋、悬红与巡守。无尽从 20 分钟起循环出现熔闸、灯车、星镜与合潮。第四章起久留原地会引来连续落击，离开预警圈并持续移动。防线有一次补救机会，暂停和购物会停止目标倒计时。</li>
-        <li>八把扩展武器各有 <b>3 条互斥流派</b>，每条 3 级；本局选定后沿该分支升级。</li>
+        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <span data-key="move">移动 · 武器</span> <b data-key="fire">自动攻击</b> · <kbd>Shift</kbd> <b data-key="dodge">闪避</b> · <kbd>F</kbd> <span data-key="flare">引灯驱散近敌（被围时自动释放）</span> · <kbd>E</kbd> <b data-key="blade">切骨刃范围</b> · <kbd>B</kbd> <span data-key="shop">商店</span> · <kbd>Esc</kbd> <span data-key="pause">暂停</span> · <kbd>M</kbd> <span data-key="mute">静音</span></li>
+        <li data-rule="chapters">远征共 <b>6 章</b>。前三章合计 19 分钟。后三章跟随场上信标，击退守关者后踩亮撤离点。章间继承构筑、等级、宠物与金币。</li>
+        <li data-rule="gold">出发携带 <b>44 金币</b>，行商出身额外 <b>18 金币</b>；升级额外获得 <b>5 金币</b>；炉芯按半价购买。</li>
+        <li><span data-rule="seed">路线由数字种子决定，留空随机。事件出现时按</span> <kbd>G</kbd> / <kbd>H</kbd> <span data-rule="event">或点击行动 HUD 的两项选择。</span></li>
+        <li data-rule="missions">第二章起按种子轮换交锋、悬红与巡守。无尽从 20 分钟起循环出现熔闸、灯车、星镜与合潮。第四章起久留原地会引来连续落击，离开预警圈并持续移动。防线有一次补救机会，暂停和购物会停止目标倒计时。</li>
+        <li data-rule="paths">八把扩展武器各有 <b>3 条互斥流派</b>，每条 3 级；本局选定后沿该分支升级。</li>
       </ul>
       </details>
 
@@ -182,7 +182,7 @@
         <div id="expeditionJournal">完成两种不同的行动后解锁疾潮。</div>
       </details>
 
-      <details class="arsenal-guide"><summary>装备图鉴 · 4 个装备位 / 4 系套装</summary><p>每系有 3 件装备。穿戴同系 2 件或 3 件可激活套装效果。可在商店免费换装。</p><div id="gearGuide"></div></details>
+      <details class="arsenal-guide gear-guide"><summary>装备图鉴 · 4 个装备位 / 4 系套装</summary><p>每系有 3 件装备。穿戴同系 2 件或 3 件可激活套装效果。可在商店免费换装。</p><div id="gearGuide"></div></details>
       <details class="arsenal-guide" id="arsenalGuide"><summary>武器图鉴 · 16 把武器 / 24 条新增流派 / 4 条进化</summary><div id="arsenalContent"></div></details>
       <details class="arsenal-guide chapter-guide"><summary>敌人与章节遗物</summary><div id="chapterGuide"></div></details>
       <aside id="site-language" data-i18n-switch aria-label="Language" data-i18n-attr="aria-label:common.language"></aside>
@@ -245,8 +245,8 @@
     <section class="panel" id="panel-pause" hidden>
       <h2>已暂停</h2>
       <p class="sub" id="pauseInfo"></p>
-      <details class="balance-settings"><summary>设置 · 匿名战斗统计<span data-balance-state></span></summary>
-          <label><input type="checkbox" data-balance checked autocomplete="off"> 分享武器装备、伤害与回血、商店、怪量、死因和无操作时长，帮助调整难度</label>
+      <details class="balance-settings"><summary><span>设置 · 匿名战斗统计</span><span data-balance-state></span></summary>
+          <label><input type="checkbox" data-balance checked autocomplete="off"> <span>分享武器装备、伤害与回血、商店、怪量、死因和无操作时长，帮助调整难度</span></label>
           <small data-balance-note></small></details>
       <button class="btn primary" id="resumeBtn">继续游戏</button>
       <button class="btn" id="pauseShopBtn">购买强化 · 商店</button>
@@ -329,16 +329,17 @@
 <script defer src="js/render/chapter-art.js?v=20261207expedition"></script>
 <script defer src="js/ui/hud.js?v=20261210shields"></script>
 <script defer src="js/ui/workshop.js?v=20261207expedition"></script>
-<script defer src="js/ui/panels.js?v=20261210shields"></script>
-<script defer src="js/ui/expedition-ui.js?v=20261207longwatch"></script>
+<script defer src="js/ui/camp-text.js?v=4d994fd16663"></script>
+<script defer src="js/ui/panels.js?v=69dca180c263"></script>
+<script defer src="js/ui/expedition-ui.js?v=603cc75ae467"></script>
 <script defer src="js/ui/account-ui.js?v=20261104shop1"></script>
 <script defer src="js/ui/scores-ui.js?v=20261104shop1"></script>
 <script defer src="js/ui/leaderboard-ui.js?v=20261104shop1"></script>
 <script defer src="js/ui/notes-ui.js?v=20261104shop1"></script>
 <script defer src="js/game/game.js?v=20261219vs2"></script>
 <script defer src="js/core/cheats.js?v=20261104shop1"></script>
-<script defer src="js/balance.js?v=20261219vs2"></script>
-<script defer src="js/main.js?v=20261207expedition"></script>
+<script defer src="js/balance.js?v=c358d7910e5f"></script>
+<script defer src="js/main.js?v=b305020ba6d1"></script>
 
 <!-- 站点 BETA 声明条（与主页/游戏厅同一份）：失败不影响游戏本体 -->
 

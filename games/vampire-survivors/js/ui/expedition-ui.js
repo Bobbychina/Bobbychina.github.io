@@ -37,7 +37,14 @@
     var unlocked=VS.Expedition.challengeUnlocked(game.data),challenge=el('expeditionChallenge');
     challenge.options[1].disabled=!unlocked;
     if(!unlocked&&challenge.value==='surge')challenge.value='standard';
-    setText(el('expeditionChallengeHint'),unlocked?'已解锁 · 敌群更密，委托报酬更高。':'完成两种不同委托，解锁疾潮。');
+    const hint = el('expeditionChallengeHint');
+    if (hint.dataset.unlocked !== String(unlocked)) {
+      hint.dataset.unlocked = String(unlocked);
+      VS.CampText.bind(hint,
+        unlocked ? '已解锁 · 敌群更密，委托报酬更高。' : '完成两种不同委托，解锁疾潮。',
+        unlocked ? '已解鎖 · 敵群更密，委託報酬更高。' : '完成兩種不同委託，解鎖疾潮。',
+        unlocked ? 'Unlocked. More enemies and higher contract rewards.' : 'Complete two different contract types to unlock Surge.');
+    }
     setText(el('expeditionJournal'),VS.Expedition.journal(game.data));
     ui.hud.hidden=game.state!=='playing'||!s;
     if(!ui.hud.hidden){

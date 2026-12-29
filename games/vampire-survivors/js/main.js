@@ -194,14 +194,14 @@
         assetsReady = true;
         if (startBtn) {
           startBtn.disabled = false;
-          startBtn.textContent = document.getElementById('startMode').value === 'endless' ? '开始无尽狩猎' : '进入远征';
+          VS.CampText.start(startBtn);
         }
         return;
       }
 
       if (startBtn) {
         startBtn.disabled = true;
-        startBtn.textContent = '资源加载中 ' + Math.round(VS.Assets.progress() * 100) + '%';
+        VS.CampText.start(startBtn, Math.round(VS.Assets.progress() * 100));
       }
       window.setTimeout(pollAssets, 50);
     }

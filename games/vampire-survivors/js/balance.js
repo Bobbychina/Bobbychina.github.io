@@ -15,10 +15,13 @@
     if (!enabled) { s = null; generation++; }
     for (const box of controls) box.checked = enabled;
     for (const el of document.querySelectorAll('[data-balance-state]'))
-      el.textContent = enabled ? '（开）' : '（关）';
+      V.CampText.bind(el, enabled ? '（开）' : '（关）', enabled ? '（開）' : '（關）', enabled ? ' (on)' : ' (off)');
     for (const el of document.querySelectorAll('[data-balance-note]'))
-      el.textContent = (saved ? '选择保存在此浏览器。' : '无法保存，仅当前页面有效。') +
-        '关闭立即生效，重新开启从下一局开始。';
+      V.CampText.bind(el,
+        (saved ? '选择保存在此浏览器。' : '无法保存，仅当前页面有效。') + '关闭立即生效，重新开启从下一局开始。',
+        (saved ? '選擇儲存在此瀏覽器。' : '無法儲存，僅此頁面有效。') + '關閉立即生效，重新開啟從下一局開始。',
+        (saved ? 'Saved in this browser. ' : 'Could not save. Applies to this page only. ') +
+          'Turning this off takes effect now. Turning it back on applies to the next run.');
   }
   for (const box of controls) box.addEventListener('change',()=>{
     enabled = box.checked;

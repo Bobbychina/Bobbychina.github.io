@@ -70,10 +70,19 @@ async function inspect(browser,width,height,lang){
     await p.keyboard.press('Escape');
     await dialog.waitFor({state:'hidden'});
     await p.waitForFunction(id=>document.activeElement===document.querySelector('#'+id+' .store-open'),ids[0]);
-    if(width<=390 && height>=640){
+    if(width<=390 || height<=390){
       await p.goto(base+'/games/vampire-survivors/');
       const guide=p.locator('.field-guide summary');
       await p.waitForFunction(l=>window.I18N?.current()===l,lang);
+      await p.waitForFunction(()=>window.VS?.Game?.current && !document.querySelector('#startBtn').disabled);
+      const button=p.locator('#startBtn');
+      assert.equal(await button.innerText(),({'zh-CN':'进入远征','zh-TW':'進入遠征',en:'Start expedition'})[lang]);
+      const firstStart=await point(button);
+      if(!firstStart.ok)failures.push({firstStart});
+      const overflow=await p.evaluate(()=>[...document.querySelectorAll(
+        '#panel-start,.camp-title,.camp-main,.camp-map,.camp-route li,.camp-loadout,.mode-choice,.starter-choice')]
+        .filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>[el.className,el.scrollWidth-el.clientWidth]));
+      if(overflow.length)failures.push({overflow});
       const initial=await guide.boundingBox();
       if(initial.y>=0 && initial.y+initial.height<=height){
         for(const f of [.5,1-12/initial.width]){
@@ -95,11 +104,13 @@ async function inspect(browser,width,height,lang){
       assert.equal(await p.evaluate(()=>I18N.current()),lang);
       await p.locator('#site-language [aria-label="zh-TW"]').tap();
       await p.waitForFunction(()=>I18N.current()==='zh-TW');
-      await p.locator('#startBtn').tap();
+      assert.equal(await button.innerText(),'進入遠征');
+      await button.tap();
       await p.waitForFunction(()=>window.VS?.Game?.current?.state==='playing');
       await p.locator('#pauseBtn').tap();
       await p.waitForFunction(()=>window.VS.Game.current.state!=='playing');
       assert(await p.locator('#pauseRestartBtn').isVisible());
+      assert.equal(await p.locator('#pauseRestartBtn').innerText(),'重新開始');
     }
     console.log('CHECK',width,height,lang,'failures',failures.length,JSON.stringify(failures.slice(0,3)));
     assert.deepEqual(errors,[]);

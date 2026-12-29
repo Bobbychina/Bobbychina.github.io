@@ -22,23 +22,25 @@
     return id;
   }
 
-  function starterInfo() {
-    if (!dom || !dom.startWeapon || !dom.starterDesc) return;
-    var def = VS.Config.WEAPONS[dom.startWeapon.value];
-    if (def) dom.starterDesc.textContent = def.desc;
-  }
-
   function modeInfo() {
     if (!dom) return;
     var endless = dom.startMode && dom.startMode.value === 'endless';
-    if (dom.modeDesc) dom.modeDesc.textContent = endless
-      ? '每 3 分钟提升波次。10 分钟开放锻炉，20 分钟起轮换熔闸、护送、星镜与合潮。'
-      : '穿过熔闸，护送灯车到站，再把落星引向镜台。后三章完成目标后即可撤离。';
+    if (endless) {
+      VS.CampText.bind(dom.modeDesc,
+        '每 3 分钟提升波次。10 分钟开放锻炉，20 分钟起轮换熔闸、护送、星镜与合潮。',
+        '每 3 分鐘提升波次。10 分鐘開放鍛爐，20 分鐘起輪換熔閘、護送、星鏡與合潮。',
+        'Waves intensify every 3 minutes. The forge opens at 10 minutes. After 20 minutes, the gate, cart, mirror and tide rotate.');
+    } else {
+      VS.CampText.bind(dom.modeDesc,
+        '穿过熔闸，护送灯车到站，再把落星引向镜台。后三章完成目标后即可撤离。',
+        '穿過熔閘，護送燈車到站，再把落星引向鏡台。後三章完成目標後即可撤離。',
+        'Breach the gate, escort the lantern cart and guide falling stars to the mirror. Finish each objective to exit the last three chapters.');
+    }
     var game = VS.Game && VS.Game.current;
     var data = game ? game.data : VS.Save.load();
     var best = VS.Save.profile(data, endless ? 'endless' : 'campaign').bestTime || 0;
     if (dom.startBest) dom.startBest.textContent = best > 0 ? U.formatTime(best) : '--:--';
-    if (dom.startBtn && !dom.startBtn.disabled) dom.startBtn.textContent = endless ? '开始无尽狩猎' : '进入远征';
+    if (dom.startBtn && !dom.startBtn.disabled) VS.CampText.start(dom.startBtn);
     if (VS.ScoresUI) VS.ScoresUI.refresh(endless ? 'endless' : 'campaign');
   }
 
@@ -255,22 +257,12 @@
                     dom.panelLevelClear, dom.panelPause, dom.panelGameOver];
 
       if (dom.startWeapon) {
-        dom.startWeapon.innerHTML = VS.Config.START_WEAPONS.map(function (id) {
-          var w = VS.Config.WEAPONS[id];
-          return '<option value="' + id + '">' + w.icon + ' ' + w.name + '</option>';
-        }).join('');
-        dom.startWeapon.addEventListener('change', starterInfo);
-        starterInfo();
+        VS.CampText.choices(dom.startWeapon, dom.starterDesc, VS.Config.START_WEAPONS, VS.Config.WEAPONS);
       }
       renderArsenal();
       renderChapters();
       if (dom.startHunter) {
-        dom.startHunter.innerHTML = Object.keys(VS.Config.HUNTERS).map(function (id) {
-          return '<option value="' + id + '">' + VS.Config.HUNTERS[id].name + '</option>';
-        }).join('');
-        var hunterInfo = function () { el('hunterDesc').textContent = VS.Config.HUNTERS[dom.startHunter.value].desc; };
-        dom.startHunter.addEventListener('change', hunterInfo);
-        hunterInfo();
+        VS.CampText.choices(dom.startHunter, el('hunterDesc'), Object.keys(VS.Config.HUNTERS), VS.Config.HUNTERS);
       }
       VS.Workshop.init();
       if (dom.startMode) dom.startMode.addEventListener('change', modeInfo);
