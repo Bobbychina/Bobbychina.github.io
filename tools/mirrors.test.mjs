@@ -99,11 +99,14 @@ test('legacy game accounts cannot restore password panels or background sync',as
     location:new URL('https://bobbychina.github.io/games/racing3d/'), document:{addEventListener(){}},Request,Response,URL};
   vm.runInNewContext(await readFile(new URL('./mirror-runtime.js',import.meta.url),'utf8'),context);
   const base='https://dsh-oauth-relay.bobby-minecraft.workers.dev';
-  for(const path of [base+'/api/save',base+'/api/score','https://api.github.com/gists']) {
+  for(const path of [base+'/api/save',base+'/api/score',base+'/api/ghost','https://api.github.com/gists']) {
     assert.equal((await context.window.fetch(path,{method:'POST'})).status,401);
   }
   assert.equal(calls.length,0);
   await context.window.fetch(base+'/api/score',{headers:{authorization:'fixture'}});
   assert.equal(calls[0][1].credentials,'omit');
   assert.equal(calls[0][1].headers,undefined);
+  await context.window.fetch(base+'/api/ghost?track=oval');
+  assert.equal(calls[1][1].credentials,'omit');
+  assert.equal(context.window.DSHAccount.sessionToken(),'');
 });

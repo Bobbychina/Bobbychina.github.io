@@ -26,9 +26,16 @@ try {
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === 'https://dsh-oauth-relay.bobby-minecraft.workers.dev' &&
-        url.pathname === '/api/score' && route.request().method()==='GET' && !route.request().headers().authorization) {
-      publicScores.add(url.searchParams.get('game'));
-      return route.fulfill({headers:{'access-control-allow-origin':origin},json:{list:[]}});
+        ['/api/score','/api/ghost'].includes(url.pathname) && route.request().method()==='GET' && !route.request().headers().authorization) {
+      const headers={'access-control-allow-origin':origin};
+      const game = url.searchParams.get('game');
+      const rival = { name:'Fixture', lap:20000 };
+      if (url.pathname==='/api/ghost') {
+        assert.equal(url.searchParams.get('name'),rival.name);
+        return route.fulfill({headers,json:{ghost:{...rival,data:'g1|formula|20000|0,0,0,0;20000,50,0,0'}}});
+      }
+      publicScores.add(game);
+      return route.fulfill({headers,json:{list:game==='racing3d'?[rival]:[]}});
     }
     if (url.pathname.startsWith('/api/') || url.hostname==='api.github.com') {
       forbidden.push(url.hostname+url.pathname);
@@ -38,6 +45,13 @@ try {
       return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Main site destination</title><body>Main site</body>' });
     if (url.origin !== origin) return route.abort();
     return serve(route,url);
+  });
+  // An existing local identity must not turn on background submission.
+  await context.addInitScript(()=>{
+    if (/^\/games\/(racing3d|vampire-survivors)\//.test(location.pathname)) {
+      window.DSHAccount={current:()=>({name:'Fixture'}),sessionToken:()=> 'local-fixture'};
+      localStorage.setItem('fixture-progress','preserved');
+    }
   });
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
@@ -109,15 +123,26 @@ try {
     await page.waitForURL('https://bobbycn.cc/login/**');
     assert.equal(new URL(page.url()).searchParams.get('next'),path);
   }
+  await page.goto(origin+'/games/racing3d/');
+  assert.equal(await page.locator('script[src*="/games/account.js"]').count(),0);
+  const garage=page.locator('details:not([open]):has(#ghostPick) > summary');
+  if(await garage.count())await garage.click();
+  await page.locator('#ghostPick [data-ghost="Fixture"]').click();
+  await page.waitForFunction(()=>window.RACEGAME.Ghost.play?.name==='Fixture');
   const board='/games/racing3d/?lang=en#board';
   await page.goto(origin+board);
   await page.locator('#lbList').waitFor({state:'visible'});
+  await page.waitForFunction(()=>window.RACEGAME.Ghost.play?.name==='Fixture');
+  assert.equal(await page.evaluate(()=>window.DSHAccount.sessionToken()),'');
   assert.equal(await page.locator('#lbName,#lbPass,#btnLbReg,#btnLbLogin').count(),0);
   await expectLogin(board,'[data-mirror-login]');
   await page.goto(origin+'/games/vampire-survivors/');
   assert.equal(await page.locator('#cloudToken,#cloudUser,.cloud-form').count(),0);
   if (await page.locator('[data-mirror-login]').count()) {
     assert.equal(await page.evaluate(()=>!!window.VS?.Cloud),false);
+    assert.equal(await page.locator('script[src*="/games/account.js"]').count(),0);
+    assert.equal(await page.evaluate(()=>window.VS.Leaderboard.canSubmit()),false);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('fixture-progress')),'preserved');
     await expectLogin('/games/vampire-survivors/','[data-mirror-login]');
     await page.goto(origin+'/games/vampire-survivors/');
     await expectLogin('/games/vampire-survivors/','.lb-link');

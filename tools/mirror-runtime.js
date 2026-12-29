@@ -12,14 +12,21 @@
   // The static site has no account service. In the three legacy games a
   // previous session could still try to sync a save without a click.
   var oldGame = /^\/games\/(?:vampire-survivors|zombie-survival|racing3d)\//.test(location.pathname);
+  if (/^\/games\/(?:racing3d|vampire-survivors)\//.test(location.pathname)) {
+    window.DSHAccount = Object.freeze({
+      current: function () { return null; },
+      currentUid: function () { return ''; },
+      sessionToken: function () { return ''; }
+    });
+  }
   var originalFetch = window.fetch;
   window.fetch = function (input, options) {
     var url = new URL(input instanceof Request ? input.url : input, location.href);
     var session = url.origin === location.origin && url.pathname.startsWith('/api/auth/identity/');
     if (oldGame && url.origin !== location.origin) {
-      // Public scores are the only remote data needed for local play.
+      // A saved racing rival needs the public ghost as well as the score table.
       if (url.origin === 'https://dsh-oauth-relay.bobby-minecraft.workers.dev' &&
-          url.pathname === '/api/score' && (options?.method || input?.method || 'GET') === 'GET') {
+          ['/api/score','/api/ghost'].includes(url.pathname) && (options?.method || input?.method || 'GET') === 'GET') {
         return originalFetch.call(window, url.href, {credentials:'omit', signal:options?.signal});
       }
       if (url.protocol === 'http:' || url.protocol === 'https:') session = true;
