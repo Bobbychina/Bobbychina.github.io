@@ -97,7 +97,7 @@ html, body { overflow-x: clip; }
 #feedback input { margin: 0; width: 17px; height: 17px; flex: none; accent-color: var(--t-teal); }
 .message-head, .send-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 #count { font-variant-numeric: tabular-nums; color: var(--t-muted); font-size: 14px; }
-#privacy { margin-top: 8px; font-size: 14px; }
+#privacy { margin-block: 10px; padding-inline-start: 12px; border-inline-start: 3px solid var(--t-teal); color: var(--ink); font-size: 15px; }
 .consent { margin-top: 16px; font-size: 15px; }
 .send-row { margin-top: 12px; flex-wrap: wrap; }
 #verification { line-height: 0; }

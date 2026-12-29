@@ -26,6 +26,16 @@ test('arcade guest feedback from the hall through publication', { timeout: 60000
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
   const errors = [], submissions = [];
+  async function visibleDisclosure(pattern) {
+    const notice = page.locator('#privacy');
+    assert.match(await notice.innerText(), pattern);
+    assert.match(await page.getAttribute('#message','aria-describedby'), /\bprivacy\b/);
+    assert.ok(await notice.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight &&
+        rect.bottom < document.querySelector('#message').getBoundingClientRect().top;
+    }));
+  }
   let unavailable = false, reply = 201;
   const capture = async name => {
     if (process.env.FEEDBACK_SHOTS) await page.screenshot({
@@ -69,6 +79,7 @@ test('arcade guest feedback from the hall through publication', { timeout: 60000
   assert.equal(await page.inputValue('#game'), 'hall');
   assert.equal(await page.locator('#game option').count(), readCatalog().length + 1);
   assert.ok(await page.locator('#send').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+  await visibleDisclosure(/公开在 GitHub/);
   await capture('desktop');
   for (const { id } of readCatalog()) {
     await page.selectOption('#game', id);
@@ -98,6 +109,7 @@ test('arcade guest feedback from the hall through publication', { timeout: 60000
   assert.equal(await page.inputValue('#message'), draft);
   assert.match(await page.innerText('.consent'), /anyone can read/);
   await page.click('#btnTheme');
+  await visibleDisclosure(/public on GitHub/);
   await capture('dark-en');
   await page.evaluate(() => { window.noProof = true; });
   await page.click('#send');
@@ -142,6 +154,7 @@ test('arcade guest feedback from the hall through publication', { timeout: 60000
   await page.waitForFunction(() => window.proofOptions.language === 'zh-tw');
   assert.match(await page.innerText('h1'), /遊戲/);
   await page.setViewportSize({ width: 390, height: 844 });
+  await visibleDisclosure(/公開在 GitHub/);
   await capture('mobile-tw');
   reply = 429;
   await page.fill('#message', draft);
@@ -153,6 +166,7 @@ test('arcade guest feedback from the hall through publication', { timeout: 60000
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto(site + '/games/feedback/?game=unknown');
   await page.waitForSelector('#reload-check');
+  await visibleDisclosure(/公開在 GitHub/);
   assert.equal(await page.inputValue('#game'), 'hall');
   await page.fill('#message', draft);
   unavailable = false;

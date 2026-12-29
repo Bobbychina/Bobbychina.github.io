@@ -14,7 +14,7 @@
     bugHint: ['例如，双人模式里点了「开始游戏」，画面就停住了。', '例如，在雙人模式按下「開始遊戲」後，畫面就停住了。', 'For example, the screen froze when I pressed Start in two-player mode.'],
     ideaHint: ['例如，希望能在暂停时调整音量。', '例如，希望能在暫停時調整音量。', 'For example, I’d like to adjust the volume while paused.'],
     otherHint: ['例如，我最喜欢和朋友一起挑战排行榜。', '例如，我最喜歡和朋友一起挑戰排行榜。', 'For example, I love competing with friends on the leaderboard.'],
-    privacy: ['请勿填写姓名、联系方式、密码或存档密钥。', '請勿填寫姓名、聯絡方式、密碼或存檔金鑰。', 'Leave out your name, contact details, passwords and save keys.'],
+    privacy: ['反馈会公开在 GitHub。请勿填写姓名、账号、联系方式、密码或存档密钥。', '回饋會公開在 GitHub。請勿填寫姓名、帳號、聯絡方式、密碼或存檔金鑰。', 'This feedback will be public on GitHub. Leave out names, usernames, contact details, passwords and save keys.'],
     consent: ['我同意把这条反馈发布为公开的 GitHub Issue，任何人都能看到。', '我同意將這則回饋發布為公開的 GitHub Issue，任何人都能看到。', 'I agree to publish this feedback as a GitHub issue that anyone can read.'],
     send: ['公开提交反馈', '公開提交回饋', 'Post publicly'],
     sending: ['正在提交…', '正在提交…', 'Posting…'],

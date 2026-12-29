@@ -472,6 +472,8 @@
   .seal .seal-mark { font-size: 12.5px; }
   .who h1 { font-size: 17px; }
   .head-side { display: none; }
+  .chat-shell.is-gated .head-side { display: block; }
+  .chat-shell.is-gated #btnReload { min-height: 44px; }
   .thread-wrap { padding-top: 12px; }
   .slip { max-width: 86%; }
   .tool-note { display: none; }

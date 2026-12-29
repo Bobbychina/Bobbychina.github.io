@@ -22,7 +22,8 @@
     hasMore: false,
     oldestId: null,
     newestId: null,
-    online: false,
+    online: null,
+    gateStatus: null,
     es: null,
     pollTimer: null,
     coalesce: null,
@@ -81,13 +82,14 @@
       opt.headers['Content-Type'] = 'application/json';
       opt.body = JSON.stringify(body);
     }
+    if (window.AbortSignal && AbortSignal.timeout) opt.signal = AbortSignal.timeout(20000);
     return fetch(API + path, opt).then(function (res) {
       return res.text().then(function (text) {
         var data = null;
         try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
         return { status: res.status, data: data, text: text };
       });
-    });
+    }).catch(function () { return { status: 0, data: null }; });
   }
 
   // ── 启动 ────────────────────────────────────────────────────────────────
@@ -157,15 +159,16 @@
   // ── 会话与门 ────────────────────────────────────────────────────────────
   function loadAccess() {
     api('GET', '/access').then(function (r) {
-      if (r.status === 200 && r.data && r.data.allowed) {
+      if (r.status === 200 && r.data && r.data.allowed === true) {
         S.allowed = true;
         S.me = r.data.me;
         S.peer = r.data.peer;
         S.side = r.data.side;
         E.gate.hidden = true;
         E.shell.classList.remove('is-gated');
+        E.composer.hidden = false;
+        S.online = typeof r.data.online === 'boolean' ? r.data.online : null;
         renderHead();
-        setOnline(!!r.data.online);
         loadMessages(true);
         connect();
         return;
@@ -178,37 +181,45 @@
 
   function showGate(r) {
     S.allowed = false;
+    S.gateStatus = r.status;
     E.shell.classList.add('is-gated');
     E.gate.hidden = false;
     E.empty.hidden = true;
     E.more.hidden = true;
     E.thread.innerHTML = '';
-    E.peerName.textContent = t('chat.title');
-    setStatus(t('chat.status.offline'));
-    if (r.status === 401) {
+    E.composer.hidden = true;
+    renderGate();
+  }
+
+  function renderGate() {
+    var status = S.gateStatus;
+    E.peerName.textContent = t('chat.head.seal');
+    E.pulse.hidden = true;
+    setStatus(t(status === 401 || status === 403 || status === 409
+      ? 'chat.status.private' : 'chat.status.unknown'));
+    if (status === 401) {
       E.gateTitle.textContent = t('chat.error.notLogin');
       E.gateText.textContent = t('chat.error.notLoginHint');
       E.gateLogin.hidden = false;
-    } else if (r.status === 403) {
+    } else if (status === 403) {
       E.gateTitle.textContent = t('chat.error.notAllowed');
       E.gateText.textContent = t('chat.error.notAllowedHint');
       E.gateLogin.hidden = true;
-    } else if (r.status === 409) {
+    } else if (status === 409) {
       E.gateTitle.textContent = t('chat.error.noPeer');
-      E.gateText.textContent = (r.data && r.data.message) ? r.data.message : t('chat.error.noPeerHint');
+      E.gateText.textContent = t('chat.error.noPeerHint');
       E.gateLogin.hidden = true;
     } else {
       E.gateTitle.textContent = t('chat.error.load');
       E.gateText.textContent = t('chat.error.network');
       E.gateLogin.hidden = true;
     }
-    E.composer.hidden = true;
   }
 
   function renderHead() {
     E.peerName.textContent = (S.peer && S.peer.username) || '—';
     E.meMini.textContent = t('chat.you') + ' · ' + ((S.me && S.me.username) || '');
-    setStatus(S.online ? t('chat.status.online') : t('chat.status.offline'));
+    setOnline(S.online);
   }
 
   function setStatus(text) {
@@ -216,10 +227,12 @@
   }
 
   function setOnline(online) {
-    S.online = online;
     if (!S.allowed) return;
-    E.pulse.classList.toggle('on', !!online);
-    setStatus(online ? t('chat.status.online') : t('chat.status.offline'));
+    S.online = typeof online === 'boolean' ? online : null;
+    E.pulse.hidden = S.online === null;
+    E.pulse.classList.toggle('on', S.online === true);
+    setStatus(t(S.online === null ? 'chat.status.unknown' :
+      S.online ? 'chat.status.online' : 'chat.status.offline'));
   }
 
   // ── 消息：读 ────────────────────────────────────────────────────────────
@@ -279,6 +292,10 @@
 
   // ── 消息：渲染 ──────────────────────────────────────────────────────────
   function renderAll() {
+    if (!S.allowed) {
+      if (S.gateStatus !== null) renderGate();
+      return;
+    }
     renderHead();
     renderThread();
     renderPending();
@@ -643,7 +660,7 @@
     es.addEventListener('hello', function () { stopPolling(); });
     es.addEventListener('presence', function (ev) {
       var info = parseEvent(ev);
-      setOnline(!!(info && info.online));
+      setOnline(info && typeof info === 'object' ? info.online : null);
     });
     es.addEventListener('message', function (ev) {
       var msg = parseEvent(ev);
@@ -662,7 +679,7 @@
     es.addEventListener('read', function (ev) { applyRead(parseEvent(ev)); });
     es.addEventListener('typing', function (ev) { showTyping(parseEvent(ev)); });
     es.onerror = function () {
-      setOnline(false);
+      setOnline(null);
       startPolling();
       // EventSource 会自己重连；这里只在用户手动刷新前保持轮询兜底
     };
