@@ -1,32 +1,8 @@
 // Only loaded on an article after the account is known. No comment text goes into storage.
 import {verification} from '/assets/verification.js?v=17d824d9c23e';
 
-// Only remove the sent prefix when every intervening edit stayed after it.
-// Replacing the whole field with text starting the same way is a new draft.
-function trackSubmission(text) {
-  const original=text.value;
-  let untouchedPrefix=true;
-  function before(event) {
-    if (text.selectionStart<original.length || event.inputType?.startsWith('history'))
-      untouchedPrefix=false;
-  }
-  function after() {
-    if (!text.value.startsWith(original)) untouchedPrefix=false;
-  }
-  text.addEventListener('beforeinput',before);
-  text.addEventListener('input',after);
-  return {
-    confirm() {
-      if (untouchedPrefix && text.value===original) text.value='';
-      else if (untouchedPrefix && text.value.length>original.length && text.value.startsWith(original))
-        text.setRangeText('',0,original.length,'preserve');
-    },
-    dispose() {
-      text.removeEventListener('beforeinput',before);
-      text.removeEventListener('input',after);
-    }
-  };
-}
+import {trackSubmission} from '/assets/submitted-text.js?v=dce66051cc24';
+
 const normalized=value=>value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,'')
   .replace(/\r\n?/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
 
@@ -103,8 +79,7 @@ export function mountCommentForm(container,{el,user,identify,loginUrl,slug,post,
       if (comment?.id!==attempt.requestId || comment.body!==normalized(body))
         return note('blog.commentUnknown');
       pending.delete(key);
-      if (composing) await new Promise(resolve=>text.addEventListener('compositionend',resolve,{once:true}));
-      edits.confirm();
+      await edits.confirm();
       note(text.value?'blog.commentLater':'site.copy.49e9dbee1fa2','ok');
       reload();
     } catch {

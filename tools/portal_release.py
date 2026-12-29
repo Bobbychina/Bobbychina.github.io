@@ -156,6 +156,7 @@ def pack(root, filename, version):
     check_hosted(data)
     check_versions(data)
     dependencies = {
+        'assets/submitted-text.js': ('assets/comment-form.js','assets/chat.js'),
         'assets/comment-form.js': ('assets/blog.js',),
         'assets/reader.css': ('assets/blog.js',),
         'assets/article-viewer.js': ('assets/blog.js',),

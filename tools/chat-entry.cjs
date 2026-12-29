@@ -3,6 +3,18 @@ const assert=require('node:assert/strict');
 const {base,visit,run}=require('./portal-fixture.cjs');
 
 run(async browser=>{
+  for (const mode of ['missing','throws']) {
+    const {page:p,close}=await visit(browser,{},u=>{
+      if (u.pathname==='/api/chat/access')return {json:{allowed:true,me:{id:'me'},peer:{id:'peer'},online:true}};
+      if (u.pathname==='/api/chat/messages')return false;
+    });
+    await p.addInitScript(mode=>{window.EventSource=mode==='missing'?undefined:class { constructor(){throw Error('unavailable');} };},mode);
+    await p.goto(base+'/chat/?lang=en');
+    await p.waitForSelector('#composer');
+    assert.match(await p.innerText('#statusText'),/unknown/);
+    assert.ok(await p.isHidden('#pulse'));
+    await close();
+  }
   for(const width of [360,1280]) {
     let status=401;
     const {page:p,close}=await visit(browser,{viewport:{width,height:800}},u=>{

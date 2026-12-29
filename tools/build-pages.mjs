@@ -142,10 +142,10 @@ const engine = replaceOne(text('i18n/i18n.js'), /var VER = '[^']+';/, `var VER =
 update(resolve(root,'i18n/i18n.js'), engine);
 // Stamp nested modules before hashing their callers in the blog manifest.
 function sharedImports(source) {
-  return source.replace(/'(\/(?:assets\/(?:verification|auth-return|comment-form|article-viewer)\.js|assets\/reader\.css|p2p\/pending-files\.js))(?:\?v=[a-f0-9]+)?'/g,
+  return source.replace(/'(\/(?:assets\/(?:verification|auth-return|comment-form|article-viewer|submitted-text)\.js|assets\/reader\.css|p2p\/pending-files\.js))(?:\?v=[a-f0-9]+)?'/g,
     (_,path)=>"'"+path+'?v='+version(text(path.slice(1)))+"'");
 }
-for (const entry of ['assets/comment-form.js','p2p/app.js','assets/blog.js'])
+for (const entry of ['assets/comment-form.js','assets/chat.js','p2p/app.js','assets/blog.js'])
   update(resolve(root,entry),sharedImports(text(entry)));
 // Stamp the lazy logout dependency before hashing its two callers.
 const cookieVersion = version(text('assets/cookie-session.js'));

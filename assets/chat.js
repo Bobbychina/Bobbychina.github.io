@@ -1,3 +1,5 @@
+import {trackSubmission} from '/assets/submitted-text.js?v=dce66051cc24';
+
 /* 站内私线（2026-10-27）
  * ---------------------------------------------------------------------------
  * 只做三件事：拿会话（/api/chat/access）→ 渲染纸条 → 收发。
@@ -28,7 +30,7 @@
     pollTimer: null,
     coalesce: null,
     pendingFile: null,
-    textRevision: 0,
+    composing: false,
     linkRevision: 0,
     typingTimer: null,
     lastTypingAt: 0,
@@ -118,10 +120,11 @@
         sendCurrent();
       }
     });
-    ['input', 'compositionstart'].forEach(function (type) {
-      E.input.addEventListener(type, function () { S.textRevision++; });
-      E.linkInput.addEventListener(type, function () { S.linkRevision++; });
+    [E.input, E.linkInput].forEach(function (field) {
+      field.addEventListener('compositionstart', function () { S.composing = true; });
+      field.addEventListener('compositionend', function () { S.composing = false; });
     });
+    E.linkInput.addEventListener('input', function () { S.linkRevision++; });
     E.input.addEventListener('input', function () { autoGrow(); maybeTyping(); });
     E.input.addEventListener('paste', onPaste);
 
@@ -491,10 +494,13 @@
   }
 
   // ── 发消息 ──────────────────────────────────────────────────────────────
-  // A receipt only owns fields that still belong to the submitted draft. The
-  // edit counters also distinguish clearing and retyping the same text.
+  // Use the server's caption normalization for both request and receipt.
+  function caption() {
+    return E.input.value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim();
+  }
+
   function sendCurrent() {
-    var text = E.input.value.trim();
+    var text = caption();
     if (S.pendingFile) {
       if (S.pendingFile.attachmentId) sendMessage({ kind: 'file', attachmentId: S.pendingFile.attachmentId, text: text || undefined });
     } else if (text) sendMessage({ kind: 'text', text: text });
@@ -504,7 +510,7 @@
     var raw = E.linkInput.value.trim();
     if (!raw) { E.linkInput.focus(); return; }
     if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
-    sendMessage({ kind: 'link', linkUrl: raw, text: E.input.value.trim() || undefined });
+    sendMessage({ kind: 'link', linkUrl: raw, text: caption() || undefined });
   }
 
   function matchesReceipt(msg, sent) {
@@ -518,8 +524,8 @@
   }
 
   async function sendMessage(payload) {
-    if (!S.allowed || E.send.disabled) return;
-    var revision = S.textRevision, linkRevision = S.linkRevision;
+    if (!S.allowed || E.send.disabled || S.composing) return;
+    var edits = trackSubmission(E.input), linkRevision = S.linkRevision;
     var file = S.pendingFile;
     E.send.disabled = E.linkSend.disabled = true;
     E.composer.setAttribute('aria-busy', 'true');
@@ -531,11 +537,8 @@
         showComposerMsg(t(uncertain ? 'chat.error.uncertain' : r.status === 429 ? 'chat.error.tooFast' : 'chat.error.send'));
         return;
       }
-      var edited = revision !== S.textRevision;
-      if (!edited) {
-        E.input.value = '';
-        autoGrow();
-      }
+      await edits.confirm();
+      autoGrow();
       if (payload.kind === 'link' && linkRevision === S.linkRevision) {
         E.linkInput.value = '';
         toggleLink(false);
@@ -547,9 +550,10 @@
       mergeIncoming(msg);
       renderThread();
       scrollToBottom(true);
-      if (edited || (payload.kind === 'link' && linkRevision !== S.linkRevision)) showComposerMsg(t('chat.keptEdits'), true);
+      if (E.input.value || (payload.kind === 'link' && linkRevision !== S.linkRevision)) showComposerMsg(t('chat.keptEdits'), true);
       else showComposerMsg('');
     } finally {
+      edits.dispose();
       E.send.disabled = E.linkSend.disabled = false;
       E.composer.removeAttribute('aria-busy');
     }
@@ -693,7 +697,6 @@
     es.addEventListener('read', function (ev) { applyRead(parseEvent(ev)); });
     es.addEventListener('typing', function (ev) { showTyping(parseEvent(ev)); });
     es.onerror = function () {
-      setOnline(null);
       startPolling();
       // EventSource 会自己重连；这里只在用户手动刷新前保持轮询兜底
     };
@@ -704,6 +707,8 @@
   }
 
   function startPolling() {
+    // Polling only returns messages, never presence.
+    setOnline(null);
     if (S.pollTimer) return;
     S.pollTimer = setInterval(pollOnce, POLL_MS);
   }
@@ -803,7 +808,6 @@
   }
 
   function insertAtCaret(text) {
-    S.textRevision++;
     var el = E.input;
     var start = typeof el.selectionStart === 'number' ? el.selectionStart : el.value.length;
     var end = typeof el.selectionEnd === 'number' ? el.selectionEnd : el.value.length;
@@ -811,7 +815,7 @@
     var pos = start + text.length;
     try { el.setSelectionRange(pos, pos); } catch (e) { /* 老浏览器忽略 */ }
     el.focus();
-    autoGrow();
+    el.dispatchEvent(new Event('input', {bubbles:true}));
   }
 
   // ── 链接行 ──────────────────────────────────────────────────────────────

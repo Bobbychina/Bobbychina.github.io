@@ -138,7 +138,7 @@
         return;
       }
       if (!user.id) throw Error('Invalid account');
-      const {mountCommentForm}=await import('/assets/comment-form.js?v=a6684abb98db');
+      const {mountCommentForm}=await import('/assets/comment-form.js?v=9f5f2bd6bf08');
       mountCommentForm(holder,{el,user,identify,loginUrl,slug,reload,
         post:payload=>postJSON(API+'/comments',payload)});
     } catch {

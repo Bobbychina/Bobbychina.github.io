@@ -275,7 +275,7 @@ def main():
             raise ValueError('invalid hosted project')
         ROUTES[f'/hosted/{slug}/'] = f'hosted/{slug}/index.html'
     # Restored versions may predate one or more shared modules.
-    for asset in ('assets/comment-form.js', 'assets/verification.js', 'assets/auth-return.js',
+    for asset in ('assets/chat.js', 'assets/submitted-text.js', 'assets/comment-form.js', 'assets/verification.js', 'assets/auth-return.js',
                   'assets/reader.css', 'assets/article-viewer.js', 'p2p/app.js', 'p2p/pending-files.js'):
         if not args.restored or (root/asset).is_file():
             ROUTES['/'+asset]=asset
