@@ -115,19 +115,21 @@ async function check(browser,width,lang) {
       pending.shift()(await render('New'));
       await read;
       const first=R.Online.board[0].name;
-      const wrong=send();
-      pending.shift()(new Response(JSON.stringify({ok:true,track:'other-track',list:[{name:'Wrong',lap:92000}]})));
+      const wrong=R.onlineAfterRace();
+      pending.shift()(new Response(JSON.stringify({ok:true,rank:9,best:{lap:42000},track:'other-track',list:[{name:'Wrong',lap:92000}]})));
       await wrong;
       const second=R.Online.board[0].name;
+      const unconfirmed=!!document.querySelector('#btnResLbRetry') && R.Online.lastRank===0 &&
+        !document.querySelector('#resLb').textContent.includes('42');
       const before=R.onlineFetchBoard(), after=send();
       pending.pop()(await render('Latest'));
       await after;
       pending.pop()(await render('Late'));
       await before;
-      return [first,second,R.Online.board[0].name];
+      return [first,second,R.Online.board[0].name,unconfirmed];
     } finally {window.fetch=original;}
   });
-  assert.deepEqual(winners,['New','New','Latest']);
+  assert.deepEqual(winners,['New','New','Latest',true]);
   await close();
   console.log('PASS',width,lang,'error/empty/scores/offline/invalid/late, form, close/reload/key and one upload retry');
 }

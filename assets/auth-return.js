@@ -33,7 +33,8 @@ export function returnPath(kind) {
   for (const el of document.querySelectorAll('.card a[href="/login/"],.card a[href="/register/"]'))
     el.href=link(el.getAttribute('href'));
   const subtitle=document.querySelector('.card .sub');
-  if (!kind && subtitle && next!=='/' && !next.startsWith('/api/')) {
+  const canResume=next!=='/' && (!next.startsWith('/api/') || next===marketReturn);
+  if (!kind && subtitle && canResume) {
     const key=next.startsWith('/posts/') && next.endsWith('#comments')?'auth.backToComments':
       next==='/games/tank-arena/#lab'?'auth.backToLab':next.startsWith('/resources/')?'auth.backToResources':'auth.backToPage';
     I18N.bind(subtitle,'textContent',()=>I18N.t(key));
@@ -48,5 +49,5 @@ export function returnPath(kind) {
   function finish() {
     try { sessionStorage.removeItem('auth.return.'+kind); } catch {}
   }
-  return {next,link,remember,finish};
+  return {next,link,remember,finish,canResume};
 }

@@ -932,6 +932,7 @@ I18N.define("zh-TW", {
   "blog.photoFit": "適應螢幕",
   "blog.photoUnavailable": "暫時無法載入這張圖片",
   "racing.panel.empty": "這條賽道還沒有成績",
+  "racing.panel.unconfirmed": "未能確認這條賽道的成績",
   "blog.comments": "留言",
   "blog.commentHint": "登入網站帳號後即可留言（一個帳號適用全站）。",
   "blog.toc": "目錄",

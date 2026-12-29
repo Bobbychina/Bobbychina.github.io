@@ -63,7 +63,9 @@ async function test(browser,width,lang){
   await p.click('#verify-retry');
   await p.click('#btn');
   await p.waitForSelector('#mailhint');
-  assert.equal(await p.locator('#mailhint a').getAttribute('href'),dest);
+  const resume=p.locator('#mailhint a');
+  assert(await resume.isVisible(),'original registration tab must show the return link');
+  assert.equal(await resume.getAttribute('href'),dest);
   const waitForMail=async flow=>p.evaluate(flow=>{
     const key='auth.return.'+flow;
     const handoff=JSON.parse(sessionStorage.getItem(key));

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script src="/i18n/i18n.js?v=12a1379114e2"></script>
+<script src="/i18n/i18n.js?v=3c26cbe69fb1"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>极速椭圆 · 3D 飞车竞速</title>
@@ -7179,9 +7179,13 @@ function onlineBoardReady() {
   return Online.state === 'ok' && Online.boardTrack === onlineTrackId();
 }
 
+function sameScoreBoard(data, boardKey) {
+  return data && (data.game === undefined || data.game === Online.GAME) &&
+    (data.track === undefined || data.track === boardKey);
+}
+
 function validScoreList(data, boardKey) {
-  return data && data.ok !== false && (!data.game || data.game === Online.GAME) &&
-    (!data.track || data.track === boardKey) && Array.isArray(data.list) &&
+  return sameScoreBoard(data,boardKey) && data.ok !== false && Array.isArray(data.list) &&
     data.list.every(row => row && typeof row.name === 'string' && Number.isFinite(row.lap) && row.lap > 0);
 }
 
@@ -7233,6 +7237,11 @@ async function onlineSubmit(run) {
   });
   const r = await onlineReq('/api/score', { method: 'POST', body: body }, true);
   if (tid !== onlineTrackId()) return r;
+  if (r.ok && r.data?.ok && !sameScoreBoard(r.data,boardKey)) {
+    Online.lastRank = 0;
+    Online.lastSubmit = siteText('racing.panel.unconfirmed','未能确认这条赛道的成绩');
+    return { ok:false, err:Online.lastSubmit };
+  }
   if (r.ok && r.data && r.data.ok) {
     Online.lastRank = r.data.rank || 0;
     if (requestId > Online.boardRequest && validScoreList(r.data,boardKey)) {
