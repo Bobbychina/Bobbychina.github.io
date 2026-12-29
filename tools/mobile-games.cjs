@@ -111,6 +111,14 @@ async function inspect(browser,width,height,lang){
       await p.waitForFunction(()=>window.VS.Game.current.state!=='playing');
       assert(await p.locator('#pauseRestartBtn').isVisible());
       assert.equal(await p.locator('#pauseRestartBtn').innerText(),'重新開始');
+      const pause=p.locator('#pauseInfo');
+      const traditional=await pause.innerText();
+      assert.match(traditional,/^存活 .+ · 擊殺 \d+ · 等級 \d+$/);
+      await p.evaluate(()=>I18N.set('en'));
+      await p.waitForFunction(()=>I18N.current()==='en');
+      const english=await pause.innerText();
+      assert.match(english,/^Survived .+ · Kills \d+ · Level \d+$/);
+      assert.deepEqual(english.match(/\d+/g),traditional.match(/\d+/g));
     }
     console.log('CHECK',width,height,lang,'failures',failures.length,JSON.stringify(failures.slice(0,3)));
     assert.deepEqual(errors,[]);

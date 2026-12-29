@@ -539,7 +539,13 @@
 
     showPause: function (info, game) {
       if (!dom) return;
-      if (dom.pauseInfo) dom.pauseInfo.textContent = info || '';
+      if (dom.pauseInfo) {
+        const { time, kills, level } = info;
+        VS.CampText.bind(dom.pauseInfo,
+          '存活 ' + time + ' · 击杀 ' + kills + ' · 等级 ' + level,
+          '存活 ' + time + ' · 擊殺 ' + kills + ' · 等級 ' + level,
+          'Survived ' + time + ' · Kills ' + kills + ' · Level ' + level);
+      }
       if (dom.endEndlessBtn) dom.endEndlessBtn.hidden = !game || game.mode !== 'endless';
       show(dom.panelPause);
     },

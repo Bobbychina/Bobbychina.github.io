@@ -768,11 +768,9 @@
       if (game.state !== STATE.PLAYING) return false;
       game.state = STATE.PAUSED;
       if (game.deps.panels) {
-        game.deps.panels.showPause(
-          '存活 ' + U.formatTime(game.time) +
-          ' · 击杀 ' + game.player.kills +
-          ' · 等级 ' + game.player.level, game
-        );
+        game.deps.panels.showPause({
+          time: U.formatTime(game.time), kills: game.player.kills, level: game.player.level
+        }, game);
       }
       return true;
     },

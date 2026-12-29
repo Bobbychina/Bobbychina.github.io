@@ -103,6 +103,25 @@ async function context(options = {}) {
   });
   return ctx;
 }
+// Select the final options, including entries registered by expansion scripts.
+async function equipmentCopy(page) {
+  const rows = {};
+  for (const [choice, description] of [['#startHunter', '#hunterDesc'], ['#startWeapon', '#starterDesc']]) {
+    const select = page.locator(choice);
+    const previous = await select.inputValue();
+    const values = await select.locator('option').evaluateAll(options => options.map(o => o.value));
+    for (const id of values) {
+      await select.selectOption(id);
+      const name = await select.locator('option:checked').innerText();
+      const detail = await page.locator(description).innerText();
+      assert.ok(name && detail, id);
+      rows[id] = {name, detail};
+    }
+    await select.selectOption(previous);
+  }
+  return rows;
+}
+
 async function leftovers(page) {
   return page.evaluate(() => {
     const out = [];
@@ -266,6 +285,9 @@ try {
       await page.waitForFunction(() => !document.getElementById('startBtn').disabled);
       assert.equal(await guide.innerText(), 'Hunter guide · Controls and rules');
       assert.equal(await start.innerText(), 'Start expedition');
+      const english = await equipmentCopy(page);
+      assert.ok(english.sickle && english.prism && english.warden);
+      for (const {name, detail} of Object.values(english)) assert.doesNotMatch(name + detail, /\p{Script=Han}/u);
       await page.selectOption('#startHunter', 'warden');
       await page.selectOption('#startWeapon', 'meteor');
       await page.selectOption('#startMode', 'endless');
@@ -281,6 +303,19 @@ try {
       assert.equal(await page.locator('#startHunter option:checked').innerText(), '守燈人');
       assert.match(await page.locator('#startWeapon option:checked').innerText(), /隕星術/);
       assert.match(await page.locator('#starterDesc').innerText(), /預警/);
+      const traditional = await equipmentCopy(page);
+      assert.deepEqual(Object.keys(traditional), Object.keys(english));
+      assert.match(traditional.sickle.name, /回魂鐮/);
+      const originals = await page.evaluate(() => {
+        const { HUNTERS, WEAPONS, START_WEAPONS } = VS.Config;
+        return Object.fromEntries([...Object.entries(HUNTERS), ...START_WEAPONS.map(id => [id, WEAPONS[id]])]
+          .map(([id, entry]) => [id, entry.desc]));
+      });
+      assert.deepEqual(Object.keys(traditional).sort(), Object.keys(originals).sort());
+      for (const [id, row] of Object.entries(traditional)) {
+        assert.match(row.detail, /\p{Script=Han}/u);
+        assert.notEqual(row.detail, originals[id], id + ' still uses the unlocalized description');
+      }
       await page.selectOption('#startMode', 'campaign');
       assert.equal(await start.innerText(), '進入遠征');
       await guide.click();
