@@ -17,9 +17,9 @@
       <aside class="intro"><h1>相隔千里<br>一招相逢<span class="seal">墨</span></h1>
         <canvas class="duel-scene" id="duel-scene" width="1080" height="378" aria-hidden="true"></canvas>
         <p>把邀请链接发给朋友，一同上场。<br>房主可选单局、三局两胜或五局三胜。</p>
-        <div class="rules"><span>五位行者</span><span>180 秒一局</span><span>统一 Lv.1</span></div></aside>
+        <div class="rules"><span>七位行者</span><span>180 秒一局</span><span>统一 Lv.1</span></div></aside>
       <div class="entry">
-        <div class="identity"><label>你的称呼<input id="player-name" maxlength="12" value="行者" autocomplete="nickname"></label><label>出战角色<select id="character"><option value="nameless">无名</option><option value="panshan">磐山</option><option value="mingxiao">鸣霄</option><option value="duchuan">渡川</option><option value="tingyu">听雨</option></select></label></div>
+        <div class="identity"><label>你的称呼<input id="player-name" maxlength="12" value="行者" autocomplete="nickname"></label><label>出战角色<select id="character"><option value="nameless">无名</option><option value="panshan">磐山</option><option value="mingxiao">鸣霄</option><option value="duchuan">渡川</option><option value="tingyu">听雨</option><option value="yanhui">雁回</option><option value="zhaoxue">照雪</option></select></label></div>
         <p id="styleHint" aria-live="polite" class="style-hint" hidden></p><div class="entry-action"><span class="step">壹</span><div><h2>开一场论剑</h2><p>创建房间，把房间码发给朋友。</p><button id="create" class="primary">创建房间</button></div></div>
         <form id="join-form" class="entry-action"><span class="step">贰</span><div><h2>赴朋友之约</h2><label for="room-code">10 位房间码</label><div class="join-row"><input id="room-code" maxlength="24" placeholder="例如 7H3KP 9A2MX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="join" type="submit">加入房间</button></div></div></form>
         <button id="cancel-connect" class="retry" hidden>取消连接</button>
@@ -76,9 +76,9 @@
   </main>
   <script src="../chapters.js"></script>
   <script src="../landscape.js"></script>
-  <script src="../src/river-combat.js?v=20261224"></script>
-  <script src="../src/river-motion.js?v=20261225"></script>
-  <script src="../src/river-art.js?v=20261225"></script>
+  <script src="../src/river-combat.js?v=20261229-snow"></script>
+  <script src="../src/river-motion.js?v=20261229-snow"></script>
+  <script src="../src/river-art.js?v=20261229-snow"></script>
   <script src="../art.js?v=20261224"></script>
   <script src="game-data.js"></script>
   <script src="vendor/peerjs.min.js"></script>

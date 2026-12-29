@@ -130,6 +130,22 @@ main{max-width:1360px}
   #room .room-actions{gap:8px}
   #room .room-actions button{padding-inline:6px}
 }
+/* On touch laptops and tablets keep the controls, round, and both health
+   bars in view without scrolling when the player taps a skill. */
+@media(pointer:coarse) and (min-width:751px) and (min-height:541px){
+  #battle{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
+  #battle :is(.scoreboard,.arena){grid-column:1/-1}
+  #battle .arena{width:min(100%,calc((100dvh - 216px) * 16 / 9))}
+  #battle .touch{grid-area:3/1;justify-content:flex-start;gap:6px;margin:6px 0 0}
+  #battle .touch button{min-width:44px;min-height:44px}
+  #battle .battle-footer{grid-area:3/2;gap:10px;align-self:center;padding:6px 0 0}
+  #battle .battle-footer p{display:none}
+}
+@media(pointer:coarse) and (min-width:751px) and (max-width:900px) and (min-height:541px){
+  #room:has(#battle:not([hidden])) .room-bar{gap:9px}
+  #room:has(#battle:not([hidden])) #invite-code{font-size:16px;letter-spacing:1px}
+  #room:has(#battle:not([hidden])) .room-actions button{font-size:12px;padding-inline:8px}
+}
 @media (prefers-reduced-motion:reduce){button{transition:none}}
 
 

@@ -5,6 +5,8 @@
   const {moves}=root.InkRiverCombat;
   const {sin,cos,PI}=Math;
   const TAU=2*PI;
+  // The arrow covers its lane in the last 44 ms before the damage beat.
+  const shotLead=.044;
   const clamp=x=>Math.min(1,Math.max(0,x));
   const ease=x=>{const u=clamp(x);return u*u*(3-2*u);};
   const lerp=(a,b,f)=>a+(b-a)*f;
@@ -15,7 +17,7 @@
     const pose={};
     for(const key in to) {
       const delta=to[key]-from[key];
-      pose[key]=from[key]+f*(key==='angle'||key==='roll'||key==='spin'?wrap(delta):delta);
+      pose[key]=from[key]+f*(key==='angle'||key==='offAngle'||key==='roll'||key==='spin'?wrap(delta):delta);
     }
     return pose;
   }
@@ -27,7 +29,7 @@
       handX:pole?12:13,handY:(pole?-42:-47)-breath*.88,
       offX:-13,offY:-40+breath,flow:0,
       angle:(pole?-.86:-1.9)+sin(time*1.9)*.035,grip:pole?99:62,
-      open:1,flight:0,spin:0,force:0,sweep:0
+      open:1,flight:0,spin:0,force:0,sweep:0,draw:0,string:11,shaft:0,offAngle:2.81,offLead:0
     };
   }
 
@@ -88,7 +90,11 @@
     dca:[-.34,.48,.96], dcb:[.8,-.41,-1.13],
     ty1:[-1.89,-.56,.22], ty2:[.24,-.22,-1.17], ty3:[-1.38,-.42,.25],
     ty4:[.32,-.16,-.67], tya:[-1.82,.17,.94], tyb:[.84,-.45,-1.28],
-    tyGuard:[-.13,-.06,-.29], tyCast:[-1.92,-.38,-.68]
+    tyGuard:[-.13,-.06,-.29], tyCast:[-1.92,-.38,-.68],
+    yh1:[-.35,-.055,.05], yh2:[.23,.052,-.078], yh3:[-.33,-.055,.14],
+    yha:[-.08,.22,.35], yhb:[.52,.38,.24],
+    zx1:[-1.53,-.34,.42], zx2:[.66,.17,-1.1], zx3:[-1.7,-.28,.75],
+    zx4:[.82,-.29,-1.58], zxa:[-.81,.36,1.19], zxb:[1.08,.12,-1.16]
   };
   function arc(action,i,last) {
     switch(action) {
@@ -96,11 +102,82 @@
       case 'dcRush': return i===0?[-.62,-.04,.06]:[.1,-.12,-.21];
       case 'dcFlood': return last?[-.95,-.04,.08]:cuts[i%2?'dc2':'dc3'];
       case 'tyRain': return last?[-1.78,-.16,-.51]:cuts[i%2?'ty2':'ty3'];
+      case 'yhLift': return i?[.16,-.48,-.31]:[.84,-.09,-1.06];
+      case 'yhRetreat': return i?cuts.yh3:cuts.yh1;
+      case 'yhSky': return last?[-.52,-.02,.18]:i%2?[-.61,-.43,-.71]:[-.93,-.68,-.47];
+      case 'zxGather': return last?cuts.zx4:i?cuts.zx3:cuts.zx2;
+      case 'zxCross': return i?[.86,2.91,3.83]:cuts.zx1;
+      case 'zxMoon': return last?cuts.zx4:cuts[i%2?'zx2':'zx1'];
       default: return cuts[action];
     }
   }
 
-  function strike(q,action,move,t,pole) {
+  // The bow hand stays extended through the loose. The other wrist follows
+  // the string back to the cheek and only releases it as the shaft departs.
+  function bowShot(q,action,move,t,force,load,angle,recovery) {
+    const aim=ease(t/.078)*recovery;
+    let draw=0, hand=0, flick=0;
+    move.beats.forEach(([at],i)=>{
+      if(action==='yhLift'&&!i)return;
+      const start=i?move.beats[i-1][0]+.076:0;
+      const loose=at-shotLead, since=t-loose;
+      const tension=ease((t-start)/(loose-start));
+      draw+=tension*(1-ease(since/.041));
+      if(since<0&&t>start)q.shaft=clamp(tension*4);
+      // The release hand continues briefly past the cheek while the
+      // string springs back. It must never float behind a loaded arrow.
+      hand+=tension*(23+5*ease(since/.04))*(1-ease((since-.039)/.081));
+      if(since>0)flick+=sin(102*since)*2.8*ease(since/.042)*(1-ease(since/.12));
+    });
+    const retreat=action==='yhRetreat'?ease(t/.11)*(1-ease((t-.37)/.31)):0;
+    const lift=action==='yhLift'?sin(PI*clamp((t-.06)/.27)):0;
+    q.shaft*=ease((aim-.72)/.28)*(1-lift);
+    q.draw=draw;
+    q.string=11+23*draw-flick;
+    q.angle=lerp(q.angle,angle,recovery);
+    q.lean=q.lean*.65-.21*draw-.4*retreat+.2*lift;
+    q.hip+=3*force-5*retreat-2*load;
+    q.height+=1.4*draw-5*lift-3*retreat;
+    q.handX=lerp(q.handX,23+1.5*draw+5*force-6*retreat,aim);
+    q.handY=lerp(q.handY,-52+8*sin(q.angle)+2*force+5*retreat,aim)-6*lift;
+    const pull=11+hand;
+    const follow=aim*(1-lift);
+    q.offX=lerp(q.offX,q.handX-pull*cos(q.angle),follow);
+    q.offY=lerp(q.offY,q.handY-pull*sin(q.angle),follow);
+    q.flow+=.58*aim+.52*retreat;
+    if(!move.air){
+      q.frontX+=4*aim+6*retreat;
+      q.backX-=3*draw+8*retreat;
+      q.frontY-=9*retreat;
+    }
+  }
+  function ringCut(q,action,t,load,extension) {
+    const left=action==='zx2'||action==='zx4'||action==='zxb';
+    const cross=action==='zxCross'?ease((t-.22)/.19)*(1-ease((t-.54)/.235)):0;
+    const gather=action==='zxGather'?sin(PI*clamp(t/.76)):0;
+    // Pass the lead to the far wrist before contact. Ease it back to
+    // guard after the edge has cleared the opponent.
+    let reach=0;
+    if(left) {
+      const move=moves[action], hit=move.hit[0];
+      reach=ease(t/(hit*.94))*(1-ease((t-hit-.042)/(move.dur-hit-.042)));
+    }
+    q.offLead=reach;
+    q.offAngle=lerp(q.offAngle+load*.76-extension*1.12-cross*.74,q.angle,reach);
+    q.angle=lerp(q.angle,.41,reach);
+    q.offX+=43*reach-9*extension-12*cross;
+    q.offY+=8*extension-14*reach-9*cross;
+    q.handX-=26*reach+21*cross;
+    q.handY+=8*reach-5*cross;
+    q.lean+=.16*reach-.89*cross-.17*gather;
+    q.hip-=8*cross;
+    q.height-=4*gather+4*cross;
+    q.frontX+=6*cross;
+    q.backX-=7*cross;
+    q.spin=TAU*gather;
+  }
+
+  function strike(q,action,move,t,pole,id) {
     const beats=move.beats, last=beats.length-1;
     // Transition through both sides of a repeated strike. Never switch
     // the active angle or the strength by selecting the nearest beat.
@@ -126,6 +203,7 @@
     const extension=force*(move.finisher||move.ultimate?1.22:1);
     q.force=force;
     q.sweep=sweep;
+    if(id==='yanhui')return bowShot(q,action,move,t,force,load,angle,recovery);
     q.angle=lerp(q.angle,angle,recovery);
     q.lean+=.39*extension-.21*load;
     q.hip+=6*extension-4*load;
@@ -139,7 +217,9 @@
       q.frontX+=8*extension+load;
       q.backX-=6*extension+4*load;
     }
-    if(pole){
+    if(id==='zhaoxue') {
+      ringCut(q,action,t,load,extension);
+    } else if(pole){
       q.grip+=10*recovery+19*extension-7*load;
       if(action==='dcLift') {
         const lift=sin(PI*clamp((t-.14)/.48));
@@ -178,7 +258,17 @@
     const q=rest(pole,time), move=moves[action];
     if(action==='run') run(q,p,pole);
     if(action==='air'||move?.air||action==='hurtAir'||action==='dive') airborne(q,p,pole);
-    if(move) strike(q,action,move,t,pole);
+    if(p.character==='yanhui'){
+      q.angle+=2.31+.71*q.flow;
+      q.handX+=6;q.handY+=2;q.offY+=3;
+      q.offX-=4;
+    } else if(p.character==='zhaoxue') {
+      q.angle+=1.98+.45*q.flow;
+      q.offAngle=2.84+.19*sin(time*3)-.4*q.flow;
+      q.height-=1.4; q.offY+=3;
+      q.handX+=5;q.handY+=3;q.lean+=.075;
+    }
+    if(move) strike(q,action,move,t,pole,p.character);
     if(action==='dash') {
       const lunge=1-ease((t-.08)/.16);
       q.lean+=.89*lunge; q.height-=12*lunge; q.flow=1.28*lunge;
@@ -215,7 +305,7 @@
   function reverse(q) {
     return {...q,hip:-q.hip,lean:-q.lean,head:-q.head,roll:-q.roll,
       handX:-q.handX,offX:-q.offX,frontX:-q.frontX,backX:-q.backX,
-      angle:-PI-q.angle,spin:-q.spin};
+      angle:-PI-q.angle,offAngle:-PI-q.offAngle,spin:-q.spin};
   }
   function pose(p,time,transient=false) {
     const next=target(p,time);
@@ -268,5 +358,5 @@
       view.x=Math.max(60,Math.min(1220,view.x+packet.facing*step));
     }
   }
-  Object.defineProperty(root,'InkRiverMotion',{value:Object.freeze({pose,project})});
+  Object.defineProperty(root,'InkRiverMotion',{value:Object.freeze({pose,project,shotLead})});
 })(globalThis);

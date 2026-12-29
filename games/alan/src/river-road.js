@@ -1,8 +1,9 @@
-/* 第二卷「逆水寻灯」. Every route specifies its own platforms, fights and late boss strings. */
+/* Shared route builder for the second and third volumes. */
 (function(root) {
   'use strict';
-  const terrain=[3,1,4,5,7,4,6,5,3];
-  const titles=['追影山河','逆水寻灯'];
+  const snow=typeof module==='object'&&module.exports?require('./snow-pass.js'):root.InkSnowPass;
+  const terrain=[3,1,4,5,7,4,6,5,3,...snow.routes.map(r=>r.terrain)];
+  const titles=['追影山河','逆水寻灯','雪岭回书'];
   const stageNames='一二三四五六七八九';
   const number=id=>'第'+stageNames[id%9]+'关';
   const types={石:'rock',桥:'bridge',檐:'roof',岭:'ridge'};
@@ -119,26 +120,36 @@
         damage:type==='风'?0:13+(id>4?2:0),push:dir*165,phase};
     });
     return {title:r.title,enemy:r.enemy,scene:r.scene,hp:r.hp,width:r.width,bossAt,bossX:r.width-565,
-      intro:r.intro,outro:r.outro,objective:r.objective,description:r.description,reward:r.title+' · '+(id===8?'万灯已归':'水路已开'),
+      intro:r.intro,outro:r.outro,objective:r.objective,description:r.description,reward:r.title+' · '+(id===8?'万灯已归':id===17?'春信已至':id>8?'驿路已通':'水路已开'),
+      ...(r.signals?{signals:r.signals,volley:r.volley}:{}),
       platforms,waves,gates,checkpoints,hazards,bossPlan:plan(r.opening),turn:r.turn.map(plan),
       last:r.last?.map(plan),finalBoss:!!r.last,advice:r.advice};
   }
-  const levels=routes.map(build);
-  const rewards=[300,320,350,340,350,380,390,410,520].map((first,i)=>({first,repeat:60+i*3}));
-  const gems=[100,110,130,125,140,155,155,170,210].map((first,i)=>({first,repeat:10+Math.floor(i/2)}));
+  const levels=[...routes,...snow.routes].map(build);
+  const rewards=[300,320,350,340,350,380,390,410,520,360,365,400,390,415,425,450,470,600].map((first,i)=>({first,repeat:60+i*3}));
+  const gems=[100,110,130,125,140,155,155,170,210,130,140,165,155,165,180,185,195,240].map((first,i)=>({first,repeat:10+Math.floor(i/2)}));
   const characters={
     duchuan:{id:'duchuan',name:'渡川',acquisition:'free'},
-    tingyu:{id:'tingyu',name:'听雨',acquisition:'rain-watch'}
+    tingyu:{id:'tingyu',name:'听雨',acquisition:'rain-watch'},
+    yanhui:{id:'yanhui',name:'雁回',acquisition:'free'},
+    zhaoxue:{id:'zhaoxue',name:'照雪',acquisition:'wax-station'}
   };
+  function cleared(save,n) {
+    if(!Array.isArray(save?.cleared))return false;
+    for(let i=0;i<n;i++)if(save.cleared[i]!==true)return false;
+    return true;
+  }
   function owns(save,key) {
-    return key==='duchuan' || (key==='tingyu' && !!save?.cleared && Array.from({length:12},(_,i)=>save.cleared[i]===true).every(Boolean));
+    if(key==='duchuan'||key==='yanhui')return true;
+    return key==='tingyu'?cleared(save,12):key==='zhaoxue'&&cleared(save,21);
   }
   function status(save,id) {
     if (!Number.isInteger(id) || id<9 || id>=9+levels.length) return {state:'unavailable',reason:'尚无此关'};
-    if (save.cleared[id]) return {state:'cleared',reason:'已通关 · 可再次挑战'};
+    if (save.cleared[id] && (id<18||cleared(save,id))) return {state:'cleared',reason:'已通关 · 可再次挑战'};
+    if (id>=18 && !cleared(save,18)) return {state:'locked',reason:'通关前两卷后解锁'};
     if (!save.secondQualified) return {state:'locked',reason:'通关第一卷九关后解锁'};
-    if (id===9 || save.cleared[id-1]) return {state:'available',reason:'首领 · '+levels[id-9].enemy};
-    return {state:'locked',reason:'通关第二卷'+number(id-1)+'后解锁'};
+    if (cleared(save,id)) return {state:'available',reason:'首领 · '+levels[id-9].enemy};
+    return {state:'locked',reason:'通关第'+(id>=18?'三':'二')+'卷'+number(id-1)+'后解锁'};
   }
   function migrate(save,old) {
     const rank=(v,min,max)=>Number.isInteger(v)?Math.min(max,Math.max(min,v)):min;
@@ -147,10 +158,11 @@
       save[id]={heroLevel:rank(data?.heroLevel,1,5),skills:{rise:rank(data?.skills?.rise,0,2),pierce:rank(data?.skills?.pierce,0,2)},ultLevel:rank(data?.ultLevel,0,2)};
     }
     if (owns(save,old.selectedCharacter)) save.selectedCharacter=old.selectedCharacter;
-    save.scroll.selected=old.scroll?.selected===1?1:0;
+    save.scroll.selected=[1,2].includes(old.scroll?.selected)?old.scroll.selected:0;
     return save;
   }
   function install(Game) {
+    snow.install(Game);
     const {choosePlan}=Game.prototype;
     Game.prototype.choosePlan=function(foe) {
       if (!foe.boss || !this.level.turn || !foe.phase2) return choosePlan.call(this,foe);
@@ -162,7 +174,7 @@
       return strings[index].slice();
     };
   }
-  const api={levels,terrain,titles,number,rewards,gems,characters,status,migrate,owns,install};
+  const api={levels,terrain,titles,number,rewards,gems,characters,status,migrate,owns,cleared,install};
   function freeze(value) {
     if (value && typeof value==='object') {Object.values(value).forEach(freeze);Object.freeze(value);}
   }

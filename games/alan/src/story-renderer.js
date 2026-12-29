@@ -230,7 +230,8 @@
     const scale=Math.min(box.width/1280,box.height/720);ctx.translate(box.width/2,box.height*.47);ctx.scale(scale,scale);ctx.translate(-640,-360);
     const t=reducedMotion?2:frame.elapsed,p=reducedMotion?.5:ease(frame.progress),outro=phase==='outro',shot=frame.shot;
     const targets={lamp:[620,432],type:[580,428],ledger:[580,428],ticket:[580,428],tingyu:[625,415],duchuan:[625,415],landscape:[640,350],hero:[355,435],companion:[740,420],boss:[890,418],jade:[585,433],cord:[580,472],mirror:[680,475],bell:[650,388]};
-    const target=targets[shot.focus]||targets.landscape;
+    const north=chapter.id>=18;
+    const target=(north&&globalThis.InkSnowArt.focusTarget(shot.focus))||targets[shot.focus]||targets.landscape;
     let zoom=shot.camera==='close'?1.72:shot.camera==='medium'?1.16:1;
     if(shot.focus==='landscape')zoom=1;
     if (chapter.id===17 && outro) {
@@ -241,7 +242,8 @@
     ctx.save();ctx.translate(640,350);ctx.scale(zoom,zoom);ctx.translate(-target[0]-drift,-target[1]);
     const landscape=backdrop(chapter.id);
     if(landscape)ctx.drawImage(landscape,0,0);else mountains(ctx,chapter.id,t);
-    if (chapter.id>=9) riverScene(ctx,chapter,shot,t,p,outro,character,reducedMotion?(frame.index+.5)/chapter[phase].length:frame.elapsed/frame.total);
+    if (north) globalThis.InkSnowArt.scene(ctx,chapter,shot,t,p,outro,character,figure);
+    else if (chapter.id>=9) riverScene(ctx,chapter,shot,t,p,outro,character,reducedMotion?(frame.index+.5)/chapter[phase].length:frame.elapsed/frame.total);
     else {
     scenery(ctx,chapter.id,t,outro,frame.elapsed/frame.total);
     const firstSeize=chapter.id===0&&phase==='intro'&&shot.action==='seize';

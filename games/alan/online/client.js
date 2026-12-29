@@ -294,6 +294,7 @@
         status('论剑中，请保持游戏页打开。');
         $('arena').tabIndex=0;$('arena').focus({preventScroll:true});
       }
+      if (state==='countdown'||(!prev&&state!=='waiting')) window.scrollTo(0,0);
       if (state==='countdown')status('双方已准备，三秒后开战。');
       if (state==='result')status(series.complete?'整场结束，可换人再战。':'局间休息，双方准备后开始下一局。');
       if (state==='waiting'&&prev?.state==='result')status('已返回备战，房主可调整赛制。');
@@ -302,11 +303,15 @@
       status('赛制已改为'+P.FORMATS[series.bestOf]+'，请双方重新准备。');
     if(state==='waiting') showSeats();
     if(state==='result') showResult();
-    if(room.state==='countdown'||room.state==='playing'||room.state==='paused'){
+    if(state!=='waiting'){
+      // Once the round ends, the seats can change for the next round.
+      // Keep the health bars tied to the fighters that earned this score.
+      const fought=state==='result'?series.history.at(-1).characters:null;
       room.players.forEach((player,index)=>{
         const node=$('score-'+index).querySelector('strong');
         const wins=series.bestOf===1?'':series.wins[index]+' 胜  /  ';
-        node.textContent=wins+(room.slot===index?'你 · ':'')+player.name+' · '+P.CHARACTERS[player.character];
+        const character=fought?.[index]??player.character;
+        node.textContent=wins+(room.slot===index?'你 · ':'')+player.name+' · '+P.CHARACTERS[character];
         if(!snapshot) {
           $('score-'+index).querySelector('progress').value=$('score-'+index).querySelector('progress').max;
           $('score-'+index).querySelector('span').textContent='准备入场';
@@ -446,7 +451,7 @@
   requestAnimationFrame(draw);
   function describeStyle() {
     window.InkRoomArt.landscape($('duel-scene'),$('character').value);
-    const blurb={duchuan:'渡川　枪尖命中增伤，J 挑枪，I 追刺，L 贯江。',tingyu:'听雨　J 迎击反打（论剑 180），I 飞伞两击，L 伞阵。'}[$('character').value];
+    const blurb={yanhui:'雁回　远射增伤，J 挑射，I 退步两箭，L 长空落羽。',zhaoxue:'照雪　双环近战，J 聚敌，I 穿身回斩，L 满月环击。',duchuan:'渡川　枪尖命中增伤，J 挑枪，I 追刺，L 贯江。',tingyu:'听雨　J 迎击反打（论剑 180），I 飞伞两击，L 伞阵。'}[$('character').value];
     $('styleHint').textContent=blurb||'';
     $('styleHint').hidden=!blurb;
   }

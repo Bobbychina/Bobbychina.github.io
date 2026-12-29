@@ -3,7 +3,7 @@
 const {InkGame}=root.InkOnlineEngine;
 root.InkRiverCombat.install(InkGame);
 const EDGE=["jump","dive","dash","attackPress","heavy","skill2","ultimate"];
-const NAMES={nameless:"无名",panshan:"磐山",mingxiao:"鸣霄",duchuan:"渡川",tingyu:"听雨"};
+const NAMES={nameless:"无名",panshan:"磐山",mingxiao:"鸣霄",...Object.fromEntries(Object.entries(root.InkRiverCombat.heroes).map(([id,h])=>[id,h.name]))};
 const STEP=1/60;
 "use strict";
 

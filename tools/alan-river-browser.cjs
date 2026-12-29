@@ -42,7 +42,7 @@ async function campaign(tab, shot) {
    }
    return shots;
   });
-  assert.equal(total,112);
+  assert.equal(total,112+58);
   console.log('rendered shots',total);
   await p.close();
   const s=await tab(1440,900);
@@ -98,7 +98,7 @@ async function versus(tab, shot) {
       assert.equal(await p.evaluate(()=>InkOnline.version),build);
       for(const selector of ['#character','#room-character']) {
         const roster=await p.locator(selector+' option').evaluateAll(list=>list.map(el=>el.value));
-        assert.deepEqual(roster,['nameless','panshan','mingxiao','duchuan','tingyu']);
+        assert.deepEqual(roster,['nameless','panshan','mingxiao','duchuan','tingyu','yanhui','zhaoxue']);
       }
       await p.click('#connection-settings summary');await p.fill('#signal-url','http://127.0.0.1:'+signal.address().port);
       await p.click('#connection-settings summary');
@@ -173,8 +173,11 @@ async function main(){
     }
   }
   try {
-    await campaign(tab,shot);
-    await versus(tab,shot);
+    if(!process.argv.includes('--snow-only')){
+      await campaign(tab,shot);
+      await versus(tab,shot);
+    }
+    await require('./alan-snow-browser.cjs')(tab,shot,url);
     assert.deepEqual(errors,[]);
     console.log('Browser checks passed');
   } finally { await browser.close(); }

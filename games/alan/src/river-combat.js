@@ -5,7 +5,11 @@
     duchuan: {name:'渡川', title:'青穗长枪', hp:280, run:385, air:355, j:4.1, i:4.6, attacks:3,
       scale:.65, first:'dc1', airChain:['dca','dcb'], heavy:'dcLift', rush:'dcRush', finisher:'dcFlood'},
     tingyu: {name:'听雨', title:'绯纸回伞', hp:230, run:445, air:405, j:4.5, i:4.2, attacks:4,
-      scale:.61, first:'ty1', airChain:['tya','tyb'], heavy:'tyGuard', rush:'tyCast', finisher:'tyRain'}
+      scale:.61, first:'ty1', airChain:['tya','tyb'], heavy:'tyGuard', rush:'tyCast', finisher:'tyRain'},
+    yanhui: {name:'雁回', title:'青翎角弓', hp:235, run:415, air:390, j:4.3, i:4.9, attacks:3,
+      scale:.64, first:'yh1', airChain:['yha','yhb'], heavy:'yhLift', rush:'yhRetreat', finisher:'yhSky'},
+    zhaoxue: {name:'照雪', title:'鎏金双环', hp:255, run:452, air:412, j:4.4, i:4.5, attacks:4,
+      scale:.62, first:'zx1', airChain:['zxa','zxb'], heavy:'zxGather', rush:'zxCross', finisher:'zxMoon'}
   };
   const basic = (dur,cancel,at,dmg,reach,next,cut,extra={}) => ({
     kind:'light', dur,cancel,dmg,reach:[-22,reach],height:95,next,cut,push:150,stun:.23,
@@ -36,7 +40,36 @@
     tyGuard: skill(.71,.55,[[.34,125]],[-122,164],[-85,142],{color:'red',cut:.4,interrupt:true}),
     tyCast: skill(.94,.84,[[.24,94],[.67,112]],[-38,338],[-80,95],{color:'red',cut:-.2,push:110}),
     tyRain: skill(1.93,1.93,[[.32,82],[.51,82],[.7,82],[.89,82],[1.08,82],[1.46,292]],[-258,258],[-140,240],
-      {ultimate:true,push:280,color:'red',stun:.46})
+      {ultimate:true,push:280,color:'red',stun:.46}),
+
+    // The bow loses its range bonus up close. The second shot of J covers
+    // the lift, while I steps backwards but keeps the original facing.
+    yh1: basic(.41,.275,.165,25,310,'yh2',-.06,{push:70,stun:.16}),
+    yh2: basic(.45,.31,.185,29,336,'yh3',.08,{push:74,stun:.16}),
+    yh3: basic(.62,.47,.28,50,378,'yh1',-.1,{finisher:true,push:244}),
+    yha: basic(.37,.22,.13,23,267,null,.23,{air:true,height:[-168,80]}),
+    yhb: basic(.46,.33,.17,34,298,null,.45,{air:true,height:[-210,88]}),
+    yhLift: skill(.82,.64,[[.15,66],[.435,116]],[-76,205],[-74,211],
+      {zones:[[-76,149],[-56,205]],launch:416,loft:405,interrupt:true,color:'cyan'}),
+    yhRetreat: skill(.91,.76,[[.23,73],[.53,112]],[-12,416],[-94,103],
+      {advance:-142,travelWindow:[.055,.35],push:178,color:'cyan',invuln:[.09,.245]}),
+    yhSky: skill(1.98,1.98,[[.37,84],[.59,84],[.81,84],[1.03,84],[1.45,370]],[-55,496],[-160,255],
+      {ultimate:true,push:326,color:'cyan',stun:.5}),
+
+    // Ring blades alternate hands. I's return cut covers the space behind
+    // the landing point rather than hitting the whole lane a second time.
+    zx1: basic(.285,.175,.084,22,112,'zx2',-.38),
+    zx2: basic(.31,.195,.102,25,121,'zx3',.61),
+    zx3: basic(.345,.218,.118,31,134,'zx4',-.68,{reach:[-74,134]}),
+    zx4: basic(.51,.36,.182,46,160,'zx1',.12,{reach:[-125,160],finisher:true,push:250}),
+    zxa: basic(.29,.17,.089,21,118,null,.85,{air:true,height:130}),
+    zxb: basic(.39,.25,.123,32,139,null,-.7,{air:true,height:141,reach:[-108,139]}),
+    zxGather: skill(.79,.62,[[.165,46],[.34,51],[.535,90]],[-164,178],[-105,145],
+      {color:'gold',interrupt:true,push:245,launch:323}),
+    zxCross: skill(.785,.63,[[.16,76],[.46,118]],[-225,155],[-95,98],
+      {advance:218,through:true,travelWindow:[.075,.36],zones:[[-42,155],[-225,68]],push:235,color:'gold',invuln:[.095,.252]}),
+    zxMoon: skill(1.91,1.91,[[.27,70],[.47,70],[.67,70],[.87,70],[1.07,70],[1.445,366]],[-235,267],[-150,194],
+      {ultimate:true,push:332,color:'gold',stun:.45})
   };
   function lock(obj) {
     if (obj && typeof obj==='object') {
@@ -47,6 +80,10 @@
   }
   lock(heroes); lock(moves);
   const hero = key => Object.hasOwn(heroes,key) ? heroes[key] : null;
+  function passesThrough(player) {
+    const move=moves[player.action];
+    return !!move?.through && player.actionTime>=move.travelWindow[0] && player.actionTime<=move.travelWindow[1];
+  }
   const guarding = p => p.action==='tyGuard' && p.actionTime>=.045 && p.actionTime<.32 && !p.turned;
   function deflect(game) {
     const p=game.player;
@@ -59,7 +96,8 @@
   }
   function start(game,action,dir) {
     const p=game.player;
-    game.faceForAttack(dir);
+    // A movement key on the dodge frame must not turn a retreat into a dash at the target.
+    if (action!=='yhRetreat') game.faceForAttack(dir);
     game.startMove(p,action);
     p.turned=false;
     p.runV=0;
@@ -98,8 +136,9 @@
     const extraZ=rush?6*game.build.skills.pierce:0;
     // A duel starts at 230–340 HP. Even a critical riposte should leave room to answer.
     const counterBonus=action==='tyGuard' && p.turned ? (game.isDuel?55:153) : 0;
+    const [near,far]=move.zones?.[index]||move.reach;
     const range={
-      reach:[move.reach[0]-pad,move.reach[1]*scale+pad],
+      reach:[near-pad,far*scale+pad],
       height:(Array.isArray(move.height)?move.height:[-move.height,move.height]).map(z=>z*scale+Math.sign(z)*extraZ)
     };
     game.emit('swing',{id:action,kind:move.kind});
@@ -108,12 +147,13 @@
       if (foe.hp<=0 || foe.invulnerable>0 || !game.inReach(p,foe,range)) continue;
       const distance=(foe.x-p.x)*p.facing;
       const tip=p.character==='duchuan' && move.kind==='light' && distance>=128;
-      const damage=move.beats[index][1]+counterBonus+(tip?15:0);
-      const pull=action==='tyCast' && !last;
+      const feather=p.character==='yanhui' && move.kind==='light' && distance>=220;
+      const damage=move.beats[index][1]+counterBonus+(tip?15:0)+(feather?12:0);
+      const pull=!last && (action==='tyCast' || action==='zxGather');
       const connected=game.hitEnemy(foe,{
-        ...move, dmg:damage, noEnergy:!last||!!move.ultimate, launch:last?move.launch:0,
-        push:pull?-285:last?move.push:20,hitStop:last?move.hitStop:.032,
-        color:counterBonus||tip?'gold':move.color,finisher:last&&(move.ultimate||move.finisher)
+        ...move, dmg:damage, noEnergy:!last||!!move.ultimate, launch:last?move.launch:(move.loft||0),
+        push:pull?(action==='tyCast'?-285:-198):last?move.push:20,hitStop:last?move.hitStop:.032,
+        color:counterBonus||tip||feather?'gold':move.color,finisher:last&&(move.ultimate||move.finisher)
       },{
         dir:Math.sign(foe.x-p.x)||p.facing,light:!last,
         // Let the boss escape after the finisher, not in the middle of a connected flurry.
@@ -176,7 +216,7 @@
       return hurtPlayer.apply(this,args);
     };
   }
-  const api=Object.freeze({heroes,hero,moves,install,deflect});
+  const api=Object.freeze({heroes,hero,moves,install,deflect,passesThrough});
   if (typeof module==='object' && module.exports) module.exports=api;
   else Object.defineProperty(root,'InkRiverCombat',{value:api});
 })(globalThis);

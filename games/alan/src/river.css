@@ -1,11 +1,11 @@
-/* 墨狂 · 双卷。沿用宣纸、朱砂、卷轴与原有字号体系。 */
+/* 墨狂 · 三卷。沿用宣纸、朱砂、卷轴与原有字号体系。 */
 :root {
   --river-jade:#276961;
   --river-wash:#3a776a1a;
   --river-warm:#b555361a;
   --river-mist:#687d68;
 }
-.books {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.books {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .books .closed-scroll-card {grid-template-columns:minmax(108px,39%) minmax(0,1fr);gap:20px;padding:26px 18px;min-height:278px}
 .books .scroll-card-copy {min-width:0}
 .books .scroll-card-copy>strong {font-size:clamp(25px,2.35vw,36px);letter-spacing:3px;overflow-wrap:break-word}
@@ -26,7 +26,7 @@
 .character-showcase[data-hero="duchuan"] {background:radial-gradient(ellipse at 50% 57%,var(--river-wash),transparent 65%)}
 .character-showcase[data-hero="tingyu"] {background:radial-gradient(ellipse at 50% 57%,var(--river-warm),transparent 65%)}
 #stageMarks {gap:3px}
-#stageMarks i:nth-child(10) {margin-left:6px}
+#stageMarks i:is(:nth-child(10),:nth-child(19)) {margin-left:6px}
 .books button:focus-visible,.character-roster button:focus-visible {outline:2px solid var(--river-jade);outline-offset:2px}
 @media(max-width:940px){
   .books {gap:10px}
@@ -44,7 +44,7 @@
   .books .closed-scroll-card {grid-template-columns:30% 1fr;min-height:158px;padding:12px;gap:14px}
   .books .scroll-card-art {height:195px;width:117px;scale:.57;margin:-35px 0}
   .books .scroll-card-copy {gap:4px}
-  .character-sheet .character-roster {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding-right:0}
+  .character-sheet .character-roster {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding-right:0}
   .character-roster .roster-heading {display:none}
   .character-sheet .roster-entry {width:100%;min-width:0;min-height:84px;padding:4px 1px}
   .character-sheet .roster-entry strong {font-size:14px;letter-spacing:0}
@@ -129,4 +129,60 @@ body:has(#storyOverlay:not([hidden])) #toast,body:has(#chaptersOverlay:not([hidd
   .character-v2 .character-technique {margin-top:12px}
   .character-v2 .character-rules {margin-top:10px;padding-top:7px}
   .character-v2 .character-bottom {margin-top:10px;padding-top:7px}
+}
+
+
+/* The third scroll uses the same open-book action and a colder ink wash. */
+#snowBook {background:linear-gradient(118deg,#58789c20,transparent)}
+#snowBook .scroll-card-art {filter:hue-rotate(155deg) saturate(.72);transform:rotate(-5deg)}
+#snowBook:hover .scroll-card-art {transform:translateY(-5px) rotate(-2deg)}
+#snowBook .scroll-card-copy>strong,[data-character="yanhui"] .roster-avatar {color:#27516e}
+[data-character="zhaoxue"].is-qualified .roster-avatar {color:#a25420}
+.character-showcase[data-hero="yanhui"] {background:radial-gradient(ellipse,#739bb028,transparent 69%)}
+.character-showcase[data-hero="zhaoxue"] {background:radial-gradient(ellipse,#cb883431,transparent 69%)}
+#tryRiver[hidden]{display:none}
+@media(min-width:701px) {
+  .books .closed-scroll-card{grid-template-columns:minmax(82px,37%) minmax(0,1fr);gap:8px;padding-inline:10px}
+  .books .scroll-card-art{scale:.7;justify-self:center}
+  .books .scroll-card-copy>strong {font-size:clamp(21px,2vw,29px);letter-spacing:1px}
+  .books .scroll-card-copy>span{line-height:1.66}
+  .character-sheet .character-roster{gap:4px;overflow-y:auto;scrollbar-width:thin}
+  .character-sheet .roster-entry{min-height:59px;gap:2px}
+  .character-sheet .roster-entry .roster-avatar{width:23px;height:23px;font-size:14px}
+}
+@media(min-width:701px) and (max-width:1050px){
+  .books .closed-scroll-card{display:flex;flex-direction:column;gap:4px;text-align:center;justify-content:center}
+  .books .scroll-card-art{scale:.54;height:185px;margin:-34px auto}
+  .books .scroll-card-copy{align-items:center;gap:6px}
+}
+@media(min-width:701px) and (max-height:790px){
+  .character-sheet .roster-entry{display:grid;grid-template-columns:24px 1fr;grid-template-rows:auto auto;gap:2px;min-height:44px}
+  .character-sheet .roster-entry strong{font-size:15px}
+  .character-sheet .roster-entry small{grid-column:1/-1}
+  .character-sheet .roster-trial{min-height:25px}
+}
+@media(max-width:700px){
+  .character-sheet .roster-entry {min-height:77px}
+  .books .closed-scroll-card{min-height:145px}
+  #lobby #progressText{font-size:11px;letter-spacing:0;line-height:1.6}
+}
+
+
+/* Keep the meters legible against the moon and dark pines. The gradient
+   stays with the HUD, including in portrait letterboxing. */
+#hud.night-pass::before {
+  content:"";position:absolute;inset:0 0 auto;height:258px;pointer-events:none;
+  background:linear-gradient(#172135b8,#17213580 60%,transparent);
+}
+#hud.night-pass .hud-top,
+body:has(#hud.night-pass:not([hidden])) .brand-text {
+  color:#fff9e9;--muted:#fff2d3;text-shadow:0 1px 3px #152031;
+}
+#hud.night-pass .health-track {border-color:#f7eee394;background:#10192885}
+#hud.night-pass .stage-marks i {background:#e5e9df88}
+#hud.night-pass .stage-marks i:is(.complete,.active) {background:#76f5e8}
+#hud.night-pass .energy-track {background:#f4ebd54d}
+#hud.night-pass .pause-button {color:#182327;text-shadow:none}
+@media(max-height:480px) {
+  #hud.night-pass::before {height:145px}
 }

@@ -95,10 +95,38 @@ function duelClass(){
   const {Duel}=global.InkOnlineCombat;
   return Duel;
 }
+test('all seven fighters can finish mixed-input duels on either side, with finite snapshots',()=>{
+  const Duel=duelClass();
+  const ids=Object.keys(require('../games/alan/online/protocol.js').CHARACTERS);
+  const valid=p=>['x','z','hp','maxHp','actionTime','visualScale'].every(k=>Number.isFinite(p[k]))
+    &&p.hp>=0&&p.hp<=p.maxHp&&p.x>=0&&p.x<=1280&&p.z>=0;
+  for(const a of ids)for(const b of ids)for(let seed=1;seed<=5;seed++){
+    let state=seed;
+    const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+    const duel=new Duel([a,b],random);
+    const label=a+' vs '+b+', seed '+seed;
+    // Approach, interrupt, jump and spend ink. Keep initial positions and
+    // sample all five seeded fights, including mirrored loadouts.
+    for(let i=0;i<60*200&&!duel.over;i++){
+      const controls=duel.games.map((g,n)=>{
+        const dx=duel.games[1-n].player.x-g.player.x,d=Math.abs(dx),r=random();
+        return {move:d>79?Math.sign(dx):0,attack:r<.43&&d<170,
+          skill2:r>.94&&d<340,heavy:r>.6&&r<.65&&d<175,
+          jump:r>.5&&r<.506,dash:r>.65&&r<.661&&d>170,
+          ultimate:i>(n===0?250:226)&&r>.87&&d<155};
+      });
+      duel.update(controls);
+      assert.ok(duel.games.every(g=>valid(g.player)),label);
+      if(i%60===0)assert.ok(JSON.parse(JSON.stringify(duel.snapshot())).players.every(valid),label);
+    }
+    assert.ok(duel.over,label);
+    assert.ok(duel.time>=180||duel.games[1-duel.winner].player.hp===0,label);
+  }
+});
 test('all character pairings work in the duel engine and the umbrella can counter a spear',()=>{
   const Duel=duelClass();
   const ids=Object.keys(require('../games/alan/online/protocol.js').CHARACTERS);
-  assert.equal(ids.length,5);
+  assert.equal(ids.length,7);
   for(const a of ids)for(const b of ids){
     const duel=new Duel([a,b],()=>.5);
     duel.games[1].player.x=duel.games[0].player.x+75;

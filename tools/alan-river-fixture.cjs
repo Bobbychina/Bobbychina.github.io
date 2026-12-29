@@ -10,8 +10,8 @@ function campaign() {
   function script(name) {
     vm.runInContext(fs.readFileSync(path.join(src, name+'.js'), 'utf8'), world, { filename:name });
   }
-  for (const name of ['river-road', 'river-combat', 'river-ui', 'river-motion', 'river-art', 'story-content',
-    'river-story', 'story-timeline']) script(name);
+  for (const name of ['snow-pass', 'river-road', 'river-combat', 'river-ui', 'river-motion', 'river-art', 'snow-art', 'story-content',
+    'snow-story', 'river-story', 'story-timeline']) script(name);
   // The game calls the story installer before its document-free exit. Capture the
   // class here so tests use the page's engine and level array, not the old LAN build.
   let Game;

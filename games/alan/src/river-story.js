@@ -86,17 +86,19 @@
       ['旁白','最后一个人踏上岸。河灯晃了晃，头一回顺着水，向远处去了。','lamp','depart']
     ]]
   ];
+  const north=typeof module==='object'&&module.exports?require('./snow-story.js'):root.InkSnowScript;
+  const episodes=script.concat(north);
   function shots(rows) {
     return rows.map(([speaker,text,focus,action])=>({
       speaker,text,focus,action,
-      camera:focus==='landscape'?'wide':['cord','lamp','ledger','ticket','type'].includes(focus)?'close':'medium',
+      camera:focus==='landscape'?'wide':['cord','lamp','ledger','ticket','type','letter','map','tube','keys','seal','kite','nails','stool','plank','dog'].includes(focus)?'close':'medium',
       duration:Math.min(7.5,Math.max(5,Math.round((text.length*.15+1.75)*2)/2))
     }));
   }
   function create(road) {
     return road.levels.map(({title,enemy,objective,scene},i)=>({
-      id:i+9,title,enemy,objective,scene,dramaticQuestion:script[i][0],
-      intro:shots(script[i][1]),outro:shots(script[i][2])
+      id:i+9,title,enemy,objective,scene,dramaticQuestion:episodes[i][0],
+      intro:shots(episodes[i][1]),outro:shots(episodes[i][2])
     }));
   }
   if(typeof module==='object' && module.exports) module.exports=create(require('./river-road.js'));

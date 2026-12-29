@@ -23,14 +23,15 @@ test('volume I retains its original unlock, old balances, ranks and gacha owners
     selectedCharacter:'mingxiao',characters:{mingxiao:{owned:true}},mingxiao:{heroLevel:4,skills:{rise:2}}};
   const save=roundTrip(api.normalize(old));
   assert.deepEqual([save.coins,save.gems,save.talent,save.ranks[8]],[937,53,8,'SSS']);
-  assert.equal(save.cleared.length,18);
+  assert.equal(save.cleared.length,27);
   assert.equal(api.build(save).character,'mingxiao');assert.equal(api.build(save).heroLevel,4);
   assert.ok(api.scrollComplete(save));assert.ok(api.selectCharacter(save,'panshan'));
   assert.ok(!api.selectCharacter(fresh(8),'panshan'));assert.equal(api.levelStatus(save,9).state,'available');
   assert.equal(api.levelStatus(save,10).state,'locked');
   assert.equal(api.levelStatus(fresh(8),9).state,'locked');
-  assert.equal(api.levelStatus(save,18).state,'unavailable');
-  for (const id of [-1,8,9.5,18,90]) assert.equal(road.status(fresh(18),id).state,'unavailable');
+  assert.equal(api.levelStatus(save,18).state,'locked');
+  assert.equal(api.levelStatus(save,27).state,'unavailable');
+  for (const id of [-1,8,9.5,27,90]) assert.equal(road.status(fresh(18),id).state,'unavailable');
   assert.equal(api.levelStatus(api.normalize({unlocked:2}),1).state,'available');
 });
 test('clear chain, trial, duplicate, locked, defeat, repeat and reload',()=>{
@@ -74,7 +75,7 @@ test('each new hero spends the same wallet on their own build',()=>{
   assert.deepEqual([s.coins,s.talent,s.heroLevel,s.panshan.heroLevel,s.mingxiao.heroLevel],[1260,4,1,1,1]);
   assert.equal(api.normalize({selectedCharacter:'tingyu'}).selectedCharacter,'nameless');
 });
-test('nine new stage layouts have reachable seals, supported spawns, and phased bosses',()=>{
+test('eighteen expansion stage layouts have reachable seals, supported spawns, and phased bosses',()=>{
   const layouts=new Set(),plans=new Set();
   for (const [i,l] of road.levels.entries()){
     const g=player('duchuan');g.loadLevel(i+9);g.skipStory();
@@ -95,7 +96,7 @@ test('nine new stage layouts have reachable seals, supported spawns, and phased 
     boss.phase2=true;
     const strings=l.turn.map(()=>g.choosePlan(boss));
     plans.add(JSON.stringify(strings));
-    if (i===8) {
+    if (i%9===8) {
       assert.ok(l.finalBoss);
       g.choosePlan(boss);
       boss.phase3=true;
@@ -104,10 +105,10 @@ test('nine new stage layouts have reachable seals, supported spawns, and phased 
     }
     for(const id of [...l.bossPlan,...strings.flat(),...(l.last||[]).flat()])assert.ok(id==='back'||Game.ENEMY_MOVES[id]);
   }
-  assert.equal(layouts.size,9);assert.equal(plans.size,9);
+  assert.equal(layouts.size,18);assert.equal(plans.size,18);
 });
-test('36 scenes, exact story durations and one completion event per episode',()=>{
-  assert.equal(story.chapters.length,18);
+test('54 scenes, exact story durations and one completion event per episode',()=>{
+  assert.equal(story.chapters.length,27);
   for(const [id,ch] of story.chapters.entries()){
     const events=[];
     const g=new Game({onEvent:k=>events.push(k)});
@@ -152,9 +153,9 @@ test('umbrella turns a well-timed hit into a counter. Late attacks still hurt',(
   frames(g,30);assert.ok(g.hurtPlayer(15,e));assert.equal(g.hitsTaken,1);
 });
 
-test('all nine active bosses can take a full ultimate, then recover normally',()=>{
-  for (const [character,damage] of [['duchuan',750],['tingyu',702]]) {
-    for (let i=9;i<18;i++) {
+test('all eighteen expansion bosses can take all four full ultimates, then recover normally',()=>{
+  for (const [character,damage] of [['duchuan',750],['tingyu',702],['yanhui',706],['zhaoxue',716]]) {
+    for (let i=9;i<27;i++) {
       const g=new Game({random:()=>.91,build:{character}});
       g.loadLevel(i);g.skipStory();
       g.waveCleared.fill(true);
