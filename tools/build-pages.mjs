@@ -132,13 +132,11 @@ const engine = replaceOne(text('i18n/i18n.js'), /var VER = '[^']+';/, `var VER =
 update(resolve(root,'i18n/i18n.js'), engine);
 // Stamp nested modules before hashing their callers in the blog manifest.
 function sharedImports(source) {
-  return source.replace(/(from ')(\/(?:assets\/(?:verification|auth-return)|p2p\/pending-files)\.js)(?:\?v=[a-f0-9]+)?'/g,
-    (_,from,path)=>from+path+'?v='+version(text(path.slice(1)))+"'");
+  return source.replace(/'(\/(?:assets\/(?:verification|auth-return|comment-form|article-viewer)\.js|assets\/reader\.css|p2p\/pending-files\.js))(?:\?v=[a-f0-9]+)?'/g,
+    (_,path)=>"'"+path+'?v='+version(text(path.slice(1)))+"'");
 }
-for (const entry of ['assets/comment-form.js','p2p/app.js'])
+for (const entry of ['assets/comment-form.js','p2p/app.js','assets/blog.js'])
   update(resolve(root,entry),sharedImports(text(entry)));
-update(resolve(root,'assets/blog.js'),replaceOne(text('assets/blog.js'),
-  /comment-form\.js\?v=[a-f0-9]{12}/,'comment-form.js?v='+version(text('assets/comment-form.js'))));
 // Stamp the lazy logout dependency before hashing its two callers.
 const cookieVersion = version(text('assets/cookie-session.js'));
 for (const caller of ['assets/site.js', 'games/site-auth.js']) {

@@ -29,7 +29,9 @@ def collect(portal):
                for p in relative.parts):
             return
         if (relative.as_posix() in {"assets/latest-posts.js", "assets/blog.js",
-                                    "assets/comment-form.js", "assets/blog-assets.json"}
+                                    "assets/comment-form.js", "assets/blog-assets.json",
+                                    "assets/reader.css", "assets/article-viewer.js",
+                                    "assets/verification.js", "assets/auth-return.js"}
                 or relative.parts[:2] == ("games", "tank-arena")
                 or ("review" in relative.parts and relative.parts[:2] != ("games", "blacktop-21"))
                 or {"test", "tests"}.intersection(relative.parts)):

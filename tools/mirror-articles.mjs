@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 export const main = 'https://bobbycn.cc';
 export const articleRoutes = ['/posts', '/posts/*', '/media/*', '/feed.xml', '/sitemap.xml'];
-export const obsolete = /^(?:(?:posts|media|admin|games\/tank-arena)(?:\/|$)|(?:feed|sitemap)\.xml$|(?:portal\.index|index\.next)\.html$|assets\/(?:latest-posts\.js|blog\.js|comment-form\.js|blog-assets\.json)$)/i;
+export const obsolete = /^(?:(?:posts|media|admin|games\/tank-arena)(?:\/|$)|(?:feed|sitemap)\.xml$|(?:portal\.index|index\.next)\.html$|assets\/(?:latest-posts\.js|blog\.js|comment-form\.js|article-viewer\.js|reader\.css|verification\.js|auth-return\.js|blog-assets\.json)$)/i;
 const migration = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
 <title>Bobbychina · RSS 已迁移</title><link>${main}/posts/</link>

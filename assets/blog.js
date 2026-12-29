@@ -229,6 +229,17 @@
   function init() {
     initViews();
     if (slug) { initToc(); initComments(); }
+    const style = el('link');
+    style.rel = 'stylesheet';
+    style.href = '/assets/reader.css?v=5e430f185475';
+    const article = $('#post article');
+    if (article?.querySelector('img')) style.onload = async () => {
+      try {
+        const {mountViewer} = await import('/assets/article-viewer.js?v=888c117babba');
+        mountViewer(article);
+      } catch { /* Leave the article's original images readable offline. */ }
+    };
+    document.head.append(style);
   }
   I18N.onChange(function () {
     if (renderComments.cached) renderComments(renderComments.cached.list, renderComments.cached.box);
