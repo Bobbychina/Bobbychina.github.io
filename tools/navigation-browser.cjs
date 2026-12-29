@@ -61,6 +61,10 @@ async function walk(browser,width,lang,dark) {
   await tap('.intro-actions a[href="/status/"]');
   await p.waitForURL(base+'/status/');
   assert.equal(await p.locator('html').getAttribute('data-theme'),dark?'dark':'light');
+  await p.waitForSelector('#refresh:enabled');
+  assert.equal(await p.locator('html').getAttribute('lang'),lang);
+  assert.equal(await p.locator('header a:last-child').innerText(),lang==='en'?'Back home':lang==='zh-TW'?'返回首頁':'返回主页');
+  assert.equal(await p.innerText('#summary'),lang==='en'?'Status unavailable':lang==='zh-TW'?'狀態暫不可用':'状态暂不可用');
   await tap('header a:last-child');
   await p.waitForURL(base+'/');
   assert.equal(await p.locator('html').getAttribute('lang'),lang);

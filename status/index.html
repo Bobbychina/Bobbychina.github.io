@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="查看 Bobbychina 主站、博客、游戏厅、坦克和赛车联机服务在最近 24 小时的检查结果。">
-<title>服务状态 | Bobbychina</title>
+<title data-en="Service status | Bobbychina" data-tw="服務狀態 | Bobbychina">服务状态 | Bobbychina</title>
 <link rel="icon" href="/favicon.svg">
 <style>
 /* Hallmark: custom / Bobbychina / paper and ink / status timeline */
@@ -26,10 +26,12 @@ button{background:var(--ink);color:var(--paper);border:0;border-radius:7px;paddi
 button:active{filter:brightness(.86)}button:disabled{opacity:.65}
 p,footer,.scale,small{font-size:14px;color:var(--dim)}
 p{margin:8px 0 24px}
-h2{font-size:19px;margin:0}
+h2{font-size:19px;margin:0;overflow-wrap:anywhere;min-width:0}
 article,footer{border-top:1px solid var(--line)}
 article{padding:12px 0 16px}
-.row b{color:var(--dim);font-size:15px}
+.row b{color:var(--dim);font-size:15px;white-space:nowrap}
+:lang(en) .heading h1{font-size:clamp(29px,5vw,56px)}
+@media(max-width:650px){html[lang=en] .row{gap:4px;flex-wrap:wrap}html[lang=en] .row small{order:3;width:100%}}
 [data-state="+"]{color:var(--up)!important}
 [data-state="-"]{color:var(--down)!important}
 .track{display:grid;grid-template-columns:repeat(var(--hours,24),minmax(0,1fr));gap:4px;margin-top:8px;touch-action:pan-y pinch-zoom;user-select:none}
@@ -46,18 +48,20 @@ summary{cursor:pointer}
 @media(max-width:540px){.heading{margin-top:20px}.track{gap:2px}.row{gap:4px}.row small{display:block;font-size:12px}.row{flex-wrap:wrap}.row small{order:3;width:100%}h2{font-size:17px}footer{flex-wrap:wrap}}
 </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('site-theme')||'light'}catch{}</script>
-<script defer src="/status/status.js?v=c009ddef260c"></script>
+<script defer src="/status/status.js?v=dc5ed8ae497b"></script>
 </head>
 <body>
-<header><a href="/">Bobbychina</a><a href="/">返回主页</a></header>
+<header><a href="/">Bobbychina</a><a href="/" data-en="Back home" data-tw="返回首頁">返回主页</a></header>
 <main>
-<div class="heading"><h1 id="summary" aria-live="polite">服务状态</h1><button type="button" id="refresh" hidden>刷新</button></div>
-<p id="updated">近 24 小时，每分钟检查一次。需要启用 JavaScript 才能查看采样结果。</p>
-<div class="scale"><span>24 小时前</span><span>12 小时前</span><span>现在</span></div>
-<p id="guide">绿色表示通过，斜纹表示失败，灰色表示未知。点击或横向拖动查看一小时的详情，也可用左右方向键。</p>
+<div class="heading"><h1 id="summary" data-en="Service status" data-tw="服務狀態" aria-live="polite">服务状态</h1><button type="button" id="refresh" data-en="Refresh" data-tw="重新整理" hidden>刷新</button></div>
+<p id="updated" data-en="Loading the last 24 hours…" data-tw="正在載入近 24 小時的記錄…">近 24 小时，每分钟检查一次。需要启用 JavaScript 才能查看采样结果。</p>
+<div class="scale"><span data-en="24h ago" data-tw="24 小時前">24 小时前</span><span data-en="12h ago" data-tw="12 小時前">12 小时前</span><span data-en="Now" data-tw="現在">现在</span></div>
+<p id="guide" data-en="Green means passed, stripes mean failed and grey means unknown. Tap, drag or use the arrow keys to inspect an hour." data-tw="綠色代表通過，斜紋代表失敗，灰色代表未知。點選、水平拖曳或按左右方向鍵查看每小時的詳情。">绿色表示通过，斜纹表示失败，灰色表示未知。点击或横向拖动查看一小时的详情，也可用左右方向键。</p>
 <p id="inspection" role="status" hidden></p>
 <section id="services" aria-label="各服务的每小时检查结果"></section>
-<details><summary>如何读这张图？</summary><p>每格代表一小时。查看某个时段后，刷新保留它的起止时间，首尾两格只计入最近 24 小时内已有的分钟。绿色表示已有检查均通过，浅绿表示样本不全，斜纹表示至少一次失败，灰色表示没有有效样本。通过率只计算有明确结果的检查。连接超时、采样中断或访问验证不会算作正常。数据来自单个采样点，无法代表每位访客的网络体验。</p></details>
+<details><summary data-en="How to read this chart" data-tw="如何讀這張圖？">如何读这张图？</summary>
+<p data-en="Each cell covers one hour. A selected interval stays fixed as the last 24 hours move forward. The first and last cells count only minutes inside that window. Pale green means some samples are missing. Stripes mean at least one check failed. Grey means no valid results. Only confirmed outcomes count towards the pass rate. Timeouts, missing checks and browser challenges do not count as passes. These checks run from one location. Your connection may differ."
+   data-tw="每格代表一小時。選定時段後，重新整理會保留起訖時間，首尾兩格只計入近 24 小時內的分鐘。淺綠代表樣本不全，斜紋代表至少一次失敗，灰色代表沒有有效樣本。通過率只計算有明確結果的檢查。連線逾時、採樣中斷或存取驗證不算正常。資料來自單一採樣點，無法代表每位訪客的網路體驗。">每格代表一小时。查看某个时段后，刷新保留它的起止时间，首尾两格只计入最近 24 小时内已有的分钟。绿色表示已有检查均通过，浅绿表示样本不全，斜纹表示至少一次失败，灰色表示没有有效样本。通过率只计算有明确结果的检查。连接超时、采样中断或访问验证不会算作正常。数据来自单个采样点，无法代表每位访客的网络体验。</p></details>
 </main>
-<footer><span>时间按本地时区显示</span><a href="/games/">游戏厅</a><a href="/posts/">博客</a></footer>
+<footer><span data-en="Times shown in your local time zone" data-tw="時間以本地時區顯示">时间按本地时区显示</span><a href="/games/" data-en="Arcade" data-tw="遊戲廳">游戏厅</a><a href="/posts/" data-en="Blog" data-tw="部落格">博客</a></footer>
 </body></html>

@@ -91,5 +91,43 @@ async function check(browser,width) {
   console.log('PASS',width,'detail at',Math.round(info.y),'keyboard, pinned hour, minute refresh, outage, expiry and drag');
   await close();
 }
-run(async browser=>{for (const width of [320,360,1440])await check(browser,width);})
+async function localized(browser,lang,width) {
+  const en=lang==='en';
+  let stale=false,down=false;
+  const {page:p,close}=await visit(browser,{viewport:{width,height:740},hasTouch:true},u=>{
+    if (u.pathname!=='/status-data/day.json')return;
+    return down?{status:503,json:{}}:{json:{keys:Object.keys(services),rows:[[Math.floor(Date.now()/60000)-(stale?6:0),'-+?++']]}};
+  });
+  await p.addInitScript(()=>localStorage.setItem('bobbychina.lang','zh-CN'));
+  await p.goto(base+'/status/?lang='+(en?'en-GB':'zh-Hant-HK'));
+  await p.waitForSelector('#refresh:enabled');
+  assert.equal(await p.locator('html').getAttribute('lang'),lang);
+  assert.match(await p.innerText('#summary'),en?/1 check failed/:/1 項檢查失敗/);
+  assert.match(await p.innerText('#updated'),en?/Last sample/:/最近採樣/);
+  assert.match(await p.innerText('#guide'),en?/arrow keys/:/方向鍵/);
+  await p.locator('.track').first().locator('button').last().tap();
+  assert.match(await p.innerText('#inspection'),en?/Main site.*failed 1/:/主站.*失敗 1/);
+  assert.match(await p.locator('.row small').nth(2).innerText(),en?/No valid samples/:/無有效樣本/);
+  await p.click('summary');
+  assert.match(await p.innerText('details p'),en?/one location/:/單一採樣點/);
+  const over=await p.evaluate(()=>[...document.querySelectorAll('header,footer,main,article,.row,.heading,.track')].filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.className||x.localName));
+  assert.deepEqual(over,[]);
+  stale=true;
+  await p.click('#refresh');
+  await p.waitForSelector('#refresh:enabled');
+  assert.match(await p.innerText('#updated'),en?/out of date/:/過期/);
+  down=true;
+  await p.click('#refresh');
+  await p.waitForSelector('#refresh:enabled');
+  assert.match(await p.innerText('#updated'),en?/Refresh failed/:/讀取失敗/);
+  assert.match(await p.innerText('#summary'),en?/unavailable/:/暫不可用/);
+  assert.equal(await p.locator('script[src]').count(),1);
+  await close();
+  console.log('PASS',lang,width,'localized, failed, unknown, stale, inspection and outage');
+}
+run(async browser=>{
+  for (const width of [320,360,1440])await check(browser,width);
+  for (const width of [320,690,1366])await localized(browser,'en',width);
+  await localized(browser,'zh-TW',360);
+})
   .catch(e=>{console.error(e);process.exitCode=1;});

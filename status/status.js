@@ -2,8 +2,36 @@
 let services = {};
 const el = id => document.getElementById(id);
 const minute = () => Math.floor(Date.now()/60000);
-const clock = t => new Date(t*60000).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
-const labels = {'+':'正常','-':'检查失败','?':'未知'};
+// Stay useful if the main site's scripts or dictionaries are unavailable.
+function statusLocale() {
+  let stored;
+  try { stored = localStorage.getItem('bobbychina.lang'); } catch {}
+  const explicit = new URLSearchParams(location.search).get('lang');
+  for (const value of [explicit,stored,...(navigator.languages || [navigator.language])]) {
+    const code = (value || '').toLowerCase().replace(/_/g,'-');
+    if (/^zh-(tw|hk|mo|hant)(-|$)/.test(code)) return 'zh-TW';
+    if (/^zh(-|$)/.test(code)) return 'zh-CN';
+    if (/^en(-|$)/.test(code)) return 'en';
+  }
+  return 'zh-CN';
+}
+
+const lang = statusLocale();
+document.documentElement.lang = lang;
+const say = (cn,tw,en) => lang==='en'?en:lang==='zh-TW'?tw:cn;
+const attr = say(null,'data-tw','data-en');
+if (attr) for (const node of document.querySelectorAll('['+attr+']')) node.textContent=node.getAttribute(attr);
+el('services').setAttribute('aria-label',say('各服务的每小时检查结果','各服務每小時的檢查結果','Hourly results by service'));
+const titles = {
+  home: ['主站','Main site'],
+  blog: ['部落格與文章介面','Blog and articles API'],
+  games: ['遊戲廳','Arcade'],
+  tank: ['坦克對戰與排行榜','Tank matches and rankings'],
+  racing: ['賽車連線中繼','Racing relay']
+};
+const time = new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const clock = t => time.format(t*60000);
+const labels = {'+':say('正常','正常','Passed'),'-':say('检查失败','檢查失敗','Failed'),'?':say('未知','未知','Unknown')};
 const inspection=el('inspection');
 let selected;
 
@@ -16,9 +44,11 @@ function hour(samples,i,start,oldest,end) {
     if (c==='-') bad++;
   }
   const expired=Math.max(0,oldest-start);
-  const description=clock(start)+' 至 '+clock(last)+'，正常 '+good+'，失败 '+bad+
-    '，未知 '+(last-start+1-good-bad-expired)+(expired?'，已移出 '+expired:'')+
-    (last<start+59?'，仍在采样':'');
+  const unknown=last-start+1-good-bad-expired;
+  const description=clock(start)+say(' 至 ',' 至 ',' – ')+clock(last)+
+    say('，正常 ','，正常 ', ', passed ')+good+say('，失败 ','，失敗 ',', failed ')+bad+
+    say('，未知 ','，未知 ',', unknown ')+unknown+(expired?say('，已移出 ','，已移出 ',', expired ')+expired:'')+
+    (last<start+59?say('，仍在采样','，仍在採樣',', still sampling'):'');
   return {good,bad,description};
 }
 
@@ -89,11 +119,14 @@ function draw(samples, unavailable=false) {
   const end=Math.max(now,latest);
   const current=fresh?samples.get(latest):'?'.repeat(Object.keys(services).length);
   const failed=current.split('-').length-1;
-  el('summary').textContent=!fresh?'状态暂不可用':failed?failed+' 项检查失败':
-      current.includes('?')?'部分服务状态未知':current.length+' 项检查通过';
-  el('updated').textContent='近 24 小时，每分钟检查一次。'+
-      (samples.size?'最近采样 '+new Date(latest*60000).toLocaleString('zh-CN'):'等待采样')+
-      (unavailable?'，本次读取失败。':!fresh && samples.size?'，数据已过期。':'');
+  el('summary').textContent=!fresh?say('状态暂不可用','狀態暫不可用','Status unavailable'):
+    failed ? failed+say(' 项检查失败',' 項檢查失敗',failed===1?' check failed':' checks failed'):
+    current.includes('?')?say('部分服务状态未知','部分服務狀態未知','Some results unknown'):
+      current.length+say(' 项检查通过',' 項檢查通過',current.length===1?' check passed':' checks passed');
+  el('updated').textContent=say('近 24 小时，每分钟检查一次。','近 24 小時，每分鐘檢查一次。','Last 24 hours, checked every minute. ')+
+    (samples.size?say('最近采样 ','最近採樣 ','Last sample ')+new Date(latest*60000).toLocaleString(lang):say('等待采样','等待採樣','Waiting for samples'))+
+    (unavailable?say('，本次读取失败。','，本次讀取失敗。','. Refresh failed.'):
+      !fresh && samples.size?say('，数据已过期。','，資料已過期。','. Data is out of date.'):'');
   const list=el('services');
   const focus=document.activeElement;
   const hadFocus=list.contains(focus) && focus.matches('.track button');
@@ -102,7 +135,7 @@ function draw(samples, unavailable=false) {
   inspection.hidden=true;
   if (selected && (!services[selected.key] || selected.start+60<=oldest || selected.start>end)) {
     selected=null;
-    inspection.textContent='所选时段已移出近 24 小时，或检查项目已更新。';
+    inspection.textContent=say('所选时段已移出近 24 小时，或检查项目已更新。','所選時段已移出近 24 小時，或檢查項目已更新。','This hour has left the 24-hour window or the monitored services have changed.');
     inspection.hidden=false;
     list.before(inspection);
   }
@@ -111,7 +144,8 @@ function draw(samples, unavailable=false) {
   const offset=selected?((oldest-selected.start)%60+60)%60:0;
   const columns=offset?25:24;
   let restore;
-  Object.entries(services).forEach(([key,{title,link:path}],i)=>{
+  Object.entries(services).forEach(([key,{title:name,link:path}],i)=>{
+    const title=Object.hasOwn(titles,key)?say(name,...titles[key]):name;
     const row=document.createElement('article');
     row.innerHTML='<div class="row"><h2><a></a></h2><small></small><b></b></div><div class="track"></div>';
     const [link,rate,state,track]=row.querySelectorAll('a,small,b,.track');
@@ -145,7 +179,9 @@ function draw(samples, unavailable=false) {
       };
     }
     bindTrack(track);
-    rate.textContent=total?'24 小时通过率 '+(Math.floor(10000*passed/total)/100).toFixed(2)+'%（'+total+' 次）':'无有效样本';
+    rate.textContent=total?say('24 小时通过率 ','24 小時通過率 ','24h pass rate ')+
+      (Math.floor(10000*passed/total)/100).toFixed(2)+say('%（','%（','% (')+total+
+      say(' 次）',' 次）',total===1?' check)':' checks)'):say('无有效样本','無有效樣本','No valid samples');
     list.append(row);
   });
   restore?.();
