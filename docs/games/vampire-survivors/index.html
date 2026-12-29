@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script src="/mirror-runtime.js?v=0a8664983b23"></script>
+<script src="/mirror-runtime.js?v=3e285782fab5"></script>
 
 <script src="/i18n/i18n.js?v=20261014full1"></script>
 <meta charset="UTF-8">
@@ -10,7 +10,7 @@
 <!-- CSP：本站托管的共创作品同样不许外联 —— 游戏本体完全自包含（精灵是 data:image/png;base64、音效走 WebAudio）。
      connect-src 放行的那几个是**云存档**要用的：api.github.com（你自己的私有 Gist）、
      中继/云账号后端（auth-config.js 里那台 Cloudflare）。不登录就一个请求都不会发。 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://bobbycn.cc https://api.github.com https://bobbychina-games.pages.dev https://dsh-oauth-relay.bobby-minecraft.workers.dev; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://bobbycn.cc https://api.github.com https://dsh-oauth-relay.bobby-minecraft.workers.dev; base-uri 'self'; form-action 'none'">
 <title>吸血鬼幸存者 · Vampire Survivors</title>
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/nightfall-edition.css?v=20261009art">
@@ -165,7 +165,7 @@
 <!-- ======== 模块加载顺序（经典 script + VS 命名空间，file:// 双击即可运行）=======
      defer：线上 20 个文件串行下载约 15s（每请求 0.6~1.0s），defer 后并行拉取且仍保证执行顺序 -->
 <!-- 云存档：站点既有的账号库（登录 + 私有 Gist 读写都在它里面），没登录时零请求 -->
-<script defer src="/games/auth-config.js?v=20261014full1"></script>
+<script defer src="/games/auth-config.js?v=fff5f33df0a0"></script>
 <script defer src="/games/site-auth.js?v=20261014full1"></script>
 <script defer src="/games/site-saves.js?v=20261014full1"></script>
 <script defer src="/games/account.js?v=20261014full1"></script>

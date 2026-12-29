@@ -1,7 +1,13 @@
-# 静态镜像
+# GitHub Pages 静态镜像
 
-本分支的 docs 是 GitHub Pages 和 Cloudflare Pages 使用的同一份产物。根目录 functions 与发布目录内的处理程序来自同一版本。镜像只保留原来的游戏与静态页面。旧文章地址转到 bobbycn.cc。GitHub 的 feed.xml 只保留订阅迁移提示，Cloudflare 的同一路径由 Pages Functions 返回 302。
+本分支从 `docs/` 发布静态页面与原有小游戏。主站负责账号、云存档、文章、配图和订阅。旧文章书签通过 404 页跳回主站，旧 RSS 只保留一条订阅迁移提示。原 Cloudflare Pages 项目不再维护，本分支不包含其发布程序、路由或转发函数。
 
-构建、发布检查及浏览器测试统一维护在主分支的 tools 目录。本次生成使用 efc3f9407110baff72b45e06a7dadecf6093add2，输入是 32360d8b670e81bfce377a83f1859829aa0f73d8 的公开静态文件。请从主分支运行 export-mirror.py 和 build-mirrors.mjs，始终输出到空目录。只在 MIRROR_VALIDATE_ONLY=1 下运行部署预检。检查新包的 posts 只含跳转页，确认没有 media、旧地图、旧文章和后台文件。
+本次发布以主站 `0c838dede83d3128104b74dc119e35daed449636` 的工具重建。输入为本分支 `32360d8b670e81bfce377a83f1859829aa0f73d8` 的 `docs/` 中通过 `tools/export-mirror.py` 筛选的 89 个公开文件。将归档解到新目录，再使用主分支的命令构建和验证。
 
-回退游戏时也要用经过检查的新路由重新打包。旧快照含有已失效的文章副本，直接恢复会再次公开它们。生产发布需另行按提交审批。
+```sh
+node tools/build-mirrors.mjs <export> <new-docs>
+node tools/verify-mirror.mjs <new-docs>
+node tools/mirror-smoke.mjs <new-docs> <evidence>
+```
+
+必须使用全新输出目录。回退游戏也要通过同一组检查。切勿恢复旧的整站快照，以免重新公开已经撤下的文章。生产发布按提交单独放行。

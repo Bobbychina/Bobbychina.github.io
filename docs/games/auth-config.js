@@ -67,12 +67,10 @@ window.DSH_AUTH_CONFIG = {
     clientId: 'Ov23liPzQ7xNDx0FdUdh',   // bobbychina's games（2026-09-12 注册，Device Flow 已开）
     scope: 'gist read:user',      // gist = 云存档用的私有 Gist；read:user = 显示头像/用户名
     /* 中继：**整个 /api/* 都从这儿转发**（账号、云存档、全站榜），外加 OAuth 两条端点。
-       2026-09-28 起中继搬到自己家服务器：`bobbycn.cc` 的 nginx 复刻了原来 CF Pages Functions
-       （源码见 stockGameOnlinePro/deploy/nginx/portal.conf；旧实现 functions/[[path]].js 仍留在仓库里备查）。
-       走自家域名就不再受"某些网络把 *.pages.dev / *.workers.dev 整段 DNS 黑洞"的影响。
+       主站沿用服务器同源中继，静态镜像打包时禁用该中继。
        留空 = 只走直连（会先试直连，失败再报"连不上云后端"）。 */
     relay: 'https://bobbycn.cc',
-    // 旧的 Worker 版（同账号，留个地址备查；在黑洞网络里不可达）：https://dsh-oauth-relay.bobby-minecraft.workers.dev
+    // 独立 Worker 仍为旧游戏提供兼容接口：https://dsh-oauth-relay.bobby-minecraft.workers.dev
   },
 
   microsoft: {
@@ -82,6 +80,6 @@ window.DSH_AUTH_CONFIG = {
   },
 };
 
-// Static mirrors keep account sessions on the main site.
+// Static sessions stay local. Scores use the independent Worker directly.
 window.DSH_AUTH_CONFIG.site.sites[location.hostname] = location.origin;
-window.DSH_AUTH_CONFIG.github.relay = "https://bobbychina-games.pages.dev";
+window.DSH_AUTH_CONFIG.github.relay = "";
