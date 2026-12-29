@@ -1,6 +1,10 @@
 // One return path for the login, registration and email completion screens.
 // Keep the original OAuth query intact, but never persist it in browser storage.
+// The market asks the existing same-origin controller to reopen its sign-in screen.
+// This is one fixed destination, with no account data or opaque query to persist.
+const marketReturn='/api/auth/identity/game-return?origin='+encodeURIComponent('https://game.bobbycn.cc');
 function destination(raw) {
+  if (raw===marketReturn) return marketReturn;
   if (!raw || !raw.startsWith('/') || raw.startsWith('//') || /[\\\u0000-\u001f]/.test(raw)) return '/';
   const url=new URL(raw,location.origin);
   const path=url.pathname;
@@ -10,6 +14,7 @@ function destination(raw) {
 }
 
 function rememberable(path) {
+  if (path===marketReturn) return true;
   return /^\/(?:(?:posts|games)\/(?:[\w-]+\/)?|(?:resources|account|sponsor|hosted|chat|lexicon-arena|stock|status)\/)(?:#[\w-]+)?$/.test(path);
 }
 function saved(kind) {

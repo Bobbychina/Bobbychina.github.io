@@ -43,7 +43,7 @@
 </main>
 
 <script type="module">
-import {returnPath} from '/assets/auth-return.js?v=ffc5474a5fd4';
+import {returnPath} from '/assets/auth-return.js?v=8adb0aad7503';
 const redirect=returnPath('verify');
 /* 邮件里的链接形如 https://bobbycn.cc/verify-email?token=xxx（见 identity.service.ts）。
    这一页负责把 token POST 给 /api/auth/identity/verify —— 验证成功时后端会下发域级 Cookie，

@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 
 async function test(browser,width,lang){
   const posts=[];
+  const exchange='/api/auth/identity/game-return?origin='+encodeURIComponent('https://game.bobbycn.cc');
   let challenge=false,identity=401,verifyCount=0;
   const nexts=['/posts/example/#comments','/games/tank-arena/#lab','/resources/','/games/tank-arena/#opponents','/chat/'];
   const {page:p,close}=await visit(browser,{viewport:{width,height:800},locale:lang},(url,req)=>{
@@ -10,6 +11,7 @@ async function test(browser,width,lang){
       body:'window.turnstile={render:(host,opts)=>{host.textContent=opts.action;return 1},remove(){},getResponse:()=>"mock",reset(){}}'}:false;
     if(url.origin!==base)return false;
     const route=url.pathname;
+    if(route==='/api/auth/identity/game-return')return {contentType:'text/html',body:'<p>Market return</p>'};
     if(route==='/api/auth/identity/me')return {status:identity,json:{id:'fixture',username:'fixture'}};
     if(route==='/api/auth/identity/oauth/grants')return {json:{grants:[
       {clientId:'long-application-game-name-90123456789',scopes:['openid','profile','arcade','save:read','save:write']},
@@ -30,6 +32,9 @@ async function test(browser,width,lang){
     await p.waitForURL(base+next);
   };
   const target=selector=>p.locator(selector).evaluate(a=>new URL(a.href).searchParams.get('next'));
+  await go('/login/',exchange);
+  assert.equal(await target('.card a[href^="/register/"]'),exchange);
+  await login(exchange);
   for(const next of nexts){
     await go('/login/',next);
     const register='.card a[href^="/register/"]';
@@ -40,7 +45,7 @@ async function test(browser,width,lang){
     await p.click(back);
     await login(next);
   }
-  const dest=width===390?'/chat/':nexts[0];
+  const dest=width===390?'/chat/':width===1280?exchange:nexts[0];
   await go('/register/',dest);
   await p.fill('#em','fixture@example.invalid');
   await p.fill('#pw','synthetic-only');
