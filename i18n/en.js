@@ -931,6 +931,7 @@ I18N.define("en", {
   "blog.photoZoom": "Zoom in",
   "blog.photoFit": "Fit screen",
   "blog.photoUnavailable": "Image unavailable",
+  "racing.panel.empty": "No scores on this track yet",
   "blog.comments": "Comments",
   "blog.commentHint": "Sign in with your site account to comment.",
   "blog.toc": "Contents",

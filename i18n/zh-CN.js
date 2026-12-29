@@ -931,6 +931,7 @@ I18N.define("zh-CN", {
   "blog.photoZoom": "放大",
   "blog.photoFit": "适应屏幕",
   "blog.photoUnavailable": "暂时无法加载这张图片",
+  "racing.panel.empty": "这条赛道还没有成绩",
   "blog.comments": "评论",
   "blog.commentHint": "登录本站账号后就能评论（一个账号走全站）。",
   "blog.toc": "目录",

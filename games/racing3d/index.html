@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script src="/i18n/i18n.js?v=736dd3e53072"></script>
+<script src="/i18n/i18n.js?v=12a1379114e2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>极速椭圆 · 3D 飞车竞速</title>
@@ -7063,7 +7063,7 @@ function siteText(key, fallback) { return window.I18N ? I18N.t(key) : fallback; 
  *    · **看榜不用登录**（GET 公开只读），**上榜要登录云账号** —— 服务端只认它自己的会话，
  *      所以名字伪造不了；用 GitHub/Gist 模式登录的账号不经过服务端，上不了榜（界面会明说）。
  *    · 上传的只有「赛道 + 单圈毫秒 + 总用时 + 最高速度」，不带 uid / 邮箱 / IP。
- *    · 每个榜 60 秒只能提交一次（服务端冷却），只记个人最好的一圈。
+ *    · 上传频率由服务端控制，只记个人最好的一圈。
  *    · 赛车榜**按赛道分开**（不同赛道圈速没法比），排名按**单圈升序**（越短越靠前）。
  *
  *  依赖（都是站点侧的，本地单文件模式下可能没有 → 自动降级为"纯本机纪录"）：
@@ -7072,7 +7072,7 @@ function siteText(key, fallback) { return window.I18N ? I18N.t(key) : fallback; 
  *  两者都缺时整个模块进入 offline 状态：不发任何请求，游戏照常玩。
  * =========================================================================== */
 
-if(window.I18N) I18N.onChange(function(){const fields=['lbName','lbPass'].map(id=>({id,value:document.getElementById(id)?.value}));onlineRenderPanel();fields.forEach(f=>{const el=document.getElementById(f.id);if(el&&f.value!==undefined)el.value=f.value;});});
+if(window.I18N) I18N.onChange(function(){const fields=['lbName','lbPass'].map(id=>({id,value:document.getElementById(id)?.value}));onlineRenderPanel(true);onlineRefreshHud();fields.forEach(f=>{const el=document.getElementById(f.id);if(el&&f.value!==undefined)el.value=f.value;});});
 const Online = {
   GAME: 'racing3d',
   base: '',                 // 当前可用的后端地址（试成功过就记住）
@@ -7174,25 +7174,44 @@ function onlineErrText(r) {
   return raw || siteText("racing.copy.a44d7c84ef67","读排行榜失败");
 }
 
+function onlineBoardReady() {
+  return Online.state === 'ok' && Online.boardTrack === onlineTrackId();
+}
+
+function validScoreList(data) {
+  return data && data.ok !== false && (!data.game || data.game === Online.GAME) && Array.isArray(data.list) &&
+    data.list.every(row => row && typeof row.name === 'string' && Number.isFinite(row.lap) && row.lap > 0);
+}
+
+function acceptScores(data, tid) {
+  Online.board = data.list;
+  Online.boardTrack = tid;
+  Online.updatedAt = typeof data.updatedAt === 'string' ? data.updatedAt : '';
+  Online.recordLap = data.list.length ? data.list[0].lap : 0;
+  Online.state = 'ok';
+  Online.msg = '';
+}
+
 /** 读榜（公开，不用登录） */
 async function onlineFetchBoard(trackId) {
   const tid = trackId || onlineTrackId();
   const requestId = Online.boardRequest = (Online.boardRequest || 0) + 1;
   Online.state = 'loading'; Online.msg = siteText("racing.copy.f8628b92cadc","正在读排行榜…");
+  onlineRefreshHud();
   if (Online.panelOpen) onlineRenderPanel();
-  const r = await onlineReq('/api/score?game=' + Online.GAME + '&track=' + encodeURIComponent(tid), { method: 'GET' }, false);
+  const boardKey = tid;
+  const options = { method: 'GET' };
+  if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) options.signal = AbortSignal.timeout(12000);
+  const r = await onlineReq('/api/score?game=' + Online.GAME + '&track=' + encodeURIComponent(boardKey), options, false);
   if (requestId !== Online.boardRequest || tid !== onlineTrackId()) return r;
-  if (r.ok && r.data && Array.isArray(r.data.list)) {
-    Online.board = r.data.list;
-    Online.boardTrack = tid;
-    Online.updatedAt = r.data.updatedAt || '';
-    Online.recordLap = r.data.list.length ? (r.data.list[0].lap || 0) : 0;
-    Online.state = 'ok'; Online.msg = '';
+  if (r.ok && validScoreList(r.data) && (!r.data.track || r.data.track === boardKey)) {
+    acceptScores(r.data,tid);
   } else {
-    Online.state = r.fatal ? 'err' : 'offline';
+    Online.state = r.ok || r.fatal ? 'err' : 'offline';
     Online.msg = onlineErrText(r);
   }
   if (Online.panelOpen) onlineRenderPanel();
+  onlineRefreshHud();
   onlineRenderGhostPick();     // 榜上有名字了 => 幽灵选择器可以列出"榜上前 3 名"
   return r;
 }
@@ -7212,9 +7231,12 @@ async function onlineSubmit(run) {
   if (tid !== onlineTrackId()) return r;
   if (r.ok && r.data && r.data.ok) {
     Online.lastRank = r.data.rank || 0;
-    Online.board = r.data.list || Online.board;
-    Online.boardTrack = tid;
-    Online.state = 'ok';
+    if (validScoreList(r.data)) {
+      Online.boardRequest = (Online.boardRequest || 0) + 1;
+      acceptScores(r.data,tid);
+      onlineRefreshHud();
+      if (Online.panelOpen) onlineRenderPanel();
+    }
     Online.lastSubmit = siteText("racing.copy.873aad3914c9","已上榜：第 ") + Online.lastRank + siteText("racing.copy.29281cde078d"," 名");
   } else {
     Online.lastRank = 0;
@@ -7229,7 +7251,7 @@ async function onlineLogin(name, pass) {
   if (!l) return { ok: false, err: siteText("racing.copy.a54b88ea238b","这个页面没有账号库（本地单文件模式上不了榜）") };
   try {
     const r = await l.login({ name: String(name || '').trim(), password: String(pass || '') });
-    if (r && r.ok) { Online.msg = siteText("cloud.copy.ecbb2d5ada48","已登录 ") + onlineWho(); Online.state = 'ok'; return { ok: true }; }
+    if (r && r.ok) return { ok: true };
     return { ok: false, err: (r && r.err) || siteText("cloud.copy.e4343921c928","登录失败") };
   } catch (e) {
     return { ok: false, err: siteText("site.copy.3b2d7714bc26","登录失败：") + (e && e.message ? e.message : e) };
@@ -7262,7 +7284,7 @@ function onlineRowHTML(row, i, me) {
 }
 
 /** 重画排行榜面板（读榜中 / 读失败 / 没登录 都要有明确文案） */
-function onlineRenderPanel() {
+function onlineRenderPanel(languageChanged) {
   const list = document.getElementById('lbList');
   const info = document.getElementById('lbInfo');
   const form = document.getElementById('lbForm');
@@ -7279,23 +7301,29 @@ function onlineRenderPanel() {
     if (form) form.style.display = 'none';
     return;
   }
-  if (Online.state === 'loading') info.textContent = siteText("racing.copy.7986cd9d2214","正在读「") + trackName + siteText("racing.copy.0b0990a98115","」的排行榜…");
-  else if (Online.state === 'offline' || Online.state === 'err') {
+  const ready = onlineBoardReady();
+  if (Online.state === 'loading' || Online.state === 'idle') info.textContent = siteText("racing.copy.7986cd9d2214","正在读「") + trackName + siteText("racing.copy.0b0990a98115","」的排行榜…");
+  else if (!ready) {
     info.innerHTML = siteText("racing.copy.e97da524dbff","读排行榜失败：") + onlineEsc(window.I18N ? I18N.errorText(Online.msg) : String(Online.msg || '')).slice(0, 120) +
       siteText("racing.copy.f1c118e39a29","<br><span class=\"dim\">不影响游戏；本地最佳单圈照常记录。</span>");
   } else {
     info.innerHTML = '<b>' + trackName + siteText("racing.copy.995558169add","</b> · 单圈排名（越短越靠前）· 共 ") + Online.board.length + siteText("racing.copy.6fb2840d568a"," 条") +
-      (Online.updatedAt ? siteText("racing.copy.5ceb7518cf33"," · 更新于 ") + String(Online.updatedAt).replace('T', ' ').slice(0, 16) : '');
+      (Online.updatedAt ? siteText("racing.copy.5ceb7518cf33"," · 更新于 ") + onlineEsc(Online.updatedAt.replace('T', ' ').slice(0, 16)) : '');
   }
   let html = '';
-  if (!Online.board.length) {
+  if (ready && !Online.board.length) {
     html = siteText("racing.copy.0c7f5734e419","<tr><td colspan=\"5\" class=\"dim\" style=\"text-align:center;padding:14px\">还没有人上榜 —— 第一名等你来</td></tr>");
-  } else {
+  } else if (ready) {
     for (let i = 0; i < Online.board.length; i++) html += onlineRowHTML(Online.board[i], i, me);
   }
   list.innerHTML = html;
 
   if (form) {
+    // Refreshing scores must not recreate the form while the player is typing.
+    const identity = JSON.stringify([me, onlineCanSubmit()]);
+    if (!languageChanged && form.dataset.identity === identity) return;
+    form.style.display = '';
+    form.dataset.identity = identity;
     if (me && onlineCanSubmit()) {
       form.innerHTML = siteText("racing.copy.0a7008d8d02c","已登录 <b>") + onlineEsc(me) + siteText("racing.copy.a6eb2b30ced0","</b> · 可以上榜") +
         siteText("racing.copy.d0e1bbe282a3","<span class=\"dim\"> · GitHub 绑定只是附带（同步存档用），上榜认的是这个云账号。</span>");
@@ -7398,9 +7426,13 @@ function onlineTogglePanel(force) {
     if (start) start.style.display = 'none';
     if (res) res.style.display = 'none';
     if (other) { other.classList.add('on'); other.style.pointerEvents = 'auto'; }
-    onlineRenderPanel();
     onlineFetchBoard();
   } else {
+    const form = document.getElementById('lbForm');
+    if (form) { form.replaceChildren(); delete form.dataset.identity; }
+    if (typeof location !== 'undefined' && location.hash.toLowerCase() === '#board') {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
     uiShowCard(G.state === 'finished' ? 'result' : (G.state === 'intro' ? 'start' : null));
   }
 }
@@ -7446,7 +7478,7 @@ async function onlineAfterRace() {
       });
     }
   } else {
-    line.innerHTML = '<span class="dim">' + String(Online.lastSubmit || r.err || siteText("cloud.copy.219481a6dde7","上传失败")).slice(0, 90) + '</span>' +
+    line.innerHTML = '<span class="dim">' + onlineEsc(String(Online.lastSubmit || r.err || siteText("cloud.copy.219481a6dde7","上传失败")).slice(0, 90)) + '</span>' +
       siteText("racing.copy.bb14b9b91745"," <button class=\"btn ghost\" id=\"btnResLbRetry\" style=\"padding:4px 10px;margin-left:6px\">重试上传</button>");
     const b = document.getElementById('btnResLbRetry');
     if (b) b.addEventListener('click', function () {
@@ -7465,7 +7497,7 @@ function onlineRenderGhostPick() {
   const mine = Ghost.best && Ghost.best.track === tid ? Ghost.best : ghostLoadLocal(tid);
   const items = [{ id: 'off', name: siteText("racing.copy.6c4569278e5b","不跟幽灵跑"), sub: siteText("racing.copy.b47f76f085f5","只有 5 台 AI") }];
   items.push({ id: 'mine', name: siteText("racing.copy.98f2efdc1cb0","我的最佳"), sub: mine ? onlineFmt(mine.lap) : siteText("racing.copy.2f83887dbdf0","本机还没纪录") });
-  const list = (Online.boardTrack === tid ? Online.board || [] : []).slice(0, 3);
+  const list = (onlineBoardReady() ? Online.board : []).slice(0, 3);
   const probes = [];
   for (let i = 0; i < list.length; i++) {
     const row = list[i];
@@ -7531,7 +7563,11 @@ function onlineRefreshHud() {
   const el = document.getElementById('lbHud');
   if (!el) return;
   if (!onlineAvailable()) { el.textContent = ''; return; }
-  el.textContent = Online.recordLap > 0
+  if (onlineBoardReady() && !Online.board.length) {
+    el.textContent = siteText('racing.panel.empty','这条赛道还没有成绩');
+    return;
+  }
+  el.textContent = onlineBoardReady() && Online.recordLap > 0
     ? siteText("racing.copy.00fd8b21a8a0","官方最快单圈（") + onlineTrackName() + '）：' + onlineFmt(Online.recordLap)
     : siteText("racing.copy.5f8befd5c47c","官方榜还没读到 —— 点「排行榜」看看");
 }

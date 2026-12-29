@@ -2,6 +2,11 @@
 import { text, version } from './catalog.mjs';
 
 export function injectSiteAuth(html, { saves = true } = {}) {
+  // Enforce the online score contract before a standalone racing build overwrites the site.
+  if (html.includes('id="cardBoard"') && html.includes('window.RACEGAME') &&
+      (!html.includes('function onlineBoardReady(') || !html.includes('return onlineAfterRace();'))) {
+    throw Error('Merge the track-specific board and upload retry in src/75_online.js before importing racing3d');
+  }
   const eol = html.includes('\r\n') ? '\r\n' : '\n';
   html = html.replace(/\r\n/g, '\n');
   html = html.replace(/(src=["']\/)((?:mac-block|easter-egg)\.js)(?:\?v=[^"']*)?(?=["'])/g,

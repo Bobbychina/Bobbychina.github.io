@@ -22,6 +22,13 @@ test('each game has a translated, directly linked static card and changelog', ()
   }
 });
 
+test('a stale racing source cannot undo the site leaderboard fixes on the next sync', () => {
+  const html = text('games/racing3d/index.html');
+  for (const hook of ['function onlineBoardReady(', 'return onlineAfterRace();']) {
+    assert.throws(()=>injectSiteAuth(html.replace(hook,'')), /75_online/);
+  }
+});
+
 test('all games point to the guest form with matching localized options', () => {
   const hall = text('games/index.html');
   const page = text('games/feedback/index.html');
