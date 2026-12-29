@@ -211,8 +211,9 @@ function view() {
 
 function leave(reason = '') {
   const old = session;
-  if (reason && old && !transfers) held.keep(old.code,[...pending.values()]);
-  else held.discard();
+  if (!reason) held.discard(); // explicit leave or pagehide
+  else if (old && !transfers) held.keep(old.code,[...pending.values()]);
+  // A peer disconnect must not clear a selection we never offered.
   session = null;
   old?.room.close();
   transfers?.close();

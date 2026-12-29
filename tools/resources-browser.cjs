@@ -70,6 +70,18 @@ async function exercise(browser,width,lang){
   assert.equal(await p.locator('#held-files li').count(),4);
   await p.click('#join');
   assert.equal(await p.locator('#local-list li').count(),0);
+  // A peer can disconnect after reconnecting but before consent.
+  const changes=await p.evaluate(()=>{
+    const sends=[];
+    const channel=Object.assign(new EventTarget(),{send(data){sends.push(data);},close(){},readyState:'open',bufferedAmount:0});
+    window.roomHooks.onChannel(channel);
+    window.roomHooks.onEnd('disconnected');
+    return sends;
+  });
+  assert.doesNotMatch(JSON.stringify(changes),/sample-|second-selection/);
+  assert.equal(await p.locator('#held-files li').count(),4);
+  await p.click('#join');
+  assert.equal(await p.locator('#local-list li').count(),0);
   await p.click('#offer-again');
   assert.equal(await p.locator('#local-list li').count(),4);
   assert.ok(await p.isHidden('#held-files'));
