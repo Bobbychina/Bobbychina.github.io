@@ -124,7 +124,9 @@ import {trackSubmission} from '/assets/submitted-text.js?v=dce66051cc24';
       field.addEventListener('compositionstart', function () { S.composing = true; });
       field.addEventListener('compositionend', function () { S.composing = false; });
     });
-    E.linkInput.addEventListener('input', function () { S.linkRevision++; });
+    ['compositionstart','input'].forEach(function (type) {
+      E.linkInput.addEventListener(type, function () { S.linkRevision++; });
+    });
     E.input.addEventListener('input', function () { autoGrow(); maybeTyping(); });
     E.input.addEventListener('paste', onPaste);
 
@@ -811,6 +813,8 @@ import {trackSubmission} from '/assets/submitted-text.js?v=dce66051cc24';
     var el = E.input;
     var start = typeof el.selectionStart === 'number' ? el.selectionStart : el.value.length;
     var end = typeof el.selectionEnd === 'number' ? el.selectionEnd : el.value.length;
+    const before = new InputEvent('beforeinput', {inputType:'insertText', data:text, bubbles:true, cancelable:true});
+    if (!el.dispatchEvent(before)) return;
     el.value = el.value.slice(0, start) + text + el.value.slice(end);
     var pos = start + text.length;
     try { el.setSelectionRange(pos, pos); } catch (e) { /* 老浏览器忽略 */ }

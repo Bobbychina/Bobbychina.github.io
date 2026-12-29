@@ -79,6 +79,11 @@ run(async browser=>{
     assert.ok(await p.isDisabled('#btnSend'));
     await ime.send('Input.insertText',{text:'补写'});
     await acknowledge('补写');
+    await send('😀');
+    await p.press('#input','Control+a');
+    await p.click('#btnEmoji');
+    await p.getByRole('option',{name:'😀',exact:true}).click();
+    await acknowledge('😀');
     await p.click('#btnLink');
     await p.fill('#linkInput','example.com');
     await send('link\u000B caption','#linkInput');
@@ -88,6 +93,12 @@ run(async browser=>{
     assert.equal(await p.inputValue('#linkInput'),'example.org');
     assert.equal(response.text,'link caption');
     assert.equal(response.linkUrl,'https://example.com');
+    await send('next link','#linkInput');
+    await p.dispatchEvent('#linkInput','compositionstart');
+    await acknowledge('');
+    assert.ok(await p.isVisible('#linkInput'));
+    assert.equal(await p.inputValue('#linkInput'),'example.org');
+    await p.dispatchEvent('#linkInput','compositionend');
     await p.click('#linkCancel');
     const attach=async index=>{
       await p.setInputFiles('#fileInput',{name:'test.txt',mimeType:'text/plain',buffer:Buffer.from('abc')});
