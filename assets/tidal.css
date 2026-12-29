@@ -123,7 +123,13 @@ footer { border-color: var(--t-control); }
   .site-header [data-i18n-switch]:empty { width: 88px; height: 30px; }
   .site-header .i18n-sw button { padding: 4px; min-height: 26px; }
   .site-header .iconbtn { padding: 5px; font-size: 11px; }
-  .site-header .tabs { gap: 20px; padding: 0; }
+  .site-header .tabs {
+    gap: 0 clamp(6px, 10vw - 26px, 20px);
+    padding: 0;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .site-header .tabs a { display: inline-flex; min-height: 44px; align-items: center; }
 }
 @media print {
   body { background: white; color: black; }

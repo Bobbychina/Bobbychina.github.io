@@ -54,6 +54,21 @@
         else actions.appendChild(a);
     }
 
+    if (document.getElementById('about')) {
+        function syncHomeTab() {
+            const active = location.hash === '#about' ? 'nav.about' : 'nav.projects';
+            for (const link of document.querySelectorAll('.site-header .tabs a[data-i18n]')) {
+                const selected = link.dataset.i18n === active;
+                link.classList.toggle('on', selected);
+                if (selected) link.setAttribute('aria-current', active === 'nav.about' ? 'location' : 'page');
+                else link.removeAttribute('aria-current');
+            }
+        }
+        syncHomeTab();
+        window.addEventListener('hashchange', syncHomeTab);
+        window.addEventListener('pageshow', syncHomeTab);
+    }
+
     var box = document.getElementById('meBox');
     var nameEl = document.getElementById('meName');
     var btnIn = document.getElementById('btnIn');

@@ -4,6 +4,15 @@
   const target = document.querySelector('[data-latest-posts]');
   if (!target) return;
 
+  const latestDate = document.querySelector('[data-latest-date]');
+  function showDate(date) {
+    if (!latestDate) return;
+    latestDate.hidden = !date;
+    latestDate.textContent = date || '';
+    if (date) latestDate.dateTime = date;
+    else latestDate.removeAttribute('datetime');
+  }
+
   function row(item) {
     const title = typeof item?.title === 'string' && item.title.trim();
     if (!title || typeof item.slug !== 'string' || !/^[A-Za-z0-9_-]+$/.test(item.slug)) return;
@@ -36,6 +45,7 @@
   let state = '';
   function showNotice() {
     if (!state) return;
+    showDate();
     const p = document.createElement('p');
     p.setAttribute('role','status');
     p.textContent = I18N.t('home.posts.'+state);
@@ -72,7 +82,10 @@
     if (generation !== id) return;
     state = rows.length ? '' : 'empty';
     if (state) showNotice();
-    else target.replaceChildren(...rows);
+    else {
+      showDate(rows[0].querySelector('time')?.dateTime);
+      target.replaceChildren(...rows);
+    }
   }
   update();
   window.addEventListener('pageshow', event => { if (event.persisted) update(); });
