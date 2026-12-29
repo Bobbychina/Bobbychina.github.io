@@ -4,11 +4,12 @@ const services=require('../status/services.json');
 
 async function check(browser,width) {
   let t=29000000, failed=false, partial=false;
+  const failedMinute=t-1439+60;
   const {page:p,close}=await visit(browser,{viewport:{width,height:800},hasTouch:true},url=>{
     if(url.pathname!=='/status-data/day.json')return;
     if(failed)return {status:503,json:{}};
     const keys=Object.keys(services),rows=Array.from({length:1440},(_,i)=>[t-1439+i,
-      partial? (i===1439?'-+?++':'++?++') : '+++++']);
+      partial? (i===1439?'-+?++':'++?++') : t-1439+i===failedMinute?'-++++':'+++++']);
     return {json:{keys,rows}};
   });
   await p.addInitScript(start=>{window.minuteNow=start;Date.now=()=>window.minuteNow*60000;},t);
@@ -24,7 +25,16 @@ async function check(browser,width) {
   await first.focus();
   await p.keyboard.press('ArrowRight');
   const selected=await detail.innerText();
-  assert.match(selected,/主站.*正常 60/);
+  assert.match(selected,/主站.*正常 59，失败 1/);
+  const marker=p.locator('[aria-pressed="true"]');
+  async function checkMinute(){
+    assert.equal(await marker.getAttribute('data-state'),'-');
+    assert.equal(await marker.getAttribute('aria-label'),selected);
+    await marker.focus();
+    assert.equal(await detail.innerText(),selected);
+    assert.match(await p.locator('article small').first().innerText(),/99\.93%（1440 次）/);
+  }
+  await checkMinute();
   const refresh=async(n,auto=false)=>{
     t+=n;
     await p.evaluate(now=>{window.minuteNow=now;},t);
@@ -36,17 +46,19 @@ async function check(browser,width) {
   };
   await refresh(1,true);
   assert.equal(await detail.innerText(),selected);
+  await checkMinute();
   assert.ok(await p.evaluate(()=>document.activeElement.matches('.track button[aria-pressed=true]')));
   await refresh(1);
   assert.equal(await detail.innerText(),selected);
+  await checkMinute();
   failed=true;
   await refresh(0);
   assert.equal(await detail.innerText(),selected);
   assert.match(await p.innerText('#summary'),/暂不可用/);
-  assert.match(await p.locator('article').first().innerText(),/100\.00%[\s\S]*未知/);
+  assert.match(await p.locator('article').first().innerText(),/99\.93%[\s\S]*未知/);
   failed=false;
   await refresh(60);
-  assert.equal(await detail.innerText(),selected.replace('正常 60','正常 58')+'，已移出 2');
+  assert.equal(await detail.innerText(),selected.replace('正常 59，失败 1','正常 58，失败 0')+'，已移出 2');
   await refresh(60);
   assert.match(await detail.innerText(),/移出/);
   partial=true;
