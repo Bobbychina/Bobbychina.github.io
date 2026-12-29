@@ -61,15 +61,24 @@ async function check(browser,width,lang) {
     assert.equal(await rows.textContent(),'');
     assert.notEqual(await page.evaluate(()=>RACEGAME.Online.state),'ok');
   }
+  // Observe the request before the click. On a software renderer the next click
+  // can finish after the game has already cancelled this read at its deadline.
   outcome='hold';
+  const held=page.waitForRequest(r=>r.method()==='GET' && r.url().includes('/api/score?'));
   await page.locator('#btnLbRefresh').click();
   await page.waitForFunction(()=>RACEGAME.Online.state==='loading');
   assert.equal(await rows.textContent(),'');
   assert.equal(typeof release,'function');
-  await refresh('ok');
-  const old=page.waitForResponse(r=>r.url().includes('/api/score?'));
-  release();
-  await (await old).finished();
+  const old=await held;
+  try { await refresh('ok'); } finally { release(); }
+  const response=await old.response();
+  if (response) {
+    assert.equal(response.status(),200);
+    await response.finished();
+  } else {
+    assert.equal(old.failure()?.errorText,'net::ERR_ABORTED');
+    console.log('The browser cancelled the slow request before delivery');
+  }
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   assert((await rows.innerText()).includes('Test Driver'),'late empty reply replaced fresh board');
   await page.locator('#btnLbClose').click();
@@ -109,6 +118,15 @@ async function check(browser,width,lang) {
       const pending=[];
       window.fetch=async (url,opts)=>String(url).includes('/api/score')?
         new Promise(resolve=>pending.push(resolve)):original(url,opts);
+      // This race must run even if the real request above was cancelled.
+      // Start both reads in one task and explicitly deliver the stale empty list last.
+      const slowRead=R.onlineFetchBoard(), freshRead=R.onlineFetchBoard();
+      pending.pop()(await render('Fresh'));
+      await freshRead;
+      pending.shift()(new Response(JSON.stringify({list:[]})));
+      await slowRead;
+      if (R.Online.board[0]?.name!=='Fresh' || R.Online.state!=='ok')
+        throw Error('Late empty result overwrote a newer confirmed read');
       const post=send(), read=R.onlineFetchBoard();
       pending.shift()(await render('Old'));
       await post;
