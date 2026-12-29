@@ -99,6 +99,35 @@ async function check(browser,width,lang) {
   await page.waitForSelector('#btnResLbShow',{state:'attached'});
   assert.equal(writes,2);
   assert.equal(await panel.isVisible(),false);
+  // The read started after the POST must win, even if it completes last.
+  const winners=await page.evaluate(async()=>{
+    const R=RACEGAME;
+    const original=window.fetch;
+    const send=()=>R.onlineSubmit({lap:91,total:198,speed:150});
+    const render=async name=>new Response(JSON.stringify({ok:true,list:[{name,lap:91000}]}));
+    try {
+      const pending=[];
+      window.fetch=async (url,opts)=>String(url).includes('/api/score')?
+        new Promise(resolve=>pending.push(resolve)):original(url,opts);
+      const post=send(), read=R.onlineFetchBoard();
+      pending.shift()(await render('Old'));
+      await post;
+      pending.shift()(await render('New'));
+      await read;
+      const first=R.Online.board[0].name;
+      const wrong=send();
+      pending.shift()(new Response(JSON.stringify({ok:true,track:'other-track',list:[{name:'Wrong',lap:92000}]})));
+      await wrong;
+      const second=R.Online.board[0].name;
+      const before=R.onlineFetchBoard(), after=send();
+      pending.pop()(await render('Latest'));
+      await after;
+      pending.pop()(await render('Late'));
+      await before;
+      return [first,second,R.Online.board[0].name];
+    } finally {window.fetch=original;}
+  });
+  assert.deepEqual(winners,['New','New','Latest']);
   await close();
   console.log('PASS',width,lang,'error/empty/scores/offline/invalid/late, form, close/reload/key and one upload retry');
 }

@@ -7078,6 +7078,7 @@ const Online = {
   base: '',                 // 当前可用的后端地址（试成功过就记住）
   board: [],                // 当前赛道榜单
   boardTrack: '',
+  scoreSequence: 0, boardRequest: 0, // Last read or confirmed upload, ordered by request start.
   updatedAt: '',
   state: 'idle',            // idle | loading | ok | err | offline
   msg: '',
@@ -7178,8 +7179,9 @@ function onlineBoardReady() {
   return Online.state === 'ok' && Online.boardTrack === onlineTrackId();
 }
 
-function validScoreList(data) {
-  return data && data.ok !== false && (!data.game || data.game === Online.GAME) && Array.isArray(data.list) &&
+function validScoreList(data, boardKey) {
+  return data && data.ok !== false && (!data.game || data.game === Online.GAME) &&
+    (!data.track || data.track === boardKey) && Array.isArray(data.list) &&
     data.list.every(row => row && typeof row.name === 'string' && Number.isFinite(row.lap) && row.lap > 0);
 }
 
@@ -7195,7 +7197,7 @@ function acceptScores(data, tid) {
 /** 读榜（公开，不用登录） */
 async function onlineFetchBoard(trackId) {
   const tid = trackId || onlineTrackId();
-  const requestId = Online.boardRequest = (Online.boardRequest || 0) + 1;
+  const requestId = Online.boardRequest = ++Online.scoreSequence;
   Online.state = 'loading'; Online.msg = siteText("racing.copy.f8628b92cadc","正在读排行榜…");
   onlineRefreshHud();
   if (Online.panelOpen) onlineRenderPanel();
@@ -7204,7 +7206,7 @@ async function onlineFetchBoard(trackId) {
   if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) options.signal = AbortSignal.timeout(12000);
   const r = await onlineReq('/api/score?game=' + Online.GAME + '&track=' + encodeURIComponent(boardKey), options, false);
   if (requestId !== Online.boardRequest || tid !== onlineTrackId()) return r;
-  if (r.ok && validScoreList(r.data) && (!r.data.track || r.data.track === boardKey)) {
+  if (r.ok && validScoreList(r.data,boardKey)) {
     acceptScores(r.data,tid);
   } else {
     Online.state = r.ok || r.fatal ? 'err' : 'offline';
@@ -7223,16 +7225,18 @@ async function onlineSubmit(run) {
   const lap = Math.round(run.lap * 1000);
   const total = Math.round(run.total * 1000);
   const speed = Math.round(run.speed);
+  const requestId = ++Online.scoreSequence;
+  const boardKey = tid;
   const body = JSON.stringify({
-    game: Online.GAME, track: tid,
+    game: Online.GAME, track: boardKey,
     lap: lap, total: total, speed: speed
   });
   const r = await onlineReq('/api/score', { method: 'POST', body: body }, true);
   if (tid !== onlineTrackId()) return r;
   if (r.ok && r.data && r.data.ok) {
     Online.lastRank = r.data.rank || 0;
-    if (validScoreList(r.data)) {
-      Online.boardRequest = (Online.boardRequest || 0) + 1;
+    if (requestId > Online.boardRequest && validScoreList(r.data,boardKey)) {
+      Online.boardRequest = requestId;
       acceptScores(r.data,tid);
       onlineRefreshHud();
       if (Online.panelOpen) onlineRenderPanel();
