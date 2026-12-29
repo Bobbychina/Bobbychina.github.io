@@ -40,7 +40,7 @@
   try {
     const saved=history.state?.filters ?? JSON.parse(sessionStorage.getItem(returnKey));
     sessionStorage.removeItem(returnKey);
-    if (saved && Date.now()-saved.at<900000 && typeof saved.query==='string' && typeof saved.tag==='string') {
+    if (saved && Date.now()-saved.at<30*60_000 && typeof saved.query==='string' && typeof saved.tag==='string') {
       activeTag=saved.tag;
       searchEl.value=query=saved.query;
       if (Number.isFinite(saved.y)) restoreY=saved.y;

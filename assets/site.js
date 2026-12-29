@@ -84,7 +84,7 @@
                 const last=JSON.parse(sessionStorage.getItem(returnKey));
                 if (last?.path!==location.pathname) return;
                 sessionStorage.removeItem(returnKey);
-                if (location.hash || Date.now()-last.at>900000 || !Number.isFinite(last.y)) return;
+                if (location.hash || Date.now()-last.at>30*60_000 || !Number.isFinite(last.y)) return;
                 requestAnimationFrame(()=>{ if (!scrollY) scrollTo(0,last.y); });
             } catch {}
         });

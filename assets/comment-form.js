@@ -1,5 +1,5 @@
 // Only loaded on an article after the account is known. No comment text goes into storage.
-import {verification} from '/assets/verification.js?v=130530c53c25';
+import {verification} from '/assets/verification.js?v=17d824d9c23e';
 
 // Only remove the sent prefix when every intervening edit stayed after it.
 // Replacing the whole field with text starting the same way is a new draft.

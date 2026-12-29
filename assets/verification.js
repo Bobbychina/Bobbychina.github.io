@@ -14,13 +14,14 @@ export function verification(host,retry,action) {
     function render() {
       if (version!==generation) return;
       clearTimeout(timer);
+      timer=setTimeout(failed,12000);
       try {
         id=window.turnstile.render(host,{
           sitekey:host.dataset.sitekey||sitekey,action,
           theme:document.documentElement.dataset.theme||'auto',language:I18N.turnstileLanguage(),
           size:host.clientWidth && host.clientWidth<300?'compact':'flexible',
           'error-callback':failed,'expired-callback':failed,'timeout-callback':failed,
-          callback:()=>{if(version===generation)retry.hidden=true;}
+          callback:()=>{if(version===generation){clearTimeout(timer);retry.hidden=true;}}
         });
       } catch { failed(); }
     }
@@ -42,12 +43,18 @@ export function verification(host,retry,action) {
   start();
   return {
     token() {
-      try { if (id!==null) return window.turnstile.getResponse(id); } catch {}
+      try {
+        const value=id===null?'':window.turnstile.getResponse(id);
+        if (value) { clearTimeout(timer); retry.hidden=true; return value; }
+      } catch {}
       retry.hidden=false;
       return '';
     },
     reset() {
-      try { if (id!==null) window.turnstile.reset(id); } catch { retry.hidden=false; }
+      if (id===null) { retry.hidden=false; return; }
+      clearTimeout(timer);
+      timer=setTimeout(()=>{retry.hidden=false;},12000);
+      try { window.turnstile.reset(id); } catch { retry.hidden=false; }
     }
   };
 }

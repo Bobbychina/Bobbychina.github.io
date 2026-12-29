@@ -10,12 +10,13 @@ function destination(raw) {
 }
 
 function rememberable(path) {
-  return /^\/(?:posts\/(?:[\w-]+\/)?|games\/(?:[\w-]+\/)?|resources\/|account\/|sponsor\/|hosted\/)(?:#[\w-]+)?$/.test(path);
+  return /^\/(?:(?:posts|games)\/(?:[\w-]+\/)?|(?:resources|account|sponsor|hosted|chat|lexicon-arena|stock|status)\/)(?:#[\w-]+)?$/.test(path);
 }
 function saved(kind) {
   try {
     const record=JSON.parse(sessionStorage.getItem('auth.return.'+kind));
-    if (record && Date.now()-record.at<900000 && rememberable(record.path)) return record.path;
+    const age=Date.now()-record?.at;
+    if (age>=0 && age<30*60_000 && rememberable(record?.path)) return record.path;
   } catch {}
   return '/';
 }

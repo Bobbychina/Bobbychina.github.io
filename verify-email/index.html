@@ -12,7 +12,7 @@
 <link rel="icon" href="/favicon.ico?v=20261125-spaceport1" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20261125-spaceport1">
 <link rel="stylesheet" href="/assets/site.css?v=7ed28d27df9d">
-<script src="/assets/site.js?v=1313d28ef8a1" defer></script>
+<script src="/assets/site.js?v=3aba6ec92a51" defer></script>
 <style>
   .card{max-width:520px;margin:12vh auto;padding:0 22px;text-align:left}
   h1{font-family:var(--serif);font-weight:400;font-size:26px;margin:0 0 10px}
@@ -37,12 +37,13 @@
 <div class="card">
   <h1 id="h"><span data-i18n="site.copy.c725500abce1">正在验证…</span></h1>
   <p class="msg" id="msg" role="status" aria-live="polite"><span data-i18n="site.copy.043bd055d879">请稍候。</span></p>
+  <button type="button" id="verify-request" class="iconbtn" data-i18n="home.posts.retry" hidden>重试</button>
   <div class="foot"><a href="/"><span data-i18n="account.back">回首页</span></a><a href="/login/"><span data-i18n="account.goLogin">去登录</span></a><a href="/posts/"><span data-i18n="site.copy.33c0d1c504d7">看看博客</span></a></div>
 </div>
 </main>
 
 <script type="module">
-import {returnPath} from '/assets/auth-return.js?v=c738d7d0a494';
+import {returnPath} from '/assets/auth-return.js?v=ffc5474a5fd4';
 const redirect=returnPath('verify');
 /* 邮件里的链接形如 https://bobbycn.cc/verify-email?token=xxx（见 identity.service.ts）。
    这一页负责把 token POST 给 /api/auth/identity/verify —— 验证成功时后端会下发域级 Cookie，
@@ -50,19 +51,36 @@ const redirect=returnPath('verify');
 (function(){
   var h=document.getElementById('h'), msg=document.getElementById('msg');
   var token=new URLSearchParams(location.search).get('token');
-  function fail(t){ I18N.bind(h, "textContent", function(){return I18N.t("site.copy.86b82d251878");}); msg.className='msg err'; msg.textContent=t; }
-  if(!token){ fail(I18N.t("site.copy.8081b49c626d")); return; }
-  fetch('/api/auth/identity/verify',{method:'POST',credentials:'same-origin',
-    headers:{'content-type':'application/json','Accept-Language':I18N.current()},body:JSON.stringify({token:token})})
-    .then(function(r){ return r.json().then(function(d){ return {ok:r.ok,status:r.status,d:d}; }); })
-    .then(function(res){
-      if(!res.ok){ fail(I18N.error(res.d,res.status)||(I18N.t("site.copy.267b29f79c49")+res.status+'）')); return; }
-      I18N.bind(h, "textContent", function(){return I18N.t("site.copy.763166908683");});
-      I18N.bind(msg, "textContent", function(){return I18N.t("site.copy.47788835c5d9");});
+  const retry=document.getElementById('verify-request');
+  function fail(reason,canRetry=false) {
+    I18N.bind(h,'textContent',()=>I18N.t('site.copy.86b82d251878'));
+    msg.className='msg err';
+    I18N.bind(msg,'textContent',reason);
+    retry.hidden=!canRetry;
+  }
+  if (!token) return fail(()=>I18N.t('site.copy.8081b49c626d'));
+  async function verify() {
+    retry.hidden=true;
+    msg.className='msg';
+    I18N.bind(h,'textContent',()=>I18N.t('site.copy.c725500abce1'));
+    I18N.bind(msg,'textContent',()=>I18N.t('site.copy.043bd055d879'));
+    try {
+      const res=await fetch('/api/auth/identity/verify',{
+        method:'POST',credentials:'same-origin',signal:AbortSignal.timeout(12000),
+        headers:{'content-type':'application/json','Accept-Language':I18N.current()},
+        body:JSON.stringify({token})
+      });
+      const data=await res.json();
+      if(!res.ok) return fail(()=>I18N.error(data,res.status)||
+        (I18N.t('site.copy.267b29f79c49')+res.status+'）'),res.status>=500||res.status===429);
+      I18N.bind(h,'textContent',()=>I18N.t('site.copy.763166908683'));
+      I18N.bind(msg,'textContent',()=>I18N.t('site.copy.47788835c5d9'));
       redirect.finish();
-      setTimeout(function(){ location.replace(redirect.next); },2000);
-    })
-    .catch(function(){ fail(I18N.t("site.copy.3fcf5895c36f")); });
+      setTimeout(()=>location.replace(redirect.next),2000);
+    } catch { fail(()=>I18N.t('site.copy.3fcf5895c36f'),true); }
+  }
+  retry.onclick=verify;
+  verify();
 })();
 </script>
 </body>
