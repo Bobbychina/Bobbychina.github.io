@@ -157,6 +157,7 @@ def pack(root, filename, version):
     check_versions(data)
     dependencies = {
         'assets/comment-form.js': ('assets/blog.js',),
+        'p2p/pending-files.js': ('p2p/app.js',),
         'assets/verification.js': ('assets/comment-form.js', 'login/index.html', 'register/index.html'),
         'assets/auth-return.js': ('login/index.html', 'register/index.html', 'verify-email/index.html', 'reset-password/index.html'),
     }

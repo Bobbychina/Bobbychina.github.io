@@ -33,26 +33,34 @@
   let failed = false;
   let requestId = 0;
 
-  // Remember the active filters for a same-tab sign-in without publishing the
+  // Remember the active filters for same-tab account and transfer links without publishing the
   // search text in the login URL. Read the snapshot once and expire it quickly.
   const returnKey = 'resources.loginFilters';
   let restoreY = 0;
   try {
-    const saved=JSON.parse(sessionStorage.getItem(returnKey));
+    const saved=history.state?.filters ?? JSON.parse(sessionStorage.getItem(returnKey));
     sessionStorage.removeItem(returnKey);
     if (saved && Date.now()-saved.at<900000 && typeof saved.query==='string' && typeof saved.tag==='string') {
       activeTag=saved.tag;
       searchEl.value=query=saved.query;
-      restoreY=saved.y;
+      if (Number.isFinite(saved.y)) restoreY=saved.y;
     }
   } catch {}
   // Back/forward cache keeps the live controls, so consume the handoff here too.
   window.addEventListener('pageshow',event=>{
     if (event.persisted) try { sessionStorage.removeItem(returnKey); } catch {}
   });
-  el('btnIn')?.addEventListener('click',event=>{
+  function snapshot(){
+    return {at:Date.now(),query,tag:activeTag,y:scrollY};
+  }
+  // A history entry can be revisited after the one-shot handoff was consumed.
+  window.addEventListener('pagehide',()=>{
+    try { history.replaceState({...history.state,filters:snapshot()},''); } catch {}
+  });
+  for(const link of document.querySelectorAll('#btnIn,#btnReg,.intro-actions a[href="/p2p/"]'))
+    link.addEventListener('click',event=>{
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    try { sessionStorage.setItem(returnKey,JSON.stringify({at:Date.now(),query,tag:activeTag,y:scrollY})); } catch {}
+    try { sessionStorage.setItem(returnKey,JSON.stringify(snapshot())); } catch {}
   });
 
   const t = (key, vars) => I18N.t('resources.' + key, vars);
@@ -119,6 +127,7 @@
       button.dataset.tag = value;
       button.setAttribute('aria-pressed', String(activeTag === value));
       button.addEventListener('click', () => {
+        restoreY=0;
         activeTag = value;
         renderChips();
         renderList();
@@ -126,7 +135,9 @@
       chipsEl.append(button);
     };
     make('*', t('all'));
-    for (const tag of tagsOf()) make(tag, tag);
+    const tags=tagsOf();
+    if (failed && activeTag!=='*' && !tags.includes(activeTag)) tags.push(activeTag);
+    for (const tag of tags) make(tag, tag);
   }
 
   function matches(item) {
@@ -143,7 +154,7 @@
     emptyEl.hidden = !empty;
     listEl.hidden = !loaded || empty;
     offlineEl.hidden = !(source === 'fallback');
-    statusEl.textContent = failed ? t('error') : '';
+    statusEl.textContent = failed ? t('error') : loaded ? t('count',{total:items.length,count:visible.length}) : '';
     if (!loaded || empty) return;
 
     const fragment = document.createDocumentFragment();
@@ -231,10 +242,10 @@
   }
 
   function render() {
-    if (loaded && activeTag!=='*' && !tagsOf().includes(activeTag)) activeTag='*';
+    if (loaded && !failed && activeTag!=='*' && !tagsOf().includes(activeTag)) activeTag='*';
     renderChips();
     renderList();
-    if (loaded && restoreY>0) { scrollTo(0,restoreY); restoreY=0; }
+    if (loaded && !failed && restoreY>0) { scrollTo(0,restoreY); restoreY=0; }
     document.title = t('title') + ' · Bobbychina';
   }
 
@@ -278,6 +289,7 @@
   }
 
   searchEl.addEventListener('input', () => {
+    restoreY=0;
     query = searchEl.value;
     renderList();
   });

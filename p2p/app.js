@@ -1,9 +1,23 @@
 import { generateRoomCode, normalizeRoomCode, joinRoom } from './room.js';
 import { createTransfers, FILE_LIMIT, MEMORY_LIMIT } from './transfer.js';
+import { pendingFiles } from '/p2p/pending-files.js?v=51a86c584c05';
 
 const el = id => document.getElementById(id);
 const t = (key, vars) => I18N.t('p2p.' + key, vars);
 const canStream = typeof window.showSaveFilePicker === 'function';
+if (new URLSearchParams(location.search).get('from')==='home') {
+  const back=document.querySelector('a.back');
+  back.href='/';
+  const label=back.querySelector('[data-i18n]');
+  label.dataset.i18n='account.back';
+  I18N.bind(label,'textContent',()=>I18N.t('account.back'));
+}
+const held=pendingFiles({translate:t,offer(files){
+  if (!session) return false;
+  if (files.length+local.length>FILE_LIMIT) { notice('fileLimit'); return false; }
+  addFiles(files);
+  return true;
+}});
 const errorText = {
   file_limit: 'fileLimit', invalid_file: 'invalidFile', receive_busy: 'receiveBusy',
   memory_limit: 'largeFile', file_unavailable: 'fileUnavailable', file_unshared: 'fileUnavailable',
@@ -183,6 +197,7 @@ function drawList(direction) {
 }
 
 function view() {
+  held.show(session?.code||'');
   el('lobby').hidden = !!session;
   el('active-room').hidden = !session;
   el('files').hidden = !session;
@@ -196,6 +211,8 @@ function view() {
 
 function leave(reason = '') {
   const old = session;
+  if (reason && old && !transfers) held.keep(old.code,[...pending.values()]);
+  else held.discard();
   session = null;
   old?.room.close();
   transfers?.close();
@@ -216,7 +233,7 @@ function leave(reason = '') {
 function enter(code) {
   if (session) return;
   if (!code) { status('invalid-code'); el('join-code').focus(); return; }
-  const active = {};
+  const active = {code};
   session = active;
   el('room-code').textContent = code;
   el('join-code').value = code;

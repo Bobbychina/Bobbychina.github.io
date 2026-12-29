@@ -298,7 +298,13 @@
   .hall-mast .catalog-tools { margin-top: 10px; }
   .game-catalog .hall-mast h1, .res-head h1 { margin-bottom: 10px; }
   .hall-prints { height: clamp(205px, 37vw, 285px); }
-  .res-window { height: clamp(150px, 28vw, 215px); }
+  .res-head { grid-template-columns:minmax(0,1fr) 25%; gap:12px; padding-block:14px; }
+  .res-head-copy { display:contents; }
+  .res-head .res-intro { grid-column:1/-1; }
+  .res-head .intro-actions { grid-column:1/-1; margin-top:0; }
+  .res-window { grid-area:1/2; height:60px; border-radius:3px 20px 3px 3px; padding:2px; }
+  .res-window img { border-radius:2px 18px 2px 2px; }
+  .res-panel { padding-top:12px; }
   .res-row, .res-row:last-child {
     grid-template-columns: 30px minmax(0, 1fr);
     gap: 7px 13px;
@@ -324,5 +330,9 @@
   .hall-directory .game-index { font-size: 13px; }
   .res-intro, .game-catalog .hall-mast .sub { font-size: 14px; }
   .res-tools { padding: 10px; }
+  .res-head h1 { font-size:clamp(28px,8vw,42px); overflow-wrap:anywhere; }
+  .res-row .res-action { grid-row:2; grid-column:1/-1; }
+  .res-row .res-act { display:flex; justify-content:center; min-height:44px; }
+  .res-row .res-num { font-size:18px; }
   .res-search-wrap { flex-basis: 100%; }
 }

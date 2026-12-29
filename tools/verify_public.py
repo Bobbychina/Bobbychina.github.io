@@ -273,8 +273,8 @@ def main():
             raise ValueError('invalid hosted project')
         ROUTES[f'/hosted/{slug}/'] = f'hosted/{slug}/index.html'
     # Restored versions may predate one or more shared modules.
-    for name in ('comment-form', 'verification', 'auth-return'):
-        asset=f'assets/{name}.js'
+    for asset in ('assets/comment-form.js', 'assets/verification.js', 'assets/auth-return.js',
+                  'p2p/app.js', 'p2p/pending-files.js'):
         if not args.restored or (root/asset).is_file():
             ROUTES['/'+asset]=asset
     for asset in (*BLOG_SHARED,'games/site-auth.js'):
