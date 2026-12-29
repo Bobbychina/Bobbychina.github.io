@@ -45,7 +45,7 @@ export function playInfo({play, id}) {
   const {input, access, pair} = play || {};
   if (![undefined,'basic','touch','keyboard','desktop','text'].includes(input) ||
       !['guest','site','practice','market'].includes(access) ||
-      ![undefined,'online','both'].includes(pair)) throw Error('Unknown play requirements: '+id);
+      ![undefined,'online','local'].includes(pair)) throw Error('Unknown play requirements: '+id);
   const labels = [input && 'games.input.'+input, 'games.access.'+access, pair && 'games.pair.'+pair];
   const filters = [];
   if (input==='touch' || input==='basic') filters.push('touch');

@@ -40,9 +40,9 @@
     restoreFilters();
   }
 
-  installGameFilters();
   const dialog = document.getElementById('game-preview');
-  if (typeof dialog.showModal !== 'function') return;
+  if (typeof dialog?.showModal !== 'function') return;
+  installGameFilters();
 
   const grid = document.getElementById('game-shelf');
   const mount = dialog.querySelector('.preview-mount');

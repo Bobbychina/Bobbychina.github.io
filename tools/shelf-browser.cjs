@@ -19,6 +19,7 @@ async function check(browser,width,lang) {
     return {x:r.left,right:r.right,y:r.top,h:r.height,bottom:r.bottom};
   }));
   assert(bounds.every(r=>r.x>=0 && r.right<=width+1 && r.h>=44 && r.bottom<=height),JSON.stringify(bounds));
+  assert.equal(await p.locator('#tank-arena [data-i18n="games.pair.local"]').count(),1);
   await select('guest',9);
   await select('touch',5);
   assert(!(await visible()).includes('manhattan-blue'));
@@ -78,6 +79,13 @@ async function check(browser,width,lang) {
     assert.equal(await nav.locator('a[href="../"]').evaluate(n=>n.href),base+'/games/blacktop-21/');
     await nav.locator('a[href="/games/#blacktop-21"]').tap();
     await dialog.locator('[data-launch="blacktop-21"]').waitFor();
+  }
+  if (width===360) {
+    await p.addInitScript(()=>{HTMLDialogElement.prototype.showModal=undefined;});
+    await p.goto(base+'/games/');
+    assert(await p.locator('.hall-filters').isHidden());
+    await p.locator('.hall-print[href="#racing3d"]').tap();
+    await p.locator('#racing3d .store-detail [data-launch]').waitFor();
   }
   await close();
   console.log('PASS',width,lang,'11 → 9 → 5 → 2, favourites, log, launch, back, reload, origin',Math.round(start),'filters y',Math.round(bounds.at(-1).bottom));

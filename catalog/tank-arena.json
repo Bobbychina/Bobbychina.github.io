@@ -3,7 +3,7 @@
   "play": {
     "input": "touch",
     "access": "practice",
-    "pair": "both"
+    "pair": "local"
   },
   "order": 15,
   "title": "games.tank.title",
