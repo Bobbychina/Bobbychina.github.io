@@ -56,6 +56,10 @@ test('game hall uses site session and game authorization consistently', async t 
           rejectProfileDelete = false;
           return json({message:'fixture refusal'}, 503);
         }
+        if (url.pathname === '/api/auth/identity/login' && route.request().method() === 'POST') {
+          signedIn = true;
+          return json({ok:true});
+        }
         if (url.pathname.endsWith('/identity/me')) {
           if (options.meDown) return json({}, 503);
           if (options.delay) await new Promise(resolve => setTimeout(resolve, options.delay));
@@ -175,11 +179,25 @@ test('game hall uses site session and game authorization consistently', async t 
     assert.equal(await page.locator('#ov').isVisible(), false);
   });
 
+  async function returnToAccount(page) {
+    const next = new URL(page.url()).searchParams.get('next');
+    assert.equal(next, '/games/#acct');
+    await page.fill('#id','fixture-name');
+    await page.fill('#pw','synthetic-test-only');
+    await page.click('#btn');
+    await page.waitForURL('https://bobbycn.cc/games/#acct');
+    await page.waitForFunction(() => document.querySelector('#meName')?.textContent.includes('TestPlayer'));
+    assert.ok(await page.locator('#acct').evaluate(el=>{
+      const rect=el.getBoundingClientRect();
+      return rect.height>0 && rect.top>=-1 && rect.bottom<=innerHeight+1;
+    }));
+  }
+
   await t.test('guest can use site login with a return path when authorization is offline', async t => {
     const { page } = await visit(t, { signedIn: false, unavailable: true });
     await page.locator('#btn-acct').click();
     await page.waitForURL('**/login/?**');
-    assert.equal(new URL(page.url()).searchParams.get('next'), '/games/');
+    await returnToAccount(page);
     assert.equal(await page.locator('#i-name').count(), 0);
   });
 
@@ -195,7 +213,7 @@ test('game hall uses site session and game authorization consistently', async t 
     assert.equal(await page.evaluate(() => window.linkAttempts), undefined);
     await page.locator('#btn-acct').click();
     await page.waitForURL('**/login/?**');
-    assert.equal(new URL(page.url()).searchParams.get('next'), '/games/');
+    await returnToAccount(page);
   });
 
   await t.test('a mismatched grant never enters the legacy linking flow', async t => {
