@@ -1,5 +1,9 @@
 {
   "id": "math-inspiration",
+  "play": {
+    "input": "touch",
+    "access": "guest"
+  },
   "order": 80,
   "title": "games.math.title",
   "summary": "games.store.math-inspiration.summary",

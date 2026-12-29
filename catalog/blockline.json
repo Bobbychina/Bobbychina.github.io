@@ -1,5 +1,9 @@
 {
   "id": "blockline",
+  "play": {
+    "input": "text",
+    "access": "guest"
+  },
   "order": 90,
   "title": "games.blockline.title",
   "summary": "games.store.blockline.summary",

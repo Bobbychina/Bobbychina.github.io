@@ -1,4 +1,46 @@
 (() => {
+  function installGameFilters() {
+    const controls = document.querySelector('.hall-filters');
+    const buttons = [...controls.querySelectorAll('button')];
+    const games = [...document.querySelectorAll('#game-shelf .game[data-play]')];
+    const keys = buttons.map(button=>button.dataset.filter).filter(id=>id!=='all');
+    const count = document.getElementById('game-count');
+    function filters() {
+      const saved = history.state?.hallFilters;
+      return Array.isArray(saved) ? keys.filter(key=>saved.includes(key)) : [];
+    }
+    function restoreFilters() {
+      const active = filters();
+      for (const button of buttons) {
+        const key = button.dataset.filter;
+        button.setAttribute('aria-pressed',String(key==='all' ? !active.length : active.includes(key)));
+      }
+      let shown = 0;
+      for (const game of games) {
+        const features = game.dataset.play.split(' ');
+        game.hidden = !active.every(key=>features.includes(key));
+        if (!game.hidden) shown++;
+      }
+      document.querySelector('#game-shelf .soon').hidden = active.length > 0;
+      document.getElementById('game-empty').hidden = shown > 0;
+      count.textContent = shown+' / '+games.length;
+    }
+    for (const button of buttons) button.onclick=()=>{
+      const selected = button.dataset.filter;
+      const next = new Set(filters());
+      if (selected==='all') next.clear();
+      else if (next.has(selected)) next.delete(selected);
+      else next.add(selected);
+      history.replaceState({...history.state,hallFilters:[...next]},'');
+      restoreFilters();
+    };
+    controls.hidden=false;
+    window.addEventListener('popstate',restoreFilters);
+    window.addEventListener('pageshow',restoreFilters);
+    restoreFilters();
+  }
+
+  installGameFilters();
   const dialog = document.getElementById('game-preview');
   if (typeof dialog.showModal !== 'function') return;
 
@@ -9,7 +51,8 @@
   const views = dialog.querySelectorAll('.preview-views a');
   const suffix = '-changelog';
   let current = null;
-  let opener = null;
+  let returnPoint = null;
+  const launchers = [...document.querySelectorAll('.hall-print, #game-index-links a, .store-open, .store-log-link')];
   let shot = 0;
 
   // Storage contains catalog IDs only. Every destination comes from the built
@@ -132,13 +175,22 @@
     const changes = hash.endsWith(suffix);
     const card = document.getElementById(changes ? hash.slice(0, -suffix.length) : hash);
     if (card && grid.contains(card) && card.matches('.game[id]')) {
+      returnPoint = history.state?.hallOpener;
       show(card, changes);
     } else if (dialog.open) {
       dialog.close();
       restoreDetail();
       document.documentElement.classList.remove('preview-open');
-      if (opener && opener.isConnected) opener.focus({preventScroll:true});
-      opener = null;
+      const point = returnPoint;
+      returnPoint = null;
+      const opener = launchers[point?.index];
+      if (!opener || opener.hash!==point.hash) return;
+      opener.focus({preventScroll:true});
+      // A new recent/favourite row can shift the entire list, including after a full reload.
+      requestAnimationFrame(()=>{
+        if (!dialog.open && opener.getClientRects().length && Number.isFinite(point.top))
+          window.scrollBy(0,opener.getBoundingClientRect().top-point.top);
+      });
     }
   }
 
@@ -153,13 +205,13 @@
     }
   }
 
-  for (const link of document.querySelectorAll('.hall-print, #game-index-links a, .store-open, .store-log-link')) {
+  for (const [index,link] of launchers.entries()) {
     link.addEventListener('click', event => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      opener = link;
       if (location.hash !== link.hash) {
-        history.pushState({...history.state, gamePreviewEntry:true}, '', link.hash);
+        const hallOpener = {index,hash:link.hash,top:link.getBoundingClientRect().top};
+        history.pushState({...history.state, gamePreviewEntry:true,hallOpener}, '', link.hash);
       }
       sync();
     });

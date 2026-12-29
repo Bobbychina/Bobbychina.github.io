@@ -1,5 +1,10 @@
 {
   "id": "racing3d",
+  "play": {
+    "input": "keyboard",
+    "access": "guest",
+    "pair": "online"
+  },
   "order": 5,
   "title": "games.racing.title",
   "summary": "games.store.racing3d.summary",

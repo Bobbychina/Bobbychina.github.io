@@ -1,7 +1,7 @@
 // Generate the shared navigation and the arcade's static, no-JS fallback.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { root, readCatalog, translations, validateCatalog, thumbnail, version, text } from './catalog.mjs';
+import { root, readCatalog, translations, validateCatalog, playInfo, thumbnail, version, text } from './catalog.mjs';
 
 const check = process.argv.includes('--check');
 const blog = process.argv.find(s => s.startsWith('--blog='))?.slice(7);
@@ -22,6 +22,14 @@ function preview(g, index) {
         ${label('span', g.title)}
       </a>`;
 }
+function requirements(game, compact=false) {
+  const {labels} = playInfo(game);
+  return labels.slice(0,compact ? 2 : 3).map(key=>label('span',key)).join(' · ');
+}
+function homeGameLabels(source) {
+  return source.replace(/(<a class="quick-game" href="\/games\/#([\w-]+)"><div>)<span class="game-kind"[\s\S]*?<h3/g,
+    (_,start,id)=>start+'<span class="game-kind">'+requirements(games.find(g=>g.id===id),true)+'</span><h3');
+}
 function card(g) {
   const id = g.id;
   const name = id + '-title';
@@ -36,10 +44,10 @@ function card(g) {
                 ${label('h3',`games.changes.${id}.${date}.title`)}
                 ${label('p',`games.changes.${id}.${date}.text`)}
               </li>`);
-  return `    <div class="game" id="${id}" tabindex="-1">
+  return `    <div class="game" id="${id}" tabindex="-1" data-play="${playInfo(g).filters.join(' ')}">
       <a class="store-open" href="#${id}" aria-haspopup="dialog">
         <img src="${esc(thumbnail(cover.image))}" alt="" width="560" height="315" loading="lazy">
-        <div class="store-list-copy">${label('h3',g.title)}${label('p',g.summary)}${label('span','games.store.preview',' class="store-link-label"')}</div>
+        <div class="store-list-copy">${label('h3',g.title)}<span class="store-requirements">${requirements(g)}</span>${label('p',g.summary)}${label('span','games.store.preview',' class="store-link-label"')}</div>
       </a>
       <a class="store-log-link" href="#${id}-changelog" aria-haspopup="dialog" aria-describedby="${name}">${label('span','games.store.changelog')}<time datetime="${g.updates[0]}">${g.updates[0]}</time></a>
       <section class="store-detail" aria-labelledby="${name}">
@@ -160,7 +168,7 @@ for (const page of ['/', '/games/', '/games/feedback/', '/resources/', '/sponsor
   const source = replaceOne(text(file), /<nav class="tabs"[^>]*>[\s\S]*?<\/nav>/, () => navigation(section));
   if(page==='/') {
     const home=replaceOne(source, /<section id="hosted"[^>]*>[\s\S]*?<\/section>/,()=>directory);
-    update(file,stamp(home));
+    update(file,stamp(homeGameLabels(home)));
     const header=home.slice(home.indexOf('<body'),home.indexOf('<main>'));
     if(!header.includes('</header>')) throw Error('Missing home header');
     const styles=home.match(/<link rel="stylesheet"[^>]+>/g).join('');

@@ -40,6 +40,20 @@ export function thumbnail(url) {
   return url.replace(/\.webp(?=\?|$)/, '-small.webp');
 }
 
+// Both the homepage and the shelf read the same device and sign-in requirements.
+export function playInfo({play, id}) {
+  const {input, access, pair} = play || {};
+  if (![undefined,'basic','touch','keyboard','desktop','text'].includes(input) ||
+      !['guest','site','practice','market'].includes(access) ||
+      ![undefined,'online','both'].includes(pair)) throw Error('Unknown play requirements: '+id);
+  const labels = [input && 'games.input.'+input, 'games.access.'+access, pair && 'games.pair.'+pair];
+  const filters = [];
+  if (input==='touch' || input==='basic') filters.push('touch');
+  if (access==='guest' || access==='practice') filters.push('guest');
+  if (pair) filters.push('pair');
+  return {labels:labels.filter(Boolean), filters};
+}
+
 export function validateCatalog(games, dictionaries) {
   const seen = new Set(), orders = new Set(), featured = new Set();
   for (const game of games) {
@@ -57,7 +71,7 @@ export function validateCatalog(games, dictionaries) {
       if (typeof shell.saves !== 'boolean' || typeof shell.leaderboard !== 'boolean') throw Error('Missing integration settings: ' + id);
       asset('/games/' + id + '/index.html');
     }
-    const labels = [title, summary, description, note];
+    const labels = [title, summary, description, note, ...playInfo(game).labels];
     for (const shot of shots) {
       asset(shot.image);
       asset(thumbnail(shot.image));

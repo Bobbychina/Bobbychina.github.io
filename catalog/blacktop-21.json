@@ -1,5 +1,9 @@
 {
   "id": "blacktop-21",
+  "play": {
+    "input": "desktop",
+    "access": "guest"
+  },
   "order": 70,
   "title": "games.blacktop.title",
   "summary": "games.blacktop.summary",

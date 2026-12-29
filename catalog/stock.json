@@ -1,5 +1,8 @@
 {
   "id": "stock",
+  "play": {
+    "access": "market"
+  },
   "order": 50,
   "title": "StockGameOnlinePro",
   "summary": "games.store.stock.summary",

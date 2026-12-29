@@ -148,7 +148,7 @@
   }
 
   // The static page builder hashes all dictionaries and updates this version.
-  var VER = '0dd8e4e0ea91';
+  var VER = '9c6e6a592397';
 
   function loadAsync(code, cb) {
     var s = document.createElement('script');

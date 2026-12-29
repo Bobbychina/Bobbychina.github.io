@@ -1,5 +1,9 @@
 {
   "id": "lexicon-arena",
+  "play": {
+    "access": "site",
+    "pair": "online"
+  },
   "order": 10,
   "title": "games.lexicon.title",
   "summary": "games.store.lexicon-arena.summary",
@@ -39,7 +43,7 @@
   ],
   "actions": [
     {
-      "label": "games.zombie.start",
+      "label": "games.lexicon.signIn",
       "href": "https://bobbycn.cc/lexicon-arena/"
     }
   ]

@@ -1,5 +1,10 @@
 {
   "id": "tank-arena",
+  "play": {
+    "input": "touch",
+    "access": "practice",
+    "pair": "both"
+  },
   "order": 15,
   "title": "games.tank.title",
   "summary": "games.tank.summary",

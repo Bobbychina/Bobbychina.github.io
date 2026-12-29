@@ -1,5 +1,9 @@
 {
   "id": "vampire-survivors",
+  "play": {
+    "input": "touch",
+    "access": "guest"
+  },
   "order": 30,
   "title": "games.vs.title",
   "summary": "games.store.vampire-survivors.summary",

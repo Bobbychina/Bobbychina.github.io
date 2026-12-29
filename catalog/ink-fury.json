@@ -1,5 +1,10 @@
 {
   "id": "ink-fury",
+  "play": {
+    "input": "touch",
+    "access": "guest",
+    "pair": "online"
+  },
   "order": 60,
   "title": "games.ink.title",
   "summary": "games.store.ink-fury.summary",

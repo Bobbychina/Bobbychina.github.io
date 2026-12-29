@@ -22,6 +22,21 @@ test('each game has a translated, directly linked static card and changelog', ()
   }
 });
 
+test('cards, homepage and the guest list use the same conditions', () => {
+  const hall=text('games/index.html'), home=text('index.html');
+  const byId = id => games.find(g=>g.id===id);
+  assert.match(hall,/id="tank-arena"[^>]+data-play="touch guest pair"/);
+  assert.match(hall,/id="manhattan-blue"[^>]+data-play="guest"/);
+  assert.equal(byId('lexicon-arena').actions[0].label,'games.lexicon.signIn');
+  const quick=[...home.matchAll(/class="quick-game" href="\/games\/#([\w-]+)"[\s\S]*?<h3/g)];
+  assert.equal(quick.length,3);
+  for(const [content,id] of quick) {
+    const {input,access}=byId(id).play;
+    assert(content.includes('games.input.'+input));
+    assert(content.includes('games.access.'+access));
+  }
+});
+
 test('a stale racing source cannot undo the site leaderboard fixes on the next sync', () => {
   const html = text('games/racing3d/index.html');
   for (const hook of ['function onlineBoardReady(', 'return onlineAfterRace();']) {
@@ -48,6 +63,8 @@ test('invalid inputs fail before overwriting a generated page', () => {
     assert.throws(() => validateCatalog(copy, dictionaries), expected);
   };
   invalid(list => list.push(list[0]), /duplicate game/);
+  invalid(list => { list[0].play.input='unknown'; }, /Unknown play requirements/);
+  invalid(list => { delete list[0].play; }, /Unknown play requirements/);
   invalid(list => { list[0].title = 'games.missing.sentinel'; }, /missing games/);
   invalid(list => { list[0].shots[0].image = '/missing.webp'; }, /Missing local asset/);
   invalid(list => { list[0].updates.push(list[0].updates[0]); }, /Invalid update/);

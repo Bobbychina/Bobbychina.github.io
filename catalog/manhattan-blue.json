@@ -1,5 +1,9 @@
 {
   "id": "manhattan-blue",
+  "play": {
+    "input": "desktop",
+    "access": "guest"
+  },
   "order": 45,
   "title": "games.blue.title",
   "summary": "games.blue.summary",

@@ -1,5 +1,9 @@
 {
   "id": "zombie-survival",
+  "play": {
+    "input": "basic",
+    "access": "guest"
+  },
   "order": 20,
   "title": "games.zombie.title",
   "summary": "games.store.zombie-survival.summary",

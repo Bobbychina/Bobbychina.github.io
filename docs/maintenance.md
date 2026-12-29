@@ -6,6 +6,8 @@
 
 `updates` 按日期从新到旧排列。新增日期时，在 `i18n/zh-CN.js`、`i18n/zh-TW.js`、`i18n/en.js` 补齐 `games.changes.<id>.<日期>.title` 和 `.text`。翻译键相同，正文分别填写。
 
+游戏卡的 `play` 同时生成首页提示和游戏厅筛选条件。用 `access` 区分免登录、游客挑战、本站账号和区服登录。核实操作后再填写 `input`，`basic` 表示基础触屏适配。双人入口写入 `pair`。首页和游戏厅不另养一份游戏清单。改动后在主站运行 `node tools/shelf-browser.cjs` 及 `node tools/mobile-games.cjs`，核对交叉筛选、返回位置和开局按钮。
+
 配置了 `shell` 的在线游戏才会同步站点授权脚本。`saves` 控制云存档脚本，`leaderboard` 记录排行榜能力，具体榜单逻辑归游戏维护。`vampire-survivors` 使用本地记录，保留登录和排行榜。`legacyMigration` 唯一指向 `zombie-survival`，这里的旧存档不能自动挪到其他游戏。
 
 在主站根目录使用 Node 20 或更高版本运行

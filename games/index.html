@@ -16,7 +16,7 @@
 <!-- i18n 引擎：解析期同步执行（勿加 defer/async），词典文件由它按语言同步引入；同源脚本，CSP 已放行
      ⚠️ ?v= 与 i18n.js 里的 VER 必须同时跳：改词典不跳号 = 线上还被缓存成旧词典，
      新词条会显示成 key（2026-10-09 踩过一次，表现为"i18n 没生效"）。 -->
-<script src="/i18n/i18n.js?v=3c26cbe69fb1"></script>
+<script src="/i18n/i18n.js?v=b1a0d1380337"></script>
 <title>GAMES · Bobbychina</title>
 <meta name="description" content="Bobbychina 网页游戏厅：词锋对决、墨狂、数学灵感、末日生存、赛车与更多浏览器游戏。" data-i18n-attr="content:games.catalog.meta">
 <!-- 分享卡：与主页同一张 1200×630（渲染脚本 archive/sessions/2026-09/scripts/render-og.js）；本页此前没有任何 og:* -->
@@ -136,7 +136,7 @@
 <link rel="stylesheet" href="/assets/atelier.css?v=738f63e3f996">
 <link rel="stylesheet" href="/assets/tidal.css?v=0e8b4e350d8b">
 <link rel="stylesheet" href="/assets/tidal-catalog.css?v=c08494758f21">
-<link rel="stylesheet" href="/assets/game-showroom.css?v=654c27b5b54e">
+<link rel="stylesheet" href="/assets/game-showroom.css?v=10afa6349bc0">
 </head>
 <body class="game-catalog">
 <div class="wrap">
@@ -170,7 +170,7 @@
   </section>
 
   <div class="hall-directory">
-  <h2 data-i18n="games.h2.online">在线游戏</h2>
+  <h2><span data-i18n="games.h2.online">在线游戏</span> <output id="game-count"></output></h2>
   <details class="game-index">
     <summary id="game-index-title" data-i18n="games.catalog.jump">按名称找游戏</summary>
     <nav id="game-index-links" aria-labelledby="game-index-title">
@@ -189,6 +189,12 @@
   </details>
   </div>
 
+  <div class="hall-filters" role="group" aria-label="筛选游戏" data-i18n-attr="aria-label:games.filter.label" hidden>
+    <button type="button" data-filter="all" aria-pressed="true" data-i18n="games.filter.all">全部</button>
+    <button type="button" data-filter="touch" aria-pressed="false" data-i18n="games.filter.touch">支持触屏</button>
+    <button type="button" data-filter="guest" aria-pressed="false" data-i18n="games.filter.guest">免登录</button>
+    <button type="button" data-filter="pair" aria-pressed="false" data-i18n="games.filter.pair">双人</button>
+  </div>
   <nav id="favorites" class="hall-shortcuts" hidden>
     <strong data-i18n="games.store.favorites">我的收藏</strong><div></div>
   </nav>
@@ -196,11 +202,12 @@
     <strong data-i18n="games.store.recent">最近打开</strong><div></div>
     <button type="button" id="clear-recent" data-i18n="games.store.clearRecent">清空记录</button>
   </nav>
+  <p id="game-empty" role="status" data-i18n="games.filter.none" hidden>暂无符合条件的游戏。试试减少一个条件。</p>
   <div class="grid" id="game-shelf">
-    <div class="game" id="racing3d" tabindex="-1">
+    <div class="game" id="racing3d" tabindex="-1" data-play="guest pair">
       <a class="store-open" href="#racing3d" aria-haspopup="dialog">
         <img src="/assets/games/screens/racing3d-1-small.webp?v=20261212-hall2" alt="" width="560" height="315" loading="lazy">
-        <div class="store-list-copy"><h3 data-i18n="games.racing.title">极速椭圆 · 3D 赛车</h3><p data-i18n="games.store.racing3d.summary">挑一辆车下赛道，在弯心和对手争一条更快的出弯线。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
+        <div class="store-list-copy"><h3 data-i18n="games.racing.title">极速椭圆 · 3D 赛车</h3><span class="store-requirements"><span data-i18n="games.input.keyboard">键盘</span> · <span data-i18n="games.access.guest">免登录</span> · <span data-i18n="games.pair.online">双人联机</span></span><p data-i18n="games.store.racing3d.summary">挑一辆车下赛道，在弯心和对手争一条更快的出弯线。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
       </a>
       <a class="store-log-link" href="#racing3d-changelog" aria-haspopup="dialog" aria-describedby="racing3d-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-12-12">2026-12-12</time></a>
       <section class="store-detail" aria-labelledby="racing3d-title">
@@ -240,10 +247,10 @@
         </div>
       </section>
     </div>
-    <div class="game" id="lexicon-arena" tabindex="-1">
+    <div class="game" id="lexicon-arena" tabindex="-1" data-play="pair">
       <a class="store-open" href="#lexicon-arena" aria-haspopup="dialog">
         <img src="/assets/games/screens/lexicon-arena-1-small.webp?v=20261125-spaceport1" alt="" width="560" height="315" loading="lazy">
-        <div class="store-list-copy"><h3 data-i18n="games.lexicon.title">词锋对决 · Lexicon Arena</h3><p data-i18n="games.store.lexicon-arena.summary">在同一张棋盘上交叉拼词，再用词义挑战对手。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
+        <div class="store-list-copy"><h3 data-i18n="games.lexicon.title">词锋对决 · Lexicon Arena</h3><span class="store-requirements"><span data-i18n="games.access.site">需登录本站账号</span> · <span data-i18n="games.pair.online">双人联机</span></span><p data-i18n="games.store.lexicon-arena.summary">在同一张棋盘上交叉拼词，再用词义挑战对手。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
       </a>
       <a class="store-log-link" href="#lexicon-arena-changelog" aria-haspopup="dialog" aria-describedby="lexicon-arena-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-11-01">2026-11-01</time></a>
       <section class="store-detail" aria-labelledby="lexicon-arena-title">
@@ -256,9 +263,9 @@
         </figure>
         <div class="store-info">
           <h2 id="lexicon-arena-title" data-i18n="games.lexicon.title">词锋对决 · Lexicon Arena</h2>
-          <div class="acts"><a class="btn ok" data-launch="lexicon-arena" href="https://bobbycn.cc/lexicon-arena/" data-i18n="games.zombie.start">▶ 开始游戏</a><a class="btn" href="/games/feedback/?game=lexicon-arena" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="lexicon-arena" aria-pressed="false" hidden></button></div>
+          <div class="acts"><a class="btn ok" data-launch="lexicon-arena" href="https://bobbycn.cc/lexicon-arena/" data-i18n="games.lexicon.signIn">登录后进入</a><a class="btn" href="/games/feedback/?game=lexicon-arena" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="lexicon-arena" aria-pressed="false" hidden></button></div>
           <p class="desc" data-i18n="games.lexicon.desc">用 9 张字母牌在共享棋盘交叉拼词，再挑战词义，争夺生命与棋盘分。包含新手教程、人机练习、自定义房间和排位对战。</p>
-          <h4 data-i18n="games.store.play">怎么玩</h4><p class="play-note" data-i18n="games.store.lexicon-arena.note">先在人机练习里熟悉手牌和落点。利用盘面已有的字母拼出新词，再看这次落子能拿多少分。</p>
+          <h4 data-i18n="games.store.play">怎么玩</h4><p class="play-note" data-i18n="games.store.lexicon-arena.note">先用本站账号登录，再选人机练习或联机对战。沿棋盘已有字母拼出新词，比较不同落点的得分。</p>
           <div class="meta"><span class="badge g" data-i18n="games.zombie.badge1">可玩</span><span class="badge b" data-i18n="games.lexicon.learning">英语学习</span><span class="badge" data-i18n="games.lexicon.multiplayer">人机 / 联机对战</span><span class="badge y" data-i18n="games.lexicon.project">课程项目</span></div>
           <section class="store-history" id="lexicon-arena-changelog" aria-label="更新日志" data-i18n-attr="aria-label:games.store.changelog">
             <ol>
@@ -282,10 +289,10 @@
         </div>
       </section>
     </div>
-    <div class="game" id="tank-arena" tabindex="-1">
+    <div class="game" id="tank-arena" tabindex="-1" data-play="touch guest pair">
       <a class="store-open" href="#tank-arena" aria-haspopup="dialog">
         <img src="/assets/games/screens/tank-arena-1-small.webp" alt="" width="560" height="315" loading="lazy">
-        <div class="store-list-copy"><h3 data-i18n="games.tank.title">坦克大战</h3><p data-i18n="games.tank.summary">迷宫里预判反弹，一炮定胜负。支持人机、同屏双人和脚本试跑。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
+        <div class="store-list-copy"><h3 data-i18n="games.tank.title">坦克大战</h3><span class="store-requirements"><span data-i18n="games.input.touch">支持触屏</span> · <span data-i18n="games.access.practice">游客可挑战，报名需登录</span> · <span data-i18n="games.pair.both">同屏或联机</span></span><p data-i18n="games.tank.summary">迷宫里预判反弹，一炮定胜负。支持人机、同屏双人和脚本试跑。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
       </a>
       <a class="store-log-link" href="#tank-arena-changelog" aria-haspopup="dialog" aria-describedby="tank-arena-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-12-27">2026-12-27</time></a>
       <section class="store-detail" aria-labelledby="tank-arena-title">
@@ -318,10 +325,10 @@
         </div>
       </section>
     </div>
-    <div class="game" id="zombie-survival" tabindex="-1">
+    <div class="game" id="zombie-survival" tabindex="-1" data-play="touch guest">
       <a class="store-open" href="#zombie-survival" aria-haspopup="dialog">
         <img src="/assets/games/screens/zombie-survival-1-small.webp?v=20261125-spaceport1" alt="" width="560" height="315" loading="lazy">
-        <div class="store-list-copy"><h3 data-i18n="games.zombie.title">丧尸末日生存 v4.0 · 余烬</h3><p data-i18n="games.store.zombie-survival.summary">走出营地寻找食物和材料，在回合制战斗之间安排下一天。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
+        <div class="store-list-copy"><h3 data-i18n="games.zombie.title">丧尸末日生存 v4.0 · 余烬</h3><span class="store-requirements"><span data-i18n="games.input.basic">基础触屏</span> · <span data-i18n="games.access.guest">免登录</span></span><p data-i18n="games.store.zombie-survival.summary">走出营地寻找食物和材料，在回合制战斗之间安排下一天。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
       </a>
       <a class="store-log-link" href="#zombie-survival-changelog" aria-haspopup="dialog" aria-describedby="zombie-survival-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-09-26">2026-09-26</time></a>
       <section class="store-detail" aria-labelledby="zombie-survival-title">
@@ -360,10 +367,10 @@
         </div>
       </section>
     </div>
-    <div class="game" id="vampire-survivors" tabindex="-1">
+    <div class="game" id="vampire-survivors" tabindex="-1" data-play="touch guest">
       <a class="store-open" href="#vampire-survivors" aria-haspopup="dialog">
         <img src="/assets/games/screens/vampire-survivors-1-small.webp?v=20261125-spaceport1" alt="" width="560" height="315" loading="lazy">
-        <div class="store-list-copy"><h3 data-i18n="games.vs.title">吸血鬼幸存者 · Vampire Survivors</h3><p data-i18n="games.store.vampire-survivors.summary">在包围圈里找退路，捡经验、选升级，让武器自动反击。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
+        <div class="store-list-copy"><h3 data-i18n="games.vs.title">吸血鬼幸存者 · Vampire Survivors</h3><span class="store-requirements"><span data-i18n="games.input.touch">支持触屏</span> · <span data-i18n="games.access.guest">免登录</span></span><p data-i18n="games.store.vampire-survivors.summary">在包围圈里找退路，捡经验、选升级，让武器自动反击。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
       </a>
       <a class="store-log-link" href="#vampire-survivors-changelog" aria-haspopup="dialog" aria-describedby="vampire-survivors-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-12-10">2026-12-10</time></a>
       <section class="store-detail" aria-labelledby="vampire-survivors-title">
@@ -402,10 +409,10 @@
         </div>
       </section>
     </div>
-    <div class="game" id="manhattan-blue" tabindex="-1">
+    <div class="game" id="manhattan-blue" tabindex="-1" data-play="guest">
       <a class="store-open" href="#manhattan-blue" aria-haspopup="dialog">
         <img src="/assets/games/screens/manhattan-blue-1-small.webp" alt="" width="560" height="315" loading="lazy">
-        <div class="store-list-copy"><h3 data-i18n="games.blue.title">曼哈顿蓝调</h3><p data-i18n="games.blue.summary">从布鲁克林冲上曼哈顿大桥，沿唐人街的屋顶一路摆荡。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
+        <div class="store-list-copy"><h3 data-i18n="games.blue.title">曼哈顿蓝调</h3><span class="store-requirements"><span data-i18n="games.input.desktop">桌面键鼠</span> · <span data-i18n="games.access.guest">免登录</span></span><p data-i18n="games.blue.summary">从布鲁克林冲上曼哈顿大桥，沿唐人街的屋顶一路摆荡。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
       </a>
       <a class="store-log-link" href="#manhattan-blue-changelog" aria-haspopup="dialog" aria-describedby="manhattan-blue-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-12-14">2026-12-14</time></a>
       <section class="store-detail" aria-labelledby="manhattan-blue-title">
@@ -435,10 +442,10 @@
         </div>
       </section>
     </div>
-    <div class="game" id="stock" tabindex="-1">
+    <div class="game" id="stock" tabindex="-1" data-play="">
       <a class="store-open" href="#stock" aria-haspopup="dialog">
         <img src="/assets/games/screens/stock-1-small.webp?v=20261125-spaceport1" alt="" width="560" height="315" loading="lazy">
-        <div class="store-list-copy"><h3>StockGameOnlinePro</h3><p data-i18n="games.store.stock.summary">在虚拟市场观察行情、提交委托，追踪持仓的变化。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
+        <div class="store-list-copy"><h3>StockGameOnlinePro</h3><span class="store-requirements"><span data-i18n="games.access.market">选区服，支持本站或游戏账号</span></span><p data-i18n="games.store.stock.summary">在虚拟市场观察行情、提交委托，追踪持仓的变化。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
       </a>
       <a class="store-log-link" href="#stock-changelog" aria-haspopup="dialog" aria-describedby="stock-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-12-01">2026-12-01</time></a>
       <section class="store-detail" aria-labelledby="stock-title">
@@ -451,10 +458,10 @@
         </figure>
         <div class="store-info">
           <h2 id="stock-title">StockGameOnlinePro</h2>
-          <div class="acts"><a class="btn ok" data-launch="stock" href="https://bobbycn.cc/stock/" data-i18n="games.stock.start">▶ 开始交易</a><a class="btn" href="https://game.bobbycn.cc/ranking" target="_blank" rel="noopener" data-i18n="games.stock.board">排行榜</a><a class="btn" href="https://github.com/bobbychina32747/StockGameOnlinePro" target="_blank" rel="noopener" data-i18n="games.src">源码</a><a class="btn" href="/games/feedback/?game=stock" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="stock" aria-pressed="false" hidden></button></div>
+          <div class="acts"><a class="btn ok" data-launch="stock" href="https://bobbycn.cc/stock/" data-i18n="games.stock.start">登录并选择区服</a><a class="btn" href="https://game.bobbycn.cc/ranking" target="_blank" rel="noopener" data-i18n="games.stock.board">排行榜</a><a class="btn" href="https://github.com/bobbychina32747/StockGameOnlinePro" target="_blank" rel="noopener" data-i18n="games.src">源码</a><a class="btn" href="/games/feedback/?game=stock" data-i18n="site.footer.issues">问题反馈</a><button type="button" class="btn" data-favorite="stock" aria-pressed="false" hidden></button></div>
           <p class="desc" data-i18n="games.stock.desc">A 股模拟炒股：撮合引擎、涨跌停、分红除权、基金与风控，前后端全栈。行情按真实交易日节奏推进，虚拟盘，亏了不心疼。</p>
-          <h4 data-i18n="games.store.play">怎么玩</h4><p class="play-note" data-i18n="games.store.stock.note">先从行情认识标的，再观察价格和委托撮合。注册游戏账号后可以用虚拟资金交易，排名入口用于查看成绩。</p>
-          <div class="meta"><span class="badge g" data-i18n="games.stock.badge1">可玩</span><span class="badge b" data-i18n="games.stock.badge2">全栈</span><span class="badge" data-i18n="games.stock.badge3">独立站点</span><span class="badge y" data-i18n="games.stock.badge4">需注册</span></div>
+          <h4 data-i18n="games.store.play">怎么玩</h4><p class="play-note" data-i18n="games.store.stock.note">可用本站账号登录，也可使用已有游戏账号。每个区服有独立的角色和资产，创建前请核对所选区服。</p>
+          <div class="meta"><span class="badge g" data-i18n="games.stock.badge1">可玩</span><span class="badge b" data-i18n="games.stock.badge2">全栈</span><span class="badge" data-i18n="games.stock.badge3">独立站点</span><span class="badge y" data-i18n="games.stock.badge4">需登录</span></div>
           <section class="store-history" id="stock-changelog" aria-label="更新日志" data-i18n-attr="aria-label:games.store.changelog">
             <ol>
               <li>
@@ -477,10 +484,10 @@
         </div>
       </section>
     </div>
-    <div class="game" id="ink-fury" tabindex="-1">
+    <div class="game" id="ink-fury" tabindex="-1" data-play="touch guest pair">
       <a class="store-open" href="#ink-fury" aria-haspopup="dialog">
         <img src="/assets/games/screens/ink-fury-1-small.webp?v=20261125-spaceport1" alt="" width="560" height="315" loading="lazy">
-        <div class="store-list-copy"><h3 data-i18n="games.ink.title">墨狂 · INK / FURY</h3><p data-i18n="games.store.ink-fury.summary">在墨色屋檐间跳跃、闪避和连击，逐章追回失落的颜色。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
+        <div class="store-list-copy"><h3 data-i18n="games.ink.title">墨狂 · INK / FURY</h3><span class="store-requirements"><span data-i18n="games.input.touch">支持触屏</span> · <span data-i18n="games.access.guest">免登录</span> · <span data-i18n="games.pair.online">双人联机</span></span><p data-i18n="games.store.ink-fury.summary">在墨色屋檐间跳跃、闪避和连击，逐章追回失落的颜色。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
       </a>
       <a class="store-log-link" href="#ink-fury-changelog" aria-haspopup="dialog" aria-describedby="ink-fury-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-11-02">2026-11-02</time></a>
       <section class="store-detail" aria-labelledby="ink-fury-title">
@@ -514,10 +521,10 @@
         </div>
       </section>
     </div>
-    <div class="game" id="blacktop-21" tabindex="-1">
+    <div class="game" id="blacktop-21" tabindex="-1" data-play="guest">
       <a class="store-open" href="#blacktop-21" aria-haspopup="dialog">
         <img src="/assets/games/screens/blacktop-21-1-small.webp" alt="" width="560" height="315" loading="lazy">
-        <div class="store-list-copy"><h3 data-i18n="games.blacktop.title">BLACKTOP 21 · 半场街球</h3><p data-i18n="games.blacktop.summary">真实街区里的 1 对 1 半场篮球，带球突破、投篮、抢断和盖帽。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
+        <div class="store-list-copy"><h3 data-i18n="games.blacktop.title">BLACKTOP 21 · 半场街球</h3><span class="store-requirements"><span data-i18n="games.input.desktop">桌面键鼠</span> · <span data-i18n="games.access.guest">免登录</span></span><p data-i18n="games.blacktop.summary">真实街区里的 1 对 1 半场篮球，带球突破、投篮、抢断和盖帽。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
       </a>
       <a class="store-log-link" href="#blacktop-21-changelog" aria-haspopup="dialog" aria-describedby="blacktop-21-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-12-11">2026-12-11</time></a>
       <section class="store-detail" aria-labelledby="blacktop-21-title">
@@ -545,10 +552,10 @@
         </div>
       </section>
     </div>
-    <div class="game" id="math-inspiration" tabindex="-1">
+    <div class="game" id="math-inspiration" tabindex="-1" data-play="touch guest">
       <a class="store-open" href="#math-inspiration" aria-haspopup="dialog">
         <img src="/assets/games/screens/math-inspiration-1-small.webp?v=20261125-spaceport1" alt="" width="560" height="315" loading="lazy">
-        <div class="store-list-copy"><h3 data-i18n="games.math.title">数学灵感：公理纪元</h3><p data-i18n="games.store.math-inspiration.summary">把猜想接成推理链，让一次证明推动下一个研究领域。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
+        <div class="store-list-copy"><h3 data-i18n="games.math.title">数学灵感：公理纪元</h3><span class="store-requirements"><span data-i18n="games.input.touch">支持触屏</span> · <span data-i18n="games.access.guest">免登录</span></span><p data-i18n="games.store.math-inspiration.summary">把猜想接成推理链，让一次证明推动下一个研究领域。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
       </a>
       <a class="store-log-link" href="#math-inspiration-changelog" aria-haspopup="dialog" aria-describedby="math-inspiration-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-11-01">2026-11-01</time></a>
       <section class="store-detail" aria-labelledby="math-inspiration-title">
@@ -577,10 +584,10 @@
         </div>
       </section>
     </div>
-    <div class="game" id="blockline" tabindex="-1">
+    <div class="game" id="blockline" tabindex="-1" data-play="guest">
       <a class="store-open" href="#blockline" aria-haspopup="dialog">
         <img src="/assets/games/screens/blockline-1-small.webp?v=20261125-spaceport1" alt="" width="560" height="315" loading="lazy">
-        <div class="store-list-copy"><h3 data-i18n="games.blockline.title">Blockline · Minecraft 命令方块模拟器</h3><p data-i18n="games.store.blockline.summary">在二维工作台搭命令方块，逐刻观察命令链的变化。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
+        <div class="store-list-copy"><h3 data-i18n="games.blockline.title">Blockline · Minecraft 命令方块模拟器</h3><span class="store-requirements"><span data-i18n="games.input.text">需输入指令</span> · <span data-i18n="games.access.guest">免登录</span></span><p data-i18n="games.store.blockline.summary">在二维工作台搭命令方块，逐刻观察命令链的变化。</p><span class="store-link-label" data-i18n="games.store.preview">查看实机与简介</span></div>
       </a>
       <a class="store-log-link" href="#blockline-changelog" aria-haspopup="dialog" aria-describedby="blockline-title"><span data-i18n="games.store.changelog">更新日志</span><time datetime="2026-11-23">2026-11-23</time></a>
       <section class="store-detail" aria-labelledby="blockline-title">
@@ -643,7 +650,7 @@
     <button type="button" class="preview-close" aria-label="关闭预览" data-i18n-attr="aria-label:games.store.close">×</button></header>
   <div class="preview-mount"></div>
 </dialog>
-<script src="/games/showroom.js?v=959030039820"></script>
+<script src="/games/showroom.js?v=669b63313c46"></script>
 
 <!-- 账号弹窗 -->
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="mo-title">

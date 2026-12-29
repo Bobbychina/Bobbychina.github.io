@@ -5,6 +5,25 @@
   display:block; width:100%; height:auto; aspect-ratio:16/9;
   object-fit:contain; background:#171720; border:1px solid var(--t-edge);
 }
+@media (max-width: 360px) and (max-height: 700px) {
+  .game-catalog .hall-prints { height: 132px; }
+  .game-catalog .hall-mast { gap: 14px; padding-block: 17px; }
+}
+
+/* The shelf is usable without scripts. Only an active filter can hide a game. */
+#game-shelf .game[hidden] { display: none; }
+#game-count { font: 500 14px/1.4 var(--mono); color: var(--t-muted); white-space: nowrap; }
+.hall-filters:not([hidden]) { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+.hall-filters button {
+  font: 600 14px/1.4 var(--sans); color: var(--t-ink); background: transparent; padding: 6px 12px;
+  min-height: 44px; min-width: 44px; border: 1px solid var(--t-control); border-radius: 4px; cursor: pointer;
+}
+.hall-filters button[aria-pressed="true"] { color: var(--t-paper); background: var(--t-ink); border-color: var(--t-ink); }
+.hall-filters button:focus-visible { outline: 2px solid var(--t-teal); outline-offset: 1px; }
+.store-requirements { font: 600 13px/1.55 var(--sans); color: var(--t-teal); margin-bottom: 7px; }
+@media (max-width: 390px) {
+  .hall-filters button { padding-inline: 7px; font-size: 13px; }
+}
 .store-list-copy { display:flex; flex-direction:column; flex:1; padding:15px 13px 11px; }
 .game-catalog .store-list-copy h3 { margin:0 0 8px; font-size:clamp(19px,1.45vw,25px); }
 .store-list-copy p { margin:0 0 14px; color:var(--t-muted); font-size:14px; line-height:1.65; }
