@@ -151,6 +151,30 @@ class PortalReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Missing'):
             archive()
 
+    def test_interruption_on_last_document_blocks_deploy_rollback_and_receipt_until_resumed(self):
+        hashes = self.legacy_docs()
+        original = Path.replace
+        def interrupt(src, dst):
+            result = original(src, dst)
+            if src.name == 'CHANGELOG.md':
+                raise InterruptedError()
+            return result
+        with patch.object(Path, 'replace', interrupt), self.assertRaises(InterruptedError):
+            archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, hashes)
+        release.require_private_docs(self.root)
+        candidate, commit = self.package('b', {})
+        with self.assertRaisesRegex(ValueError, 'interrupted document'):
+            release.apply(self.root, self.state, candidate, commit)
+        with self.assertRaisesRegex(ValueError, 'interrupted document'):
+            release.apply(self.root, self.state, candidate)
+        with self.assertRaisesRegex(ValueError, 'interrupted document'):
+            release.record_checks(self.root, self.state, 'a'*40, '1-1')
+        with self.assertRaisesRegex(ValueError, 'identical arguments'):
+            archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, {**hashes, 'README.md': 'b'*64})
+        archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, hashes)
+        release.apply(self.root, self.state, candidate, commit)
+        self.assertEqual((self.root/'index.html').read_bytes(), b'b')
+
     def test_independent_replacement_at_rename_is_not_archived(self):
         hashes = self.legacy_docs()
         original = Path.replace

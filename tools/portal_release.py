@@ -24,6 +24,7 @@ VERSION = 'portal-version.json'
 TRANSITION = 'portal-transition.json'
 ACTIVE = 'portal-active.json'
 REPOSITORY_DOCS = ('README.md', 'CHANGELOG.md')
+ARCHIVE_PENDING = 'portal-docs.pending'
 PUBLIC_DIRS = set((
     '.well-known account assets chat games hosted i18n login mail og p2p register '
     'reset-password resources secret sponsor status verify-email'
@@ -278,6 +279,11 @@ def require_private_docs(root):
             raise ValueError(f'Repository document in public root: {name}')
 
 
+def require_archive_complete(state):
+    if present(state / ARCHIVE_PENDING):
+        raise ValueError('Finish interrupted document archival before changing releases')
+
+
 def recover(root, state):
     # The active manifest is the commit point. A process exit on either side
     # of that rename must be distinguishable even for a redeploy of the same SHA.
@@ -337,6 +343,7 @@ def recover(root, state):
 
 
 def apply(root, state, filename, expected=None, run=None):
+    require_archive_complete(state)
     recover(root, state)
     if expected is not None:
         require_private_docs(root)
@@ -386,6 +393,7 @@ def apply(root, state, filename, expected=None, run=None):
 
 def checked_release(root, state, commit, run):
     """Check the exact deployment and rollback package while holding portal.lock."""
+    require_archive_complete(state)
     recover(root, state)
     active = json.loads((state / ACTIVE).read_bytes())
     if not run or active.get('run') != run or active['version'] != commit:

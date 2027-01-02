@@ -75,6 +75,10 @@ def archive_docs(root, state, commit, hashes):
         raise ValueError('Expected both reviewed document hashes')
 
     folder = state / ('retired-docs-' + commit + '-' + digest(json_bytes(hashes)))
+    transaction = state / release.ARCHIVE_PENDING
+    if present(transaction) and (not stat.S_ISREG(transaction.lstat().st_mode)
+                                 or transaction.read_bytes() != folder.name.encode('ascii')):
+        raise ValueError('Resume the original document archival with identical arguments')
     if present(folder):
         info = folder.lstat()
         if not stat.S_ISDIR(info.st_mode) or (os.name == 'posix' and
@@ -96,6 +100,10 @@ def archive_docs(root, state, commit, hashes):
                 raise ValueError(f'Document on separate filesystem: {name}')
     if not present(folder):
         folder.mkdir(mode=0o700)
+    # A process lock alone is lost on exit. Pin this release and its approved
+    # digests until even the last file has been verified in its final location.
+    if not present(transaction):
+        release.atomic(transaction, folder.name.encode('ascii'), 0o600)
     for path, original in pending.items():
         if present(folder / path.name) or not os.path.samestat(original, checked_file(path, hashes[path.name])):
             raise ValueError(f'Document replaced: {path.name}')
@@ -110,6 +118,7 @@ def archive_docs(root, state, commit, hashes):
     for name in REPOSITORY_DOCS:
         checked_file(folder / name, hashes[name])
     require_private_docs(root)
+    transaction.unlink()
     print(f'Verified private archive: {folder.name}', flush=True)
 
 
