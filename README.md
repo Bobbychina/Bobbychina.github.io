@@ -22,7 +22,7 @@
 | `games/auth-config.js` | 云后端地址与 GitHub OAuth client_id |
 | `games/oauth-callback.html` | OAuth 回调页 |
 | `beta-notice.js` | 全站 BETA 声明条 + 手机端未适配提醒 + 第一方匿名访问计数 |
-| `chat/index.html` | 站内私线（2026-10-27）：站主与受邀账号（`role=subadmin`）的两人对话页 |
+| `chat/index.html` | 站内私线（2026-10-27），供站主与受邀用户对话 |
 | `assets/chat.css`、`assets/chat.js` | 私线的样式与交互：发文本/文件/链接、内置 emoji、SSE 实时、手机自适应 |
 | `tools/site-probe.mjs` | 站点自检：公开文案、外链、横向滚动、移动视口 |
 | `tools/site-beta-probe.mjs` | BETA 条与手机提醒的 DOM 自检（含截图） |
@@ -58,14 +58,14 @@
 
 ## 站内私线（`/chat/`，2026-10-27）
 
-只对两类人开放：**站主本人**与**受邀账号**（身份表 `role=subadmin`，当前只有 `tina`）。页面地址不保密，
-门在服务端：`/api/chat/access` 与每个读写端点都会裁决，其它账号看到的是「这条线不通」。
+站主和受邀用户可以使用私线。服务器在读取消息、发送消息和访问附件前都会核对权限。
+其他账号打开页面时会看到「这条线不通」。
 
 - 能力：发文本、发文件（≤20MB，图片内联预览、其它给下载卡）、发链接（带说明）、内置 emoji（常用/表情/手势/物件）；
   已读回执、对方在线状态、时间分隔、历史分页。
 - 实时：上行全 REST，下行 SSE（`/api/chat/stream`，零第三方脚本）；SSE 断了自动退回 5 秒轮询。
 - 入口：登录后若你是站主或受邀账号，顶栏会多一个「对话」；账号页也会出现「私线」卡片。
-- 私线由独立站点后端的 `src/modules/chat/` 提供，部署与版本核对见该后端的 README。
+- 私线由独立站点后端提供。维护说明见对应仓库。
 - 文案三语齐全，改完跑 `node tools/i18n-check.mjs`。
 
 ## 反馈

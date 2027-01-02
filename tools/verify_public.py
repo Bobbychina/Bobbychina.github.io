@@ -3,6 +3,7 @@ import argparse
 import hashlib
 from html.parser import HTMLParser
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -13,6 +14,9 @@ import time
 
 BLOG_SHARED = ('assets/site.css','assets/atelier.css','assets/tidal.css',
                'assets/tidal-journal.css','assets/site.js','i18n/i18n.js','assets/blog.js')
+# This verifier also runs over SSH on stdin without the checkout. A contract
+# test keeps these URLs aligned with portal_release.REPOSITORY_DOCS.
+PRIVATE_ROUTES = ('/README.md', '/CHANGELOG.md')
 ROUTES = {
     "/portal-version.json": "portal-version.json",
     "/": "index.html",
@@ -103,7 +107,8 @@ class Document(HTMLParser):
 
 def request(path):
     with tempfile.TemporaryDirectory(prefix="portal-check-") as directory:
-        output = Path(directory) / "response"
+        discard = path in PRIVATE_ROUTES
+        output = os.devnull if discard else Path(directory) / "response"
         result = subprocess.run([
             "curl", "-q", "-sS", "--max-time", "45", "--proto", "=https",
             "--noproxy", "*", "-D", "-", "-o", str(output), "-w", "%{http_code}",
@@ -116,15 +121,21 @@ def request(path):
         for line in blocks[-2].splitlines()[1:]:
             name, _, value = line.partition(":")
             headers[name.lower()] = value.strip().lower()
-        return int(blocks[-1]), headers, output.read_bytes()
+        return int(blocks[-1]), headers, b'' if discard else output.read_bytes()
 
 
 def validate(route, commit, root, response, schedule=None):
     status, headers, body = response
-    if status != 200 or headers.get("cf-mitigated"):
+    if headers.get("cf-mitigated"):
         raise ValueError(f"HTTP {status}")
     if not headers.get("cf-ray"):
         raise ValueError("public CDN response missing")
+    if route in PRIVATE_ROUTES:
+        if status not in (404, 410):
+            raise ValueError(f"expected missing document, HTTP {status}")
+        return
+    if status != 200:
+        raise ValueError(f"HTTP {status}")
     mime = headers.get("content-type", "").split(";")[0].strip()
     if route == '/status/services.json':
         if mime != 'application/json' or body != (root/'status/services.json').read_bytes().replace(b'\r\n',b'\n'):
@@ -237,10 +248,10 @@ def probe(route, commit, root, runner=False, schedule=None):
             status, headers, _ = response
             if (runner and status == 403 and headers.get("cf-ray")
                     and headers.get("cf-mitigated") == "challenge"):
-                print(f"::warning::{route} → 403 (Cloudflare challenge on runner). Public check verified 200.")
+                print(f"::warning::{route} → 403 (Cloudflare challenge on runner). Prior public check passed.")
                 return True
             validate(route, commit, root, response, schedule)
-            print(f"{route} → 200 (verified)", flush=True)
+            print(f"{route} → {status} (verified)", flush=True)
             return True
         except (ValueError, OSError, subprocess.SubprocessError) as error:
             reason = str(error) if type(error) is ValueError else type(error).__name__
@@ -284,7 +295,7 @@ def main():
     schedule={}
     api='/games/tank-arena/api/'
     results=[probe(api+'config',args.commit,root,args.runner,schedule)]
-    routes=[*ROUTES,api+'leaderboard']
+    routes=[*PRIVATE_ROUTES,*ROUTES,api+'leaderboard']
     if '/status/' in ROUTES:
         routes.append('/status-data/day.json')
     if args.commit and (args.runner or (root/'assets/blog-assets.json').exists()):

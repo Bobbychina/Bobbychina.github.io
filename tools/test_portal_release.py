@@ -1,6 +1,7 @@
 """Exercise a self-contained fake portal. No host service or network required."""
 from pathlib import Path
 import json
+import os
 import subprocess
 import sys
 import tarfile
@@ -48,6 +49,96 @@ class PortalReleaseTests(unittest.TestCase):
         (self.root/'assets/new.js').write_bytes(b'independent')
         with self.assertRaisesRegex(ValueError, 'does not match'):
             release.rollback_failed(self.root, self.state, second, '3')
+
+    def legacy_docs(self):
+        self.deploy('a', {'auth.md': b'public', 'LICENSE': b'license'})
+        for name in release.REPOSITORY_DOCS:
+            (self.root/name).write_bytes(name.encode())
+        return {name: release.digest(name.encode()) for name in release.REPOSITORY_DOCS}
+
+    def test_untracked_documents_block_install_and_never_return_on_rollback(self):
+        hashes = self.legacy_docs()
+        (self.root/'other.md').write_bytes(b'other')
+        active = (self.state/release.ACTIVE).read_bytes()
+        package, version = self.package('b', {'auth.md': b'public', 'LICENSE': b'license'})
+        with self.assertRaisesRegex(ValueError, 'Repository document'):
+            release.apply(self.root, self.state, package, version, '21-1')
+        self.assertEqual((self.state/release.ACTIVE).read_bytes(), active)
+        self.assertFalse((self.state/release.TRANSITION).exists())
+        release.archive_docs(self.root, self.state, 'a'*40, hashes)
+        release.archive_docs(self.root, self.state, 'a'*40, hashes)
+        folder, = self.state.glob('retired-docs-*')
+        if os.name == 'posix':
+            self.assertEqual(folder.stat().st_mode & 0o077, 0)
+        self.assertEqual({p.name: release.digest(p.read_bytes()) for p in folder.iterdir()}, hashes)
+        self.assertEqual((self.state/release.ACTIVE).read_bytes(), active)
+        release.apply(self.root, self.state, package, version, '21-1')
+        release.record_checks(self.root, self.state, version, '21-1')
+        release.rollback_failed(self.root, self.state, version, '21-1')
+        for name in hashes:
+            self.assertFalse(release.public(name))
+            self.assertFalse((self.root/name).exists())
+        for name in ('auth.md', 'LICENSE'):
+            self.assertTrue(release.public(name))
+        for name, data in [('auth.md', b'public'), ('LICENSE', b'license'), ('other.md', b'other')]:
+            self.assertEqual((self.root/name).read_bytes(), data)
+
+    def test_archive_preflights_both_sources_and_release_before_moving_either(self):
+        hashes = self.legacy_docs()
+        def reject(commit='a'*40, approved=hashes):
+            with self.assertRaises(ValueError):
+                release.archive_docs(self.root, self.state, commit, approved)
+            self.assertFalse(list(self.state.glob('retired-docs-*')))
+            self.assertTrue(all((self.root/name).exists() for name in hashes))
+        reject('b'*40)
+        reject(approved={'README.md': hashes['README.md']})
+        reject(approved={**hashes, 'other.md': 'f'*64})
+        (self.state/release.TRANSITION).write_bytes(b'{}')
+        reject()
+        (self.state/release.TRANSITION).unlink()
+        second = self.root/'CHANGELOG.md'
+        second.write_bytes(b'independent change')
+        reject()
+        self.assertEqual(second.read_bytes(), b'independent change')
+        second.write_bytes(b'CHANGELOG.md')
+        os.link(second, self.root/'shared')
+        reject()
+        (self.root/'shared').unlink()
+        active = self.state/release.ACTIVE
+        registered = json.loads(active.read_bytes())
+        registered['files'].update(hashes)
+        active.write_bytes(release.json_bytes(registered))
+        reject()
+
+    def test_interrupted_archive_is_resumable_without_overwriting_first_copy(self):
+        hashes = self.legacy_docs()
+        original = Path.rename
+        def interrupted(src, dest):
+            if src.name == 'CHANGELOG.md':
+                raise OSError('unavailable')
+            return original(src, dest)
+        with patch.object(Path, 'rename', interrupted), self.assertRaises(OSError):
+            release.archive_docs(self.root, self.state, 'a'*40, hashes)
+        self.assertFalse((self.root/'README.md').exists())
+        self.assertTrue((self.root/'CHANGELOG.md').exists())
+        release.archive_docs(self.root, self.state, 'a'*40, hashes)
+        copies = list(self.state.glob('retired-docs-*/*'))
+        self.assertEqual(len(copies), 2)
+        self.assertEqual({p.name: release.digest(p.read_bytes()) for p in copies}, hashes)
+        release.require_private_docs(self.root)
+
+    def test_late_document_prevents_ack_without_blocking_scoped_rollback(self):
+        self.deploy('a', {})
+        archive, sha = self.package('b', {})
+        release.apply(self.root, self.state, archive, sha, '20-1')
+        unexpected = self.root/'CHANGELOG.md'
+        unexpected.write_bytes(b'independent')
+        with self.assertRaisesRegex(ValueError, 'Repository document'):
+            release.record_checks(self.root, self.state, sha, '20-1')
+        self.assertFalse((self.state/'portal-checks'/'20-1.json').exists())
+        release.rollback_failed(self.root, self.state, sha, '20-1')
+        self.assertEqual(unexpected.read_bytes(), b'independent')
+        self.assertEqual((self.root/'index.html').read_bytes(), b'a')
 
     def test_receipt_is_bound_to_run_files_and_verified_rollback(self):
         self.deploy('a', {})

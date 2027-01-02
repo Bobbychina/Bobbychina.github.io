@@ -6,6 +6,7 @@ import unittest
 from unittest.mock import patch
 
 import verify_public as check
+import portal_release as release
 
 
 class PublicTests(unittest.TestCase):
@@ -123,6 +124,35 @@ class PublicTests(unittest.TestCase):
                 self.verify('/portal-version.json', body, 'application/json')
         with self.assertRaises(ValueError):
             self.verify('/assets/site.css', b'body {}', 'text/css')
+
+    def test_private_documents_require_confirmed_absence(self):
+        self.assertEqual(set(check.PRIVATE_ROUTES), {'/README.md', '/CHANGELOG.md'})
+        self.assertEqual(set(check.PRIVATE_ROUTES), {'/'+name for name in release.REPOSITORY_DOCS})
+        for route in check.PRIVATE_ROUTES:
+            for status in (404, 410):
+                self.verify(route, b'', code=status)
+                for headers in ({'cf-ray': ''}, {'cf-mitigated': 'challenge'}):
+                    with self.assertRaises(ValueError):
+                        self.verify(route, b'', code=status, headers=headers)
+            for status in (200, 204, 301, 302, 401, 403, 429, 500):
+                with self.assertRaises(ValueError):
+                    self.verify(route, self.html, code=status)
+
+    def test_document_checks_run_for_origin_runner_and_rollback(self):
+        (self.root/'hosted/projects.json').write_bytes(b'[]')
+        for args in ([], ['--restored'], ['--runner', '--verified-commit', self.sha]):
+            with patch('sys.argv', ['verify_public.py', self.sha, *args]), \
+                 patch.object(check, 'Path', return_value=self.root) as path, \
+                 patch.dict(check.ROUTES), patch.object(check, 'probe', return_value=True) as probe:
+                path.cwd.return_value = self.root
+                self.assertEqual(check.main(), 0)
+                for route in check.PRIVATE_ROUTES:
+                    self.assertEqual([c.args[0] for c in probe.call_args_list].count(route), 1)
+        with patch.object(check, 'request', return_value=(404, {'cf-ray': 'fixture'}, b'')) as req, \
+             patch('builtins.print') as logs:
+            self.assertTrue(check.probe('/README.md', self.sha, self.root))
+            req.assert_called_once_with('/README.md')
+            self.assertIn('404', logs.call_args.args[0])
 
     def test_html_must_match_title_and_scripts(self):
         for body in (self.html.replace(b'Lobby', b'Maintenance'), b'<title>Lobby</title>',

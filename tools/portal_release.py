@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import stat
 import subprocess
 import tarfile
 import tempfile
@@ -22,6 +23,7 @@ META = '.portal-package.json'
 VERSION = 'portal-version.json'
 TRANSITION = 'portal-transition.json'
 ACTIVE = 'portal-active.json'
+REPOSITORY_DOCS = ('README.md', 'CHANGELOG.md')
 PUBLIC_DIRS = set((
     '.well-known account assets chat games hosted i18n login mail og p2p register '
     'reset-password resources secret sponsor status verify-email'
@@ -41,6 +43,8 @@ RELEASE_REQUIRED = REQUIRED | {
 
 
 def public(name):
+    if name in REPOSITORY_DOCS:
+        return False
     parts = PurePosixPath(name).parts
     if not parts or '/'.join(parts) != name or '\\' in name or ':' in name or '..' in parts:
         return False
@@ -259,6 +263,51 @@ def verify(root, hashes, absent):
             raise ValueError(f'Unexpected remaining file: {name}')
 
 
+def require_private_docs(root):
+    for name in REPOSITORY_DOCS:
+        if os.path.lexists(root / name):
+            raise ValueError(f'Repository document in public root: {name}')
+
+
+def archive_docs(root, state, commit, hashes):
+    """Explicit migration under portal.lock. Never run as part of a deploy or rollback."""
+    if (state / TRANSITION).exists() or not re.fullmatch('[0-9a-f]{40}', commit):
+        raise ValueError('Unstable release or invalid commit')
+    active = json.loads((state / ACTIVE).read_bytes())
+    marker = checked_path(root, VERSION).read_bytes()
+    if (active['version'] != commit or json.loads(marker) != {'commit': commit}
+            or active['files'].get(VERSION) != digest(marker)
+            or set(REPOSITORY_DOCS).intersection(active['files'])):
+        raise ValueError('Unexpected release or document ownership')
+    if state.resolve().is_relative_to(root.resolve()) or state.stat().st_dev != root.stat().st_dev:
+        raise ValueError('Private snapshot directory required on the same filesystem')
+    if set(hashes) != set(REPOSITORY_DOCS) or not all(re.fullmatch('[0-9a-f]{64}', h) for h in hashes.values()):
+        raise ValueError('Expected both reviewed document hashes')
+
+    def checked_file(path):
+        info = path.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 1024 * 1024
+                or digest(path.read_bytes()) != hashes[path.name]):
+            raise ValueError(f'Unreviewed document: {path.name}')
+        return info
+
+    # Preflight the whole set. A retry after interruption only moves remaining originals.
+    files = [root / name for name in REPOSITORY_DOCS if os.path.lexists(root / name)]
+    previous = {path: checked_file(path) for path in files}
+    if not files:
+        print('No public repository documents')
+        return
+    folder = Path(tempfile.mkdtemp(prefix='retired-docs-', dir=state))
+    print(f'Private archive: {folder.name}', flush=True)
+    for path in files:
+        if not os.path.samestat(previous[path], checked_file(path)):
+            raise ValueError(f'Document replaced: {path.name}')
+        archived = path.rename(folder / path.name)
+        if not os.path.samestat(previous[path], checked_file(archived)):
+            raise ValueError(f'Document changed during archival: {path.name}')
+    require_private_docs(root)
+
+
 def recover(root, state):
     # The active manifest is the commit point. A process exit on either side
     # of that rename must be distinguishable even for a redeploy of the same SHA.
@@ -319,6 +368,8 @@ def recover(root, state):
 
 def apply(root, state, filename, expected=None, run=None):
     recover(root, state)
+    if expected is not None:
+        require_private_docs(root)
     data, version = read_bundle(filename, legacy=expected is None)
     if not REQUIRED <= data.keys():
         raise ValueError('Incomplete portal. Cannot deploy or roll back to an empty or partial snapshot')
@@ -384,6 +435,7 @@ def record_checks(root, state, commit, run):
     if not re.fullmatch(r'[0-9a-f]{40}', commit) or not re.fullmatch(r'[0-9]+-[0-9]+', run):
         raise ValueError('Invalid release identity')
     active, snapshot, previous = checked_release(root, state, commit, run)
+    require_private_docs(root)
     files = active['files']
     if not RELEASE_REQUIRED <= files.keys() or files.get(VERSION) != digest(json_bytes({'commit': commit})):
         raise ValueError('Incomplete active release')
@@ -415,6 +467,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     tasks = parser.add_subparsers(dest='mode', required=True)
     tasks.add_parser('blog-assets')
+    archive = tasks.add_parser('archive-docs', help='Move reviewed legacy documents out of the public root')
+    archive.add_argument('current_commit')
+    archive.add_argument('--readme-sha256', required=True)
+    archive.add_argument('--changelog-sha256', required=True)
     for name in ('pack', 'deploy'):
         command = tasks.add_parser(name)
         command.add_argument('archive', type=Path)
@@ -438,6 +494,10 @@ def main():
     STATE.mkdir(parents=True, exist_ok=True)
     with (STATE / 'portal.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        if args.mode == 'archive-docs':
+            return archive_docs(PORTAL, STATE, args.current_commit, {
+                'README.md': args.readme_sha256, 'CHANGELOG.md': args.changelog_sha256,
+            })
         if args.mode == 'recover':
             if not recover(PORTAL, STATE):
                 print('No interrupted release')
