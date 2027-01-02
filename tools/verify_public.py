@@ -246,7 +246,7 @@ def probe(route, commit, root, runner=False, schedule=None):
         try:
             response = request(path)
             status, headers, _ = response
-            if (runner and status == 403 and headers.get("cf-ray")
+            if (runner and route not in PRIVATE_ROUTES and status == 403 and headers.get("cf-ray")
                     and headers.get("cf-mitigated") == "challenge"):
                 print(f"::warning::{route} → 403 (Cloudflare challenge on runner). Prior public check passed.")
                 return True
@@ -302,6 +302,15 @@ def main():
         routes.append('/posts/')
     routes.extend(api+'leaderboard?season='+str(n) for n in range(1,schedule.get('active',1)))
     results.extend(probe(route,args.commit,root,args.runner,schedule) for route in routes)
+    if not args.runner:
+        # A cached 404 must not conceal a new file at the origin after rollback.
+        for route in PRIVATE_ROUTES:
+            try:
+                (root / route[1:]).lstat()
+            except FileNotFoundError:
+                continue
+            print(f"::error::Unexpected document at origin: {route}", flush=True)
+            return 1
     if not all(results):
         return 1
     if not args.runner:

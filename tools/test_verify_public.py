@@ -154,6 +154,15 @@ class PublicTests(unittest.TestCase):
             req.assert_called_once_with('/README.md')
             self.assertIn('404', logs.call_args.args[0])
 
+    def test_new_origin_file_fails_rollback_verification_despite_cached_404(self):
+        (self.root/'hosted/projects.json').write_bytes(b'[]')
+        (self.root/'README.md').write_bytes(b'independent')
+        with patch('sys.argv', ['verify_public.py', self.sha, '--restored']), \
+             patch.object(check, 'Path', return_value=self.root), patch.dict(check.ROUTES), \
+             patch.object(check, 'probe', return_value=True), patch('builtins.print') as messages:
+            self.assertEqual(check.main(), 1)
+            self.assertIn('Unexpected document', messages.call_args.args[0])
+
     def test_html_must_match_title_and_scripts(self):
         for body in (self.html.replace(b'Lobby', b'Maintenance'), b'<title>Lobby</title>',
                      self.html.replace(b'?v=a', b'?v=b')):
@@ -175,6 +184,8 @@ class PublicTests(unittest.TestCase):
             self.assertFalse(check.probe("/", self.sha, self.root))
             self.assertTrue(check.probe("/", self.sha, self.root, runner=True))
             self.assertIn("::warning::", logs.call_args.args[0])
+            for route in check.PRIVATE_ROUTES:
+                self.assertFalse(check.probe(route, self.sha, self.root, runner=True))
             for code, headers in [(403, {}), (403, {"cf-ray": "fixture"}), (403, {"cf-mitigated": "challenge"}),
                                   (401, tagged), (404, tagged), (200, tagged), (429, tagged), (503, tagged)]:
                 request.return_value = (code, headers, b"")

@@ -116,7 +116,7 @@ python3 -B tools/test_portal_release.py
 `tools/portal_release.py` 使用 Python 3.9 或以上。打包使用 Git 文件清单，新增脚本、清单和生成的 HTML 应一起纳入版本控制。包内清单记录文件摘要，公开的 `/portal-version.json` 返回提交号。发布时先验证构建和源站文件，再从两个位置检查公开地址。
 
 1. 服务器通过普通 DNS 与 HTTPS 访问公开域名。公开页面、接口和资源须返回经过 Cloudflare 的 200，并通过内容和版本检查。根目录的两份仓库文档只接受 404 或 410，检查原地址时不加版本参数，不保存响应正文。这里收到的任何验证页都会让任务失败。
-2. GitHub 运行器使用同一个提交复查这些地址。只有在第一步全部成功、提交号一致且运行器收到同时含 `cf-mitigated: challenge` 和 `cf-ray` 的 403 时，才记录为 Cloudflare 验证页警告。普通 403、其他错误状态、版本不符或内容异常均会失败。警告表示该次运行器访问受阻，可在 Actions 摘要中核对具体路径。
+2. GitHub 运行器使用同一个提交复查这些地址。两份文档在两个出口都必须明确返回 404 或 410。其余页面只有在第一步全部成功、提交号一致且运行器收到同时含 `cf-mitigated: challenge` 和 `cf-ray` 的 403 时，才记录为 Cloudflare 验证页警告。普通 403、其他错误状态、版本不符或内容异常均会失败。回退时还会复查源站路径，避免缓存的 404 掩盖文件再次出现。
 
 在仓库根目录运行 `python3 tools/test_verify_public.py` 检查响应判定，运行 `python3 tools/test_portal_release.py` 检查发布及恢复。`python3 tools/test_deploy_flow.py` 用模拟传输运行发布脚本，需 Bash。
 

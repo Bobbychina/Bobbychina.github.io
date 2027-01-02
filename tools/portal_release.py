@@ -263,15 +263,24 @@ def verify(root, hashes, absent):
             raise ValueError(f'Unexpected remaining file: {name}')
 
 
+def present(path):
+    # Treat dangling links as present and propagate permission errors.
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return False
+    return True
+
+
 def require_private_docs(root):
     for name in REPOSITORY_DOCS:
-        if os.path.lexists(root / name):
+        if present(root / name):
             raise ValueError(f'Repository document in public root: {name}')
 
 
 def archive_docs(root, state, commit, hashes):
     """Explicit migration under portal.lock. Never run as part of a deploy or rollback."""
-    if (state / TRANSITION).exists() or not re.fullmatch('[0-9a-f]{40}', commit):
+    if present(state / TRANSITION) or not re.fullmatch('[0-9a-f]{40}', commit):
         raise ValueError('Unstable release or invalid commit')
     active = json.loads((state / ACTIVE).read_bytes())
     marker = checked_path(root, VERSION).read_bytes()
@@ -284,28 +293,50 @@ def archive_docs(root, state, commit, hashes):
     if set(hashes) != set(REPOSITORY_DOCS) or not all(re.fullmatch('[0-9a-f]{64}', h) for h in hashes.values()):
         raise ValueError('Expected both reviewed document hashes')
 
+    folder = state / ('retired-docs-' + commit)
+    if present(folder):
+        info = folder.lstat()
+        if not stat.S_ISDIR(info.st_mode) or (os.name == 'posix' and
+                (info.st_uid != os.geteuid() or info.st_mode & 0o077)):
+            raise ValueError('Invalid private archive directory')
+
     def checked_file(path):
         info = path.lstat()
         if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 1024 * 1024
-                or digest(path.read_bytes()) != hashes[path.name]):
+                or info.st_dev != state.stat().st_dev or digest(path.read_bytes()) != hashes[path.name]):
             raise ValueError(f'Unreviewed document: {path.name}')
         return info
 
-    # Preflight the whole set. A retry after interruption only moves remaining originals.
-    files = [root / name for name in REPOSITORY_DOCS if os.path.lexists(root / name)]
-    previous = {path: checked_file(path) for path in files}
-    if not files:
-        print('No public repository documents')
-        return
-    folder = Path(tempfile.mkdtemp(prefix='retired-docs-', dir=state))
-    print(f'Private archive: {folder.name}', flush=True)
-    for path in files:
-        if not os.path.samestat(previous[path], checked_file(path)):
+    # Each original must have exactly one verified location, even on a retry.
+    pending = {}
+    for name in REPOSITORY_DOCS:
+        src, dst = root / name, folder / name
+        if present(src) == present(dst):
+            raise ValueError(f'Missing or conflicting archive source: {name}')
+        if present(dst):
+            checked_file(dst)
+        else:
+            pending[src] = checked_file(src)
+    if not present(folder):
+        folder.mkdir(mode=0o700)
+    for path, original in pending.items():
+        archived = folder / path.name
+        if present(archived) or not os.path.samestat(original, checked_file(path)):
             raise ValueError(f'Document replaced: {path.name}')
-        archived = path.rename(folder / path.name)
-        if not os.path.samestat(previous[path], checked_file(archived)):
-            raise ValueError(f'Document changed during archival: {path.name}')
+        path.rename(archived)
+        try:
+            if not os.path.samestat(original, checked_file(archived)):
+                raise ValueError(f'Document changed during archival: {path.name}')
+        except (OSError, ValueError):
+            # A non-participating writer may replace the source just before rename.
+            # Return that file exclusively, never overwrite a newer public copy.
+            os.link(archived, path, follow_symlinks=False)
+            archived.unlink()
+            raise
+    for name in REPOSITORY_DOCS:
+        checked_file(folder / name)
     require_private_docs(root)
+    print(f'Verified private archive: {folder.name}', flush=True)
 
 
 def recover(root, state):
@@ -406,6 +437,8 @@ def apply(root, state, filename, expected=None, run=None):
         changed = {name: value for name, value in data.items() if value != old.get(name)}
         install(root, changed, retire)
         verify(root, hashes, retire)
+        if expected is not None:
+            require_private_docs(root)
         atomic(active, json_bytes({'version': version, 'files': hashes, 'transaction': stamp, 'run': run}), 0o600)
     finally:
         recover(root, state)

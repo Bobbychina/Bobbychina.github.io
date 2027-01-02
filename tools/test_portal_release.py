@@ -127,6 +127,100 @@ class PortalReleaseTests(unittest.TestCase):
         self.assertEqual({p.name: release.digest(p.read_bytes()) for p in copies}, hashes)
         release.require_private_docs(self.root)
 
+    def test_retry_does_not_accept_lost_changed_or_conflicting_private_copies(self):
+        hashes = self.legacy_docs()
+        def archive():
+            release.archive_docs(self.root, self.state, 'a'*40, hashes)
+        first = self.root/'README.md'
+        first.unlink()
+        with self.assertRaisesRegex(ValueError, 'Missing'):
+            archive()
+        first.write_bytes(b'README.md')
+        archive()
+        saved, = self.state.glob('retired-docs-*/README.md')
+        first.write_bytes(b'independent')
+        with self.assertRaisesRegex(ValueError, 'conflicting'):
+            archive()
+        self.assertEqual(first.read_bytes(), b'independent')
+        first.unlink()
+        saved.write_bytes(b'wrong')
+        with self.assertRaisesRegex(ValueError, 'Unreviewed'):
+            archive()
+        saved.unlink()
+        with self.assertRaisesRegex(ValueError, 'Missing'):
+            archive()
+
+    def test_independent_replacement_at_rename_is_not_archived(self):
+        hashes = self.legacy_docs()
+        original = Path.rename
+        def replace(src, dest):
+            replacement = self.root/'other'
+            replacement.write_bytes(b'independent')
+            replacement.replace(src)
+            return original(src, dest)
+        with patch.object(Path, 'rename', replace), self.assertRaisesRegex(ValueError, 'Unreviewed'):
+            release.archive_docs(self.root, self.state, 'a'*40, hashes)
+        self.assertEqual((self.root/'README.md').read_bytes(), b'independent')
+        self.assertEqual((self.root/'CHANGELOG.md').read_bytes(), b'CHANGELOG.md')
+        self.assertFalse(list(self.state.glob('retired-docs-*/*')))
+
+    @unittest.skipUnless(os.name == 'posix', 'Linux release host uses flock and POSIX permissions')
+    def test_archive_command_shares_the_release_lock_and_refuses_links(self):
+        import fcntl
+        hashes = self.legacy_docs()
+        args = ['portal_release.py', 'archive-docs', 'a'*40, '--readme-sha256',
+                hashes['README.md'], '--changelog-sha256', hashes['CHANGELOG.md']]
+        flock = fcntl.flock
+        def nonblocking(file, flags):
+            self.assertEqual(flags, fcntl.LOCK_EX)
+            return flock(file, flags | fcntl.LOCK_NB)
+        with patch.object(release, 'PORTAL', self.root), patch.object(release, 'STATE', self.state), \
+             patch.object(sys, 'argv', args), patch.object(fcntl, 'flock', nonblocking):
+            with (self.state/'portal.lock').open('a') as held:
+                flock(held, fcntl.LOCK_EX)
+                with self.assertRaises(BlockingIOError):
+                    release.main()
+            doc = self.root/'README.md'
+            doc.rename(self.base/'kept')
+            doc.symlink_to(self.base/'kept')
+            with self.assertRaisesRegex(ValueError, 'Unreviewed'):
+                release.main()
+            doc.unlink()
+            (self.base/'kept').rename(doc)
+            release.main()
+            saved, = self.state.glob('retired-docs-*')
+            self.assertEqual(saved.stat().st_mode & 0o077, 0)
+            saved.chmod(0o755)
+            with self.assertRaisesRegex(ValueError, 'private archive'):
+                release.main()
+
+    def test_new_public_copy_is_never_overwritten_on_archive_conflict(self):
+        hashes = self.legacy_docs()
+        original = Path.rename
+        def write_during_move(src, dest):
+            src.write_bytes(b'first edit')
+            original(src, dest)
+            src.write_bytes(b'second edit')
+            return dest
+        with patch.object(Path, 'rename', write_during_move), self.assertRaises(FileExistsError):
+            release.archive_docs(self.root, self.state, 'a'*40, hashes)
+        self.assertEqual((self.root/'README.md').read_bytes(), b'second edit')
+        saved, = self.state.glob('retired-docs-*/README.md')
+        self.assertEqual(saved.read_bytes(), b'first edit')
+
+    def test_document_created_during_install_aborts_commit_and_preserves_new_file(self):
+        self.deploy('a', {})
+        archive, sha = self.package('b', {})
+        original = release.install
+        def introduce(*args):
+            original(*args)
+            (self.root/'README.md').write_bytes(b'concurrent')
+        with patch.object(release, 'install', introduce), self.assertRaisesRegex(ValueError, 'Repository document'):
+            release.apply(self.root, self.state, archive, sha, '21-1')
+        self.assertEqual((self.root/'index.html').read_bytes(), b'a')
+        self.assertEqual((self.root/'README.md').read_bytes(), b'concurrent')
+        self.assertFalse((self.state/release.TRANSITION).exists())
+
     def test_late_document_prevents_ack_without_blocking_scoped_rollback(self):
         self.deploy('a', {})
         archive, sha = self.package('b', {})
