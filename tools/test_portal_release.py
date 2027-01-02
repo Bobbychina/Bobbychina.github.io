@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+import archive_portal_docs as archive_docs_tool
 import portal_release as release
 
 
@@ -65,8 +66,8 @@ class PortalReleaseTests(unittest.TestCase):
             release.apply(self.root, self.state, package, version, '21-1')
         self.assertEqual((self.state/release.ACTIVE).read_bytes(), active)
         self.assertFalse((self.state/release.TRANSITION).exists())
-        release.archive_docs(self.root, self.state, 'a'*40, hashes)
-        release.archive_docs(self.root, self.state, 'a'*40, hashes)
+        archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, hashes)
+        archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, hashes)
         folder, = self.state.glob('retired-docs-*')
         if os.name == 'posix':
             self.assertEqual(folder.stat().st_mode & 0o077, 0)
@@ -87,7 +88,7 @@ class PortalReleaseTests(unittest.TestCase):
         hashes = self.legacy_docs()
         def reject(commit='a'*40, approved=hashes):
             with self.assertRaises(ValueError):
-                release.archive_docs(self.root, self.state, commit, approved)
+                archive_docs_tool.archive_docs(self.root, self.state, commit, approved)
             self.assertFalse(list(self.state.glob('retired-docs-*')))
             self.assertTrue(all((self.root/name).exists() for name in hashes))
         reject('b'*40)
@@ -112,16 +113,16 @@ class PortalReleaseTests(unittest.TestCase):
 
     def test_interrupted_archive_is_resumable_without_overwriting_first_copy(self):
         hashes = self.legacy_docs()
-        original = Path.rename
+        original = Path.replace
         def interrupted(src, dest):
             if src.name == 'CHANGELOG.md':
                 raise OSError('unavailable')
             return original(src, dest)
-        with patch.object(Path, 'rename', interrupted), self.assertRaises(OSError):
-            release.archive_docs(self.root, self.state, 'a'*40, hashes)
+        with patch.object(Path, 'replace', interrupted), self.assertRaises(OSError):
+            archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, hashes)
         self.assertFalse((self.root/'README.md').exists())
         self.assertTrue((self.root/'CHANGELOG.md').exists())
-        release.archive_docs(self.root, self.state, 'a'*40, hashes)
+        archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, hashes)
         copies = list(self.state.glob('retired-docs-*/*'))
         self.assertEqual(len(copies), 2)
         self.assertEqual({p.name: release.digest(p.read_bytes()) for p in copies}, hashes)
@@ -130,7 +131,7 @@ class PortalReleaseTests(unittest.TestCase):
     def test_retry_does_not_accept_lost_changed_or_conflicting_private_copies(self):
         hashes = self.legacy_docs()
         def archive():
-            release.archive_docs(self.root, self.state, 'a'*40, hashes)
+            archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, hashes)
         first = self.root/'README.md'
         first.unlink()
         with self.assertRaisesRegex(ValueError, 'Missing'):
@@ -152,23 +153,56 @@ class PortalReleaseTests(unittest.TestCase):
 
     def test_independent_replacement_at_rename_is_not_archived(self):
         hashes = self.legacy_docs()
-        original = Path.rename
+        original = Path.replace
         def replace(src, dest):
             replacement = self.root/'other'
             replacement.write_bytes(b'independent')
-            replacement.replace(src)
+            original(replacement, src)
             return original(src, dest)
-        with patch.object(Path, 'rename', replace), self.assertRaisesRegex(ValueError, 'Unreviewed'):
-            release.archive_docs(self.root, self.state, 'a'*40, hashes)
+        with patch.object(Path, 'replace', replace), self.assertRaisesRegex(ValueError, 'Unreviewed'):
+            archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, hashes)
         self.assertEqual((self.root/'README.md').read_bytes(), b'independent')
         self.assertEqual((self.root/'CHANGELOG.md').read_bytes(), b'CHANGELOG.md')
+        self.assertFalse(list(self.state.glob('retired-docs-*/*')))
+
+    def test_directory_swap_never_moves_its_children(self):
+        hashes = self.legacy_docs()
+        original = Path.replace
+        def as_directory(src, dest):
+            src.rename(self.base/'prior')
+            src.mkdir()
+            (src/'keep').write_bytes(b'private project')
+            return original(src, dest)
+        # Linux rejects replacing a file with a directory. Windows can move
+        # it and must undo that move before reporting the failed validation.
+        refusal = ValueError if os.name == 'nt' else OSError
+        with patch.object(Path, 'replace', as_directory), self.assertRaises(refusal):
+            archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, hashes)
+        self.assertEqual((self.root/'README.md'/'keep').read_bytes(), b'private project')
+        with self.assertRaisesRegex(ValueError, 'Unreviewed'):
+            archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, hashes)
+        self.assertEqual((self.root/'README.md'/'keep').read_bytes(), b'private project')
+        self.assertFalse(list(self.state.glob('retired-docs-*/*')))
+
+    def test_interruption_after_swapping_an_independent_file_restores_it_on_retry(self):
+        hashes = self.legacy_docs()
+        original = Path.replace
+        def interrupt(src, dest):
+            src.write_bytes(b'')
+            original(src, dest)
+            raise InterruptedError()
+        with patch.object(Path, 'replace', interrupt), self.assertRaises(InterruptedError):
+            archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, hashes)
+        with self.assertRaisesRegex(ValueError, 'Unreviewed'):
+            archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, hashes)
+        self.assertEqual((self.root/'README.md').read_bytes(), b'')
         self.assertFalse(list(self.state.glob('retired-docs-*/*')))
 
     @unittest.skipUnless(os.name == 'posix', 'Linux release host uses flock and POSIX permissions')
     def test_archive_command_shares_the_release_lock_and_refuses_links(self):
         import fcntl
         hashes = self.legacy_docs()
-        args = ['portal_release.py', 'archive-docs', 'a'*40, '--readme-sha256',
+        args = ['archive_portal_docs.py', 'a'*40, '--readme-sha256',
                 hashes['README.md'], '--changelog-sha256', hashes['CHANGELOG.md']]
         flock = fcntl.flock
         def nonblocking(file, flags):
@@ -179,33 +213,33 @@ class PortalReleaseTests(unittest.TestCase):
             with (self.state/'portal.lock').open('a') as held:
                 flock(held, fcntl.LOCK_EX)
                 with self.assertRaises(BlockingIOError):
-                    release.main()
+                    archive_docs_tool.main()
             doc = self.root/'README.md'
             doc.rename(self.base/'kept')
             doc.symlink_to(self.base/'kept')
             with self.assertRaisesRegex(ValueError, 'Unreviewed'):
-                release.main()
+                archive_docs_tool.main()
             doc.unlink()
             (self.base/'kept').rename(doc)
-            release.main()
+            archive_docs_tool.main()
             saved, = self.state.glob('retired-docs-*')
             self.assertEqual(saved.stat().st_mode & 0o077, 0)
             saved.chmod(0o755)
             with self.assertRaisesRegex(ValueError, 'private archive'):
-                release.main()
+                archive_docs_tool.main()
 
     def test_new_public_copy_is_never_overwritten_on_archive_conflict(self):
         hashes = self.legacy_docs()
-        original = Path.rename
+        original = Path.replace
         def write_during_move(src, dest):
             src.write_bytes(b'first edit')
             original(src, dest)
             src.write_bytes(b'second edit')
             return dest
-        with patch.object(Path, 'rename', write_during_move), self.assertRaises(FileExistsError):
-            release.archive_docs(self.root, self.state, 'a'*40, hashes)
+        with patch.object(Path, 'replace', write_during_move), self.assertRaises(FileExistsError):
+            archive_docs_tool.archive_docs(self.root, self.state, 'a'*40, hashes)
         self.assertEqual((self.root/'README.md').read_bytes(), b'second edit')
-        saved, = self.state.glob('retired-docs-*/README.md')
+        saved, = self.state.glob('retired-docs-*/README.md.moving')
         self.assertEqual(saved.read_bytes(), b'first edit')
 
     def test_document_created_during_install_aborts_commit_and_preserves_new_file(self):
@@ -311,6 +345,7 @@ class PortalReleaseTests(unittest.TestCase):
         script = '''
 import os, sys
 from pathlib import Path
+import archive_portal_docs as archive_docs_tool
 import portal_release as release
 root, state, archive = map(Path, sys.argv[1:4])
 target = sys.argv[5]

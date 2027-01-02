@@ -4,13 +4,13 @@ A snapshot is captured from the live paths we are about to touch. Each bundle
 carries its own file hashes. Independent mounts never enter the bundle.
 """
 import argparse
+from contextlib import contextmanager
 import hashlib
 import io
 import json
 import os
 from pathlib import Path, PurePosixPath
 import re
-import stat
 import subprocess
 import tarfile
 import tempfile
@@ -278,67 +278,6 @@ def require_private_docs(root):
             raise ValueError(f'Repository document in public root: {name}')
 
 
-def archive_docs(root, state, commit, hashes):
-    """Explicit migration under portal.lock. Never run as part of a deploy or rollback."""
-    if present(state / TRANSITION) or not re.fullmatch('[0-9a-f]{40}', commit):
-        raise ValueError('Unstable release or invalid commit')
-    active = json.loads((state / ACTIVE).read_bytes())
-    marker = checked_path(root, VERSION).read_bytes()
-    if (active['version'] != commit or json.loads(marker) != {'commit': commit}
-            or active['files'].get(VERSION) != digest(marker)
-            or set(REPOSITORY_DOCS).intersection(active['files'])):
-        raise ValueError('Unexpected release or document ownership')
-    if state.resolve().is_relative_to(root.resolve()) or state.stat().st_dev != root.stat().st_dev:
-        raise ValueError('Private snapshot directory required on the same filesystem')
-    if set(hashes) != set(REPOSITORY_DOCS) or not all(re.fullmatch('[0-9a-f]{64}', h) for h in hashes.values()):
-        raise ValueError('Expected both reviewed document hashes')
-
-    folder = state / ('retired-docs-' + commit)
-    if present(folder):
-        info = folder.lstat()
-        if not stat.S_ISDIR(info.st_mode) or (os.name == 'posix' and
-                (info.st_uid != os.geteuid() or info.st_mode & 0o077)):
-            raise ValueError('Invalid private archive directory')
-
-    def checked_file(path):
-        info = path.lstat()
-        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 1024 * 1024
-                or info.st_dev != state.stat().st_dev or digest(path.read_bytes()) != hashes[path.name]):
-            raise ValueError(f'Unreviewed document: {path.name}')
-        return info
-
-    # Each original must have exactly one verified location, even on a retry.
-    pending = {}
-    for name in REPOSITORY_DOCS:
-        src, dst = root / name, folder / name
-        if present(src) == present(dst):
-            raise ValueError(f'Missing or conflicting archive source: {name}')
-        if present(dst):
-            checked_file(dst)
-        else:
-            pending[src] = checked_file(src)
-    if not present(folder):
-        folder.mkdir(mode=0o700)
-    for path, original in pending.items():
-        archived = folder / path.name
-        if present(archived) or not os.path.samestat(original, checked_file(path)):
-            raise ValueError(f'Document replaced: {path.name}')
-        path.rename(archived)
-        try:
-            if not os.path.samestat(original, checked_file(archived)):
-                raise ValueError(f'Document changed during archival: {path.name}')
-        except (OSError, ValueError):
-            # A non-participating writer may replace the source just before rename.
-            # Return that file exclusively, never overwrite a newer public copy.
-            os.link(archived, path, follow_symlinks=False)
-            archived.unlink()
-            raise
-    for name in REPOSITORY_DOCS:
-        checked_file(folder / name)
-    require_private_docs(root)
-    print(f'Verified private archive: {folder.name}', flush=True)
-
-
 def recover(root, state):
     # The active manifest is the commit point. A process exit on either side
     # of that rename must be distinguishable even for a redeploy of the same SHA.
@@ -496,14 +435,18 @@ def rollback_failed(root, state, commit, run):
     print('RESTORED=' + previous)
 
 
+@contextmanager
+def portal_lock(state):
+    import fcntl  # only needed on the Linux host
+    with (state / 'portal.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     tasks = parser.add_subparsers(dest='mode', required=True)
     tasks.add_parser('blog-assets')
-    archive = tasks.add_parser('archive-docs', help='Move reviewed legacy documents out of the public root')
-    archive.add_argument('current_commit')
-    archive.add_argument('--readme-sha256', required=True)
-    archive.add_argument('--changelog-sha256', required=True)
     for name in ('pack', 'deploy'):
         command = tasks.add_parser(name)
         command.add_argument('archive', type=Path)
@@ -523,14 +466,8 @@ def main():
     if args.mode == 'pack':
         return pack(Path.cwd(), args.archive, args.commit)
 
-    import fcntl  # only needed on the Linux host
     STATE.mkdir(parents=True, exist_ok=True)
-    with (STATE / 'portal.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        if args.mode == 'archive-docs':
-            return archive_docs(PORTAL, STATE, args.current_commit, {
-                'README.md': args.readme_sha256, 'CHANGELOG.md': args.changelog_sha256,
-            })
+    with portal_lock(STATE):
         if args.mode == 'recover':
             if not recover(PORTAL, STATE):
                 print('No interrupted release')
